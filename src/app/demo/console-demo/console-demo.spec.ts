@@ -22,7 +22,10 @@ describe('console de démonstration (/demo)', () => {
   const texte = (selecteur: string) => page.querySelector(selecteur)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const noeuds = () => [...page.querySelectorAll<HTMLButtonElement>('.frise button')];
   const bouton = (libelle: string) =>
-    [...page.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === libelle)!;
+    [...page.querySelectorAll<HTMLButtonElement>('button')].find((b) => {
+      const t = b.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+      return t === libelle || t.startsWith(`${libelle} `);
+    })!;
   const cliquer = async (b: HTMLElement) => {
     b.click();
     await fixture.whenStable();

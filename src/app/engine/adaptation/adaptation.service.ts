@@ -32,7 +32,6 @@ export interface Publication {
 export class AdaptationService {
   private readonly contexte = inject(ContexteService);
   private regles: FichierRegles | null = null;
-  private catalogue: CatalogueActivites | null = null;
   private adaptateur: Adaptateur | null = null;
   private source: SourceContexte | null = null;
   private desabonner: (() => void) | null = null;
@@ -40,6 +39,8 @@ export class AdaptationService {
   private readonly _etape = signal<EtapeAssistant | null>(null);
   private readonly _historique = signal<EtapeAssistant[]>([]);
   private readonly _deroulement = signal<Publication[]>([]);
+  private readonly _catalogue = signal<CatalogueActivites | null>(null);
+  private readonly _session = signal(0);
   private echantillon: Echantillon | null = null;
 
   readonly etape = this._etape.asReadonly();
@@ -50,12 +51,16 @@ export class AdaptationService {
    * comprises) et chaque geste de l'étudiant. Sert au journal ECA de la console.
    */
   readonly deroulement = this._deroulement.asReadonly();
+  /** Contenus chargés (détails des activités, progression par chapitre). */
+  readonly catalogue = this._catalogue.asReadonly();
+  /** Augmente à chaque réinitialisation de la source (nouveau scénario, saut en arrière) : l'écran repart de l'accueil. */
+  readonly session = this._session.asReadonly();
   readonly decision = computed(() => this._etape()?.decision ?? null);
   readonly configuration = computed(() => this._etape()?.configuration ?? null);
 
   configurer(regles: FichierRegles, catalogue: CatalogueActivites): void {
     this.regles = regles;
-    this.catalogue = catalogue;
+    this._catalogue.set(catalogue);
     this.contexte.configurer(regles);
     this.adaptateur = null;
     this.vider();
@@ -76,9 +81,11 @@ export class AdaptationService {
   recevoir(evenement: EvenementSource): void {
     this.contexte.recevoir(evenement);
     if (evenement.type === 'reinitialisation') {
-      if (!this.regles || !this.catalogue) throw new Error('Règles ou contenus non chargés : appeler configurer().');
-      this.adaptateur = new Adaptateur(this.regles, this.catalogue, evenement.preferences);
+      const catalogue = this._catalogue();
+      if (!this.regles || !catalogue) throw new Error('Règles ou contenus non chargés : appeler configurer().');
+      this.adaptateur = new Adaptateur(this.regles, catalogue, evenement.preferences);
       this.vider();
+      this._session.update((n) => n + 1);
       return;
     }
     this.echantillon = evenement.echantillon;

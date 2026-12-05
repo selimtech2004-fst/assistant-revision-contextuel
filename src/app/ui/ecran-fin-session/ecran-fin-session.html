@@ -1,0 +1,41 @@
+<header class="entete seyes">
+  <div class="puces mono">
+    @for (p of puces(); track $index) {
+      <span>{{ p.texte }}</span>
+    }
+  </div>
+  <div class="titre">
+    <div class="titre-texte">
+      <span class="mono date">{{ heure() }}{{ cours() ? ' · COURS À ' + cours() : '' }}</span>
+      <h1>Votre cours<br />commence dans</h1>
+    </div>
+    <span class="grand">{{ minutes() !== null ? minutes() + ' MIN' : 'BIENTÔT' }}</span>
+  </div>
+  <span class="sauvegarde"><app-icone nom="info" [taille]="18" />Progression sauvegardée automatiquement</span>
+</header>
+
+<div class="corps">
+  <article class="carte bristol">
+    <div class="carte-haut">
+      <span class="rouge">Séance en cours</span>
+      <span class="mono">{{ heure() }}</span>
+    </div>
+    <div class="carte-corps">
+      @if (vues()) {
+        <p class="score"><span class="mono">{{ seance.su() }}/{{ vues() }}</span> cartes retenues</p>
+        <span class="mono detail">{{ seance.total() }} cartes · {{ seance.aRevoir() }} à revoir · reprise à la carte {{ seance.index() + 1 }}</span>
+      } @else {
+        <p class="score">Rien à reprendre</p>
+        <span class="mono detail">Aucune carte commencée pendant ce trajet.</span>
+      }
+    </div>
+  </article>
+  @if (message()) {
+    <p class="message">{{ message() }}</p>
+  }
+
+  <div class="boutons">
+    <button type="button" class="principal" (click)="accepter.emit()">{{ proposition().accepter }}</button>
+    <button type="button" class="contour" (click)="refuser.emit()">{{ proposition().refuser }}</button>
+  </div>
+</div>

@@ -1,0 +1,125 @@
+<header class="entete" [class.seyes]="papier()" [class.sans-papier]="!papier()">
+  <div class="ligne">
+    <div class="puces mono">
+      @for (p of puces(); track $index) {
+        <span class="puce">
+          @if (p.icone !== 'aucune') {
+            <app-icone [nom]="p.icone" [taille]="13" />
+          }
+          {{ p.texte }}
+        </span>
+      }
+    </div>
+    <button type="button" class="carre" aria-label="Modifier le contexte détecté" (click)="contexte.emit()">
+      <app-icone nom="curseurs" [taille]="18" />
+    </button>
+  </div>
+
+  <div class="titre">
+    <div class="titre-texte">
+      <span class="mono date">AUJOURD'HUI · {{ heure() }}</span>
+      @if (configuration().badgeExamen) {
+        <h1>Examen<br />d'informatique<br />pervasive dans</h1>
+      } @else {
+        <h1>Vos révisions<br />du jour</h1>
+      }
+    </div>
+    @if (configuration().badgeExamen; as badge) {
+      <span class="badge-j" [attr.aria-label]="'Examen dans ' + joursExamen() + ' jours'">{{ badge }}</span>
+    }
+  </div>
+
+  <div class="progression">
+    <div class="segments" aria-hidden="true">
+      @for (plein of segments(); track $index) {
+        <span [class.plein]="plein"></span>
+      }
+    </div>
+    <span class="mono">{{ progression() }} % révisé</span>
+  </div>
+</header>
+
+<div class="corps">
+  @for (n of notes(); track n.texte) {
+    <p class="note"><app-icone [nom]="n.icone" [taille]="18" />{{ n.texte }}</p>
+  }
+
+  @if (activites().recommandee; as r) {
+    <article class="carte recommandee" [class.bristol]="papier()">
+      <div class="carte-haut">
+        <span class="recommande">Recommandé maintenant</span>
+        <span class="mono duree">{{ r.dureeMin }} min</span>
+      </div>
+      <div class="carte-corps">
+        <div class="carte-titre">
+          <h2>{{ r.titre }}</h2>
+          <span class="contenu">{{ r.contenu }}</span>
+        </div>
+        @if (infos()) {
+          <div class="infos"><app-icone nom="info" [taille]="16" /><span>{{ infos() }}</span></div>
+        }
+        <button type="button" class="principal" (click)="commencer.emit(r.id)">
+          {{ libelleCommencer(r.type) }}<app-icone nom="fleche" [taille]="18" [trait]="2.2" />
+        </button>
+      </div>
+    </article>
+  } @else {
+    <article class="carte recommandee" [class.bristol]="papier()">
+      <div class="carte-corps">
+        <h2>Rien ne tient dans le temps restant</h2>
+        <span class="contenu">Votre progression est sauvegardée.</span>
+      </div>
+    </article>
+  }
+
+  <div class="actions">
+    <button type="button" class="secondaire" (click)="pourquoi.emit()">Pourquoi ?</button>
+    @if (!configuration().seanceCourte && !configuration().affichageSur) {
+      <button type="button" class="secondaire" (click)="peuDeTemps.emit()">J'ai peu de temps</button>
+    }
+    @for (a of annulations(); track a.regle) {
+      <button type="button" class="secondaire annuler" (click)="annuler.emit(a.regle)">{{ a.texte }}</button>
+    }
+  </div>
+
+  <section class="autres" aria-labelledby="autres-titre">
+    <div class="autres-titre">
+      <h2 id="autres-titre">Autres activités</h2>
+      @if (temps() !== null) {
+        <span class="mono">classées pour {{ temps() }} min</span>
+      }
+    </div>
+    @for (x of liste(); track x.id) {
+      @if (x.exclue) {
+        <div class="activite" [class.indisponible]="x.horsLigne" [class.exclue]="!x.horsLigne" aria-disabled="true">
+          <span class="icone-boite"><app-icone [nom]="x.type" [taille]="22" [trait]="1.8" /></span>
+          <span class="activite-texte">
+            <span class="activite-titre">{{ x.titre }}</span>&ngsp;
+            <span class="mono raison">exclue : {{ x.raisons }}</span>
+          </span>&ngsp;
+          <span class="mono activite-duree">{{ x.dureeMin }} min</span>
+        </div>
+      } @else {
+        <button type="button" class="activite" (click)="commencer.emit(x.id)">
+          <span class="icone-boite"><app-icone [nom]="x.type" [taille]="22" [trait]="1.8" /></span>
+          <span class="activite-texte">
+            <span class="activite-titre">{{ x.titre }}</span>&ngsp;
+            <span class="activite-detail">{{ x.detail }}</span>
+          </span>&ngsp;
+          <span class="mono activite-duree">{{ x.dureeMin }} min</span>
+        </button>
+      }
+    }
+  </section>
+</div>
+
+<nav class="navigation" aria-label="Navigation principale">
+  <button type="button" aria-current="page"><app-icone nom="accueil" [taille]="22" />Accueil</button>
+  <button type="button" aria-disabled="true" title="Hors du périmètre de la démonstration">
+    <app-icone nom="flashcards" [taille]="22" [trait]="1.8" />Activités
+  </button>
+  <button type="button" aria-disabled="true" title="Hors du périmètre de la démonstration">
+    <app-icone nom="progres" [taille]="22" [trait]="1.8" />Progrès
+  </button>
+  <button type="button" (click)="contexte.emit()"><app-icone nom="contexte" [taille]="22" [trait]="1.8" />Contexte</button>
+</nav>

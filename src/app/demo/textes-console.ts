@@ -9,6 +9,7 @@ import {
   Initiative,
   LIBELLES_ACTIONS,
   LIBELLES_SOURCES,
+  LIBELLES_TYPES_ADAPTATION,
   LIBELLES_VARIABLES,
   Operateur,
   RegleEca,
@@ -89,16 +90,10 @@ export const INITIATIVES_COURTES: Record<Initiative, string> = {
   utilisateur: 'Utilisateur',
 };
 
-const TYPES: Record<TypeAdaptation, string> = {
-  presentation: 'présentation',
-  interaction: 'interaction',
-  contenu: 'contenu',
-  fonctionnalite: 'fonctionnalité',
-};
 
 /** « Présentation + interaction » */
 export function texteTypes(types: readonly TypeAdaptation[]): string {
-  const texte = types.map((t) => TYPES[t]).join(' + ');
+  const texte = types.map((t) => LIBELLES_TYPES_ADAPTATION[t]).join(' + ');
   return texte ? texte[0].toUpperCase() + texte.slice(1) : '—';
 }
 

@@ -1,0 +1,93 @@
+<header class="entete">
+  <span class="titre"><app-icone nom="bus" [taille]="24" [trait]="2.4" />MODE TRANSPORT</span>
+  <span class="droite">
+    @if (configuration().economie) {
+      <span class="mono eco">ÉCO</span>
+    }
+    <span class="mono heure">{{ heure() }}</span>
+  </span>
+</header>
+
+<div class="corps">
+  <div class="mono ligne">{{ ligne() }}</div>
+
+  @if (configuration().horsLigne) {
+    <div class="hors-ligne indisponible">
+      <app-icone nom="hors-ligne" [taille]="30" />
+      <span class="hors-ligne-texte">
+        <span class="hors-ligne-titre">HORS LIGNE</span>
+        <span class="hors-ligne-detail">
+          {{ horsLigneDepuis() ? 'Depuis ' + horsLigneDepuis() + ' · ' : '' }}contenus téléchargés seuls
+        </span>
+      </span>
+    </div>
+    @if (lieuEstime(); as note) {
+      <span class="mono note">{{ note }}</span>
+    }
+  }
+
+  <div class="encadre">
+    <p>Trajet détecté dans un lieu bruyant : écran simplifié{{ configuration().son ? '' : ', son coupé' }}.</p>
+    <div class="paire">
+      <button type="button" class="contour" (click)="pourquoi.emit()">Pourquoi ?</button>
+      @if (annulationMode(); as a) {
+        <button type="button" class="contour discret" [attr.aria-label]="'Annuler : ' + a.texte" (click)="annuler.emit(a.regle)">Annuler</button>
+      }
+    </div>
+  </div>
+
+  @if (activites().recommandee; as r) {
+    <div class="a-faire">
+      <span class="mono surtitre">À FAIRE MAINTENANT</span>
+      <span class="grand">{{ grand() }}</span>
+      <span class="sous-titre">{{ sousTitre() }}</span>
+    </div>
+
+    <div class="mono tableau">
+      @if (prochainCours(); as cours) {
+        <div><span>PROCHAIN COURS</span><span class="valeur">{{ cours }}</span></div>
+      }
+      <div><span>DURÉE CONSEILLÉE</span><span class="valeur jaune">{{ r.dureeMin }} MIN</span></div>
+    </div>
+
+    <button type="button" class="commencer" [attr.aria-label]="'Commencer : ' + r.titre" (click)="commencer.emit(r.id)">
+      COMMENCER<app-icone nom="fleche" [taille]="34" [trait]="2.6" />
+    </button>
+  } @else {
+    <div class="a-faire">
+      <span class="mono surtitre">AUCUNE ACTIVITÉ</span>
+      <span class="sous-titre">Rien ne tient dans le temps restant.</span>
+    </div>
+  }
+
+  @if (activites().alternative; as a) {
+    <button type="button" class="autre" (click)="commencer.emit(a.id)">
+      <span>Autre option : {{ a.titreCourt }}</span>&ngsp;<span class="mono">{{ a.dureeMin }} min</span>
+    </button>
+  }
+
+  @if (!configuration().seanceCourte) {
+    <button type="button" class="lien" (click)="peuDeTemps.emit()">J'ai peu de temps</button>
+  }
+
+  @if (indisponibles().length) {
+    <section class="indisponibles" aria-labelledby="indisponibles-titre">
+      <h2 id="indisponibles-titre" class="mono">INDISPONIBLE SANS RÉSEAU</h2>
+      @for (x of indisponibles(); track x.id) {
+        <div class="indisponible element" aria-disabled="true">
+          <span class="element-texte">
+            <span class="element-titre">{{ x.titreCourt }}</span>
+            <span class="mono element-raison">{{ x.raisons }}</span>
+          </span>
+          <app-icone nom="hors-ligne" [taille]="20" />
+        </div>
+      }
+    </section>
+  }
+</div>
+
+<div class="reglages" aria-label="Réglages du mode transport">
+  @for (b of bandeau(); track b.texte) {
+    <span><app-icone [nom]="b.icone" [taille]="20" />{{ b.texte }}</span>
+  }
+</div>

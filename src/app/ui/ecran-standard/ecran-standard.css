@@ -1,0 +1,387 @@
+/* Maquette EcranStandard. Uniquement des variables (styles/modes.css). */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--fond);
+  color: var(--texte);
+}
+
+.entete {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 20px 20px 60px;
+  border-bottom: 1px solid var(--bordure-douce);
+}
+
+.entete.sans-papier {
+  padding-left: 20px;
+}
+
+.ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.puces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--texte-secondaire);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.puce {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--bordure);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.carre {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+}
+
+.titre {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titre-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.date {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  font-stretch: 88%;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+}
+
+.badge-j {
+  color: var(--accent);
+  font-size: 84px;
+  font-weight: 900;
+  font-stretch: 70%;
+  letter-spacing: -0.03em;
+  line-height: 0.82;
+}
+
+.progression {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--texte-secondaire);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.segments {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.segments span {
+  height: 6px;
+  background: var(--accent-doux);
+}
+
+.segments span.plein {
+  background: var(--accent);
+}
+
+.corps {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 -6px;
+  padding: 8px 12px;
+  border: 1px solid var(--bordure);
+  border-radius: 6px;
+  background: var(--surface-accent);
+  color: var(--texte-secondaire);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.carte {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  border: 1px solid var(--bordure);
+  border-radius: 6px;
+  background-color: var(--surface);
+  box-shadow: var(--ombre-carte);
+}
+
+.carte-haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 0 16px;
+}
+
+.recommande {
+  color: var(--marge-rouge);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.duree {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.carte-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 16px;
+}
+
+.carte-titre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  font-stretch: 90%;
+  line-height: 1.15;
+}
+
+.contenu {
+  color: var(--texte-secondaire);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.infos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texte-secondaire);
+  font-size: 13px;
+}
+
+.infos app-icone {
+  color: var(--accent);
+}
+
+.principal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 52px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -6px;
+}
+
+.secondaire {
+  flex: 1 1 auto;
+  min-height: var(--cible-min);
+  padding: 0 14px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.secondaire.annuler {
+  flex-basis: 100%;
+  border-style: dashed;
+  color: var(--texte-secondaire);
+}
+
+.autres {
+  display: flex;
+  flex-direction: column;
+}
+
+.autres-titre {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  color: var(--texte-doux);
+  font-size: 12px;
+}
+
+.autres-titre h2 {
+  font-size: 13px;
+  font-weight: 700;
+  font-stretch: 100%;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.activite {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--bordure-douce);
+  background: transparent;
+  color: var(--texte);
+  text-align: left;
+}
+
+.activite:last-child {
+  border-bottom: 1px solid var(--bordure-douce);
+}
+
+.activite.indisponible {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.activite.exclue {
+  color: var(--texte-doux);
+}
+
+.icone-boite {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+}
+
+.indisponible .icone-boite,
+.exclue .icone-boite {
+  border-style: dashed;
+  background: transparent;
+  color: inherit;
+}
+
+.activite-texte {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.activite-titre {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.activite-detail {
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+
+.raison {
+  color: inherit;
+  font-size: 12px;
+}
+
+.activite-duree {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.navigation {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: 76px;
+  border-top: 1px solid var(--bordure-douce);
+  background: var(--surface);
+}
+
+.navigation button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--texte-doux);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.navigation button[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.navigation button[aria-disabled='true'] {
+  cursor: default;
+}

@@ -31,7 +31,8 @@ export const ACTIONS = [
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
-export const TYPES_ADAPTATION = ['presentation', 'interaction', 'contenu', 'fonctionnalite'] as const;
+/** Les 5 types d'adaptation du cours. */
+export const TYPES_ADAPTATION = ['presentation', 'contenu', 'navigation', 'interaction', 'fonctionnalite'] as const;
 export type TypeAdaptation = (typeof TYPES_ADAPTATION)[number];
 
 export const INITIATIVES = ['systeme', 'mixte', 'utilisateur'] as const;

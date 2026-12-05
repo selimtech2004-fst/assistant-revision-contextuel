@@ -1,0 +1,56 @@
+import s1Json from '../../../public/data/scenarios/scenario_s1_trajet.json';
+
+import { donneesCatalogue, donneesRegles } from '../../testing/fabriques';
+import { rejouerScenario } from '../engine/verification';
+import { EtapeAssistant, Scenario } from '../modele';
+import {
+  activitesEcran,
+  confiance,
+  ligneTransport,
+  progression,
+  pucesContexte,
+  sousTitre,
+  titreCourt,
+} from './presentation';
+
+describe('données d’affichage des écrans de l’étudiant', () => {
+  const pas = rejouerScenario(s1Json as unknown as Scenario, donneesRegles(), donneesCatalogue(), {
+    reponses: { economie: true },
+  });
+  const a = (heure: string): EtapeAssistant => pas.find((p) => p.echantillon.heure.startsWith(heure))!.etape;
+
+  it('titres courts et sous-titres', () => {
+    expect(titreCourt('QCM ciblé · points faibles')).toBe('QCM ciblé');
+    expect(titreCourt('Annales 2025 — partie 1')).toBe('Annales 2025');
+    expect(sousTitre('Flashcards · adaptation dynamique')).toBe('adaptation dynamique');
+    expect(confiance(0.42)).toBe('0,42');
+  });
+
+  it('progression moyenne des chapitres : 57 %', () => {
+    expect(progression(donneesCatalogue())).toBe(57);
+    expect(progression(null)).toBe(0);
+  });
+
+  it('08:30 : puces Maison, 35 dB, Wi-Fi, 22 %', () => {
+    expect(pucesContexte(a('08:30').contexte).map((p) => p.texte)).toEqual(['Maison', '35 dB', 'Wi-Fi', '22 %']);
+    expect(pucesContexte(a('08:30').contexte)[0].icone).toBe('maison');
+  });
+
+  it('08:42 : ligne du mode transport et activités (recommandée, alternative, points)', () => {
+    expect(ligneTransport(a('08:42').contexte)).toBe('BUS · 25 KM/H · 82 dB · 4G · 20 %');
+    const x = activitesEcran(a('08:42'), donneesCatalogue());
+    expect(x.recommandee?.titre).toBe('Flashcards · adaptation dynamique');
+    expect(x.recommandee?.contenu).toBe('10 cartes');
+    expect(x.recommandee?.detail).toBe('Ch. 11 · 10 cartes');
+    expect(x.recommandee?.points).toBe('R1 +40 · mobile +20');
+    expect(x.alternative?.titreCourt).toBe('QCM rapide');
+    expect(x.classement).toHaveLength(5);
+    expect(x.autres.map((y) => y.id)).not.toContain(x.recommandee?.id);
+  });
+
+  it('08:48 : les activités en ligne sont marquées « hors ligne » (hachurées)', () => {
+    const x = activitesEcran(a('08:48'), donneesCatalogue());
+    expect(x.classement.filter((y) => y.horsLigne).map((y) => y.id)).toEqual(['annales-2025', 'audio-ch8']);
+    expect(x.classement.find((y) => y.id === 'audio-ch8')?.raisons).toContain('hors ligne');
+  });
+});

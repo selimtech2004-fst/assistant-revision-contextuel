@@ -36,7 +36,7 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 | `engine/rules-engine` | `MoteurRegles` : règles ECA lues depuis `rules.json` (événement, conditions, fronts), score et exclusions par activité, trace par règle (journal ECA, Pourquoi) |
 | `engine/adaptation` | `configurer()` : décision → configuration d'écran et « Pourquoi ? ». `Adaptateur` : propositions, réponses de l'étudiant, Annuler, pause sur R2. `AdaptationService` : toute la chaîne en signaux pour l'application |
 | `engine/verification.ts` | Rejoue un scénario dans toute la chaîne et compare chaque état à `attendu` (« 8 / 8 états conformes », tests et « Tester sur S1 ») ; `td6-validation.spec.ts` : tableau du TD 6 |
-| `ui/` | Écrans étudiant + 6 modes visuels. `ui/ecran-etudiant` (provisoire à l'étape 12) ne dépend que d'`AdaptationService` : affiché dans le téléphone de /demo, puis seul sur /app |
+| `ui/` | Écrans étudiant + 6 modes visuels. `ui/ecran-etudiant` (coque) ne dépend que d'`AdaptationService` et choisit l'écran : question (`ecran-question`, aussi « Modifier le contexte détecté »), fin de session, « Pourquoi ? », flashcards, transport, standard (sert aussi au soir) ; propositions en bandeau en bas. Affiché dans le téléphone de /demo, puis seul sur /app. `ui/presentation.ts` : textes d'affichage ; `ui/icone` : icônes SVG ; `ui/flashcards` : séance de 10 cartes |
 | `demo/` | Console de simulation (`console-demo`), journal ECA (`journal-eca.ts`), carte Décision et codes de la frise (`decision-resumee.ts`), cartes P/U/E (`valeurs-pue.ts`) ; plus tard l'éditeur de règles |
 
 **Routes** (`app.routes.ts`) : `/demo` = console + téléphone (route par défaut, `/` et les adresses inconnues y mènent) ; `/app` (à venir) = écran de l'étudiant seul, sans console, branché sur la même chaîne.
@@ -82,6 +82,7 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 | R6 | heure mise à jour | cours dans ≤ 3 min | sauvegarder, proposer reprise | fonctionnalité | système | — |
 | R7 | heure mise à jour | heure ≥ 22:00 ∧ lieu = maison | mode soir | présentation + contenu | système | +20 |
 
+- **Types d'adaptation** (cours) : 5 types, **présentation, contenu, navigation, interaction, fonctionnalité** (`TYPES_ADAPTATION` dans `modele/regles.ts`). Une règle en combine un ou plusieurs (colonne Type). Le contexte incertain (CONF) est affiché « Contenu + interaction » : pas de contenu adapté, et une question à l'étudiant.
 - **Hystérésis R1** : sortie seulement si vitesse < 5 km/h pendant 2 min.
 - **Score** : chaque règle déclenchée ajoute son poids à une activité ; la plus haute est recommandée, la 2e est l'alternative. Une activité peut être **exclue** (durée > temps disponible, audio si bruit fort, en ligne si hors ligne).
 - **Bonus de terminal** : `rules.json` contient aussi un bonus de base par terminal (ex. mobile : +20 flashcards), affiché dans le détail du score de l'écran Pourquoi.
@@ -157,7 +158,7 @@ Direction : **cahier Seyès et fiche bristol**, signalétique de transport. Inte
 
 Cibles tactiles ≥ 44 px, contraste ≥ 4,5:1, vrais `<button>`.
 
-Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `data-mode` (`standard`, `transport`, `soir`, `console`) et modificateurs combinables `data-economie` (animations coupées) et `data-hors-ligne` (classe `.indisponible` hachurée). Motifs papier : classes `.seyes` et `.bristol`. Les composants n'utilisent que les variables. Polices dans `src/styles/fonts/` (licences OFL jointes), déclarées dans `src/styles/polices.css`.
+Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `data-mode` (`standard`, `transport`, `soir`, `console`) et modificateurs combinables `data-economie` (animations coupées) et `data-hors-ligne` (classe `.indisponible` hachurée). Motifs papier : classes `.seyes` et `.bristol`. Les composants n'utilisent que les variables. **Animations** : fondu des couleurs au changement de mode (`.transition-mode`, `--duree-mode`), apparition de chaque nouvel écran (`apparition-ecran`), feuilles qui montent (`montee-feuille`), retournement 3D de la flashcard (`--duree-retournement`) ; toutes les durées passent à 0 sous `data-economie` (et avec `prefers-reduced-motion`). Polices dans `src/styles/fonts/` (licences OFL jointes), déclarées dans `src/styles/polices.css`.
 
 ## Console de démo (/demo, `docs/maquettes/Main.dc.html`)
 - Frise cliquable : le code de chaque état vient d'un rejeu sans geste (R5, stable, R1, R2, R3, HYS, CONF, R6 pour S1). **En avant**, la lecture continue et garde les réponses de l'étudiant ; **en arrière**, le scénario est rejoué depuis le début.
@@ -167,8 +168,8 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 - Pause sur R2 : message dans la carte de lecture, bouton « En attente » ; la réponse sur le téléphone relance la lecture.
 
 ## Écrans à produire
-1. Console de démo : console à gauche, téléphone (390×844) à droite, lecture de la frise, journal ECA. **Fait (étape 12)**, téléphone provisoire.
-2. Étudiant : standard, transport, flashcards (retourner, je sais / à revoir), pourquoi (score), économie, hors ligne, incertain, fin de session, soir.
+1. Console de démo : console à gauche, téléphone (390×844) à droite, lecture de la frise, journal ECA. **Fait (étape 12)**.
+2. Étudiant : standard, transport, flashcards (retourner, je sais / à revoir), pourquoi (score), économie, hors ligne, incertain, fin de session, soir. **Fait (étape 13)** : économie en bandeau, hors ligne dans l'écran transport (panneau hachuré, « Indisponible sans réseau ») et dans l'accueil, soir = accueil aux couleurs du soir. Seules les flashcards sont jouables ; les autres activités ouvrent « contenu non simulé ».
 3. PC bibliothèque (deux colonnes, raccourcis clavier).
 4. Administration des règles (activer/désactiver, ajouter, exporter rules.json).
 

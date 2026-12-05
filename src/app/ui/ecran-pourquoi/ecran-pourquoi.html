@@ -1,0 +1,88 @@
+<button type="button" class="voile" aria-label="Fermer l'explication" (click)="fermer.emit()">
+  <span class="mini-entete" [class.transport]="configuration().mode === 'transport'">
+    <span>{{ configuration().mode === 'transport' ? 'MODE TRANSPORT' : 'ACCUEIL' }}</span>
+    <span class="mono">{{ heure() }}</span>
+  </span>
+</button>
+
+<section class="feuille" role="dialog" aria-labelledby="pourquoi-titre" [attr.data-mode]="modeFeuille()">
+  <span class="poignee" aria-hidden="true"></span>
+
+  <div class="contenu">
+    <div class="titres">
+      <h1 id="pourquoi-titre">{{ titre() }}</h1>
+      <span class="mono discret">{{ sousTitre() }}</span>
+      @if (types()) {
+        <span class="mono discret">{{ types() }}</span>
+      }
+    </div>
+
+    @if (!explication().regle || !explication().si.length) {
+      <p class="phrase">{{ explication().phrase }}</p>
+    }
+
+    @if (valeurs().length) {
+      <section aria-labelledby="valeurs-titre">
+        <h2 id="valeurs-titre">Ce que nous avons détecté</h2>
+        @for (v of valeurs(); track v.libelle) {
+          <div class="valeur">
+            <span class="valeur-nom">{{ v.libelle }} <span class="source">· {{ v.source }}</span></span>
+            <span class="mono valeur-texte">{{ v.texte }}</span>
+            <span class="confiance" [attr.aria-label]="'Confiance ' + v.confiance">
+              <span class="piste"><span class="plein" [class.faible]="v.faible" [style.width.%]="v.pourcent"></span></span>
+              <span class="mono">{{ v.confiance }}</span>
+            </span>
+          </div>
+        }
+      </section>
+    }
+
+    @if (explication().si.length) {
+      <div class="mono condition">
+        @for (c of explication().si; track c; let premiere = $first) {
+          <strong>{{ premiere ? 'SI' : 'ET' }}</strong> {{ c }}
+        }
+        @if (explication().pendant) {
+          pendant {{ explication().pendant }}
+        }
+        @if (explication().alors) {
+          <br /><strong>ALORS</strong> {{ explication().alors }}
+        }
+      </div>
+    }
+
+    <section aria-labelledby="classement-titre">
+      <div class="titre-ligne">
+        <h2 id="classement-titre">Classement des activités</h2>
+        <span class="mono discret">score / 100</span>
+      </div>
+      @for (a of classement(); track a.id) {
+        <div class="activite" [class.exclue]="a.exclue" [class.premiere]="a.id === recommandee()">
+          <span class="activite-nom">{{ a.titreCourt }}</span>
+          <span class="activite-barre">
+            @if (a.exclue) {
+              <span class="piste hachure"></span>
+              <span class="mono">exclue : {{ a.raisons }}</span>
+            } @else {
+              <span class="piste"><span class="plein" [style.width.%]="a.score > 100 ? 100 : a.score"></span></span>
+              <span class="mono">{{ a.points || 'aucun point' }}</span>
+            }
+          </span>
+          <span class="mono activite-score">{{ a.exclue ? '—' : a.score }}</span>
+        </div>
+      }
+    </section>
+  </div>
+
+  <div class="boutons">
+    @if (annulation(); as a) {
+      <div class="paire">
+        <button type="button" class="contour" (click)="annuler.emit(a.regle)">{{ a.texte }}</button>
+        <button type="button" class="plein-bouton" (click)="fermer.emit()">{{ garder() }}</button>
+      </div>
+      <span class="mono note">Annuler vaut jusqu'à la fin de la règle : elle peut ensuite se redéclencher.</span>
+    } @else {
+      <button type="button" class="plein-bouton" (click)="fermer.emit()">Fermer</button>
+    }
+  </div>
+</section>

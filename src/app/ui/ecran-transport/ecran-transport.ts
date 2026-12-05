@@ -1,0 +1,63 @@
+/** Mode transport (maquettes EcranTransport et EcranHorsLigne) : signalétique noir et jaune, une seule action, cibles larges. */
+
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+
+import { CatalogueActivites, EtapeAssistant, LIBELLES_LIEUX, Lieu } from '../../modele';
+import { Icone, NomIcone } from '../icone/icone';
+import { Annulation, activitesEcran, confiance, libelleType, ligneTransport, sousTitre } from '../presentation';
+
+@Component({
+  selector: 'app-ecran-transport',
+  imports: [Icone],
+  templateUrl: './ecran-transport.html',
+  styleUrl: './ecran-transport.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EcranTransport {
+  readonly etape = input.required<EtapeAssistant>();
+  readonly catalogue = input<CatalogueActivites | null>(null);
+  readonly annulations = input<Annulation[]>([]);
+
+  readonly pourquoi = output<void>();
+  readonly annuler = output<string>();
+  readonly commencer = output<string>();
+  readonly peuDeTemps = output<void>();
+
+  protected readonly configuration = computed(() => this.etape().configuration);
+  /** Seul le mode lui-même s'annule depuis cet écran (les autres adaptations restent dans « Pourquoi ? »). */
+  protected readonly annulationMode = computed(() => this.annulations().find((a) => a.action === 'mode-transport') ?? null);
+  protected readonly heure = computed(() => this.etape().contexte.heure.slice(0, 5));
+  protected readonly ligne = computed(() => ligneTransport(this.etape().contexte));
+  protected readonly activites = computed(() => activitesEcran(this.etape(), this.catalogue()));
+  protected readonly grand = computed(() => {
+    const r = this.activites().recommandee;
+    return r ? libelleType(r.type).toUpperCase() : '';
+  });
+  /** « 10 cartes · adaptation dynamique » */
+  protected readonly sousTitre = computed(() => {
+    const r = this.activites().recommandee;
+    return r ? [r.contenu, sousTitre(r.titre)].filter(Boolean).join(' · ') : '';
+  });
+  protected readonly prochainCours = computed(() => {
+    const c = this.etape().contexte.valeurs.prochainCours;
+    return typeof c === 'string' ? c.slice(0, 5) : null;
+  });
+  /** Activités retirées faute de réseau : hachurées. */
+  protected readonly indisponibles = computed(() => this.activites().classement.filter((a) => a.horsLigne));
+  /** « Depuis 08:48 » : heure du relevé qui a signalé la perte du réseau. */
+  protected readonly horsLigneDepuis = computed(() => this.etape().contexte.details.reseau.mesureeA?.slice(0, 5) ?? null);
+  /** Lieu repris du dernier état fiable (GPS muet dans le tunnel). */
+  protected readonly lieuEstime = computed(() => {
+    const d = this.etape().contexte.details.lieu;
+    if (d.statut !== 'estimee' || typeof d.valeur !== 'string') return null;
+    return `GPS perdu : dernier état fiable conservé (${LIBELLES_LIEUX[d.valeur as Lieu]}, confiance ${confiance(d.confiance)}).`;
+  });
+  protected readonly bandeau = computed<{ icone: NomIcone; texte: string }[]>(() => {
+    const c = this.configuration();
+    return [
+      { icone: 'son-coupe', texte: c.son ? 'Son actif' : 'Son coupé' },
+      c.economie ? { icone: 'batterie', texte: 'Économie' } : { icone: 'texte', texte: 'Texte agrandi' },
+      c.horsLigne ? { icone: 'local', texte: 'Local' } : { icone: 'main', texte: 'Cibles larges' },
+    ];
+  });
+}

@@ -1,0 +1,52 @@
+<div class="dessous seyes" aria-hidden="true">
+  <div class="puces mono">
+    @for (p of puces(); track $index) {
+      <span>{{ p.texte }}</span>
+    }
+  </div>
+  <span class="dessous-titre">Affichage sûr</span>
+  <span class="dessous-texte">Texte simple, sans son, en attendant votre confirmation.</span>
+</div>
+
+<section class="feuille" role="dialog" aria-labelledby="question-titre">
+  <span class="poignee" aria-hidden="true"></span>
+  <span class="mono etiquette" [class.correction]="!proposition()">{{ etiquette() }}</span>
+  <div class="titres">
+    <h1 id="question-titre">{{ titre() }}</h1>
+    <p>{{ message() }}</p>
+  </div>
+
+  @if (questions().includes('lieu')) {
+    <fieldset>
+      <legend>Lieu</legend>
+      <div class="grille">
+        @for (l of lieux(); track l.valeur) {
+          <button type="button" class="choix" [attr.aria-pressed]="lieuChoisi() === l.valeur" (click)="lieuChoisi.set(l.valeur)">
+            <span>{{ l.texte }}</span>
+            @if (l.suggestion) {
+              &ngsp;<span class="mono suggestion">{{ l.suggestion }}</span>
+            }
+          </button>
+        }
+      </div>
+    </fieldset>
+  }
+
+  @if (questions().includes('ambiance')) {
+    <fieldset>
+      <legend>Autour de vous</legend>
+      <div class="segments">
+        @for (a of ambiances; track a.valeur) {
+          <button type="button" [attr.aria-pressed]="ambianceChoisie() === a.valeur" (click)="ambianceChoisie.set(a.valeur)">
+            {{ a.texte }}
+          </button>
+        }
+      </div>
+    </fieldset>
+  }
+
+  <div class="boutons">
+    <button type="button" class="principal" [disabled]="!pret()" (click)="envoyer()">{{ accepter() }}</button>
+    <button type="button" class="lien" (click)="refuser.emit()">{{ refus() }}</button>
+  </div>
+</section>

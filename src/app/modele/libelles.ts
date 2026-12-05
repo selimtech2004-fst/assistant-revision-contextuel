@@ -1,7 +1,7 @@
 /** Textes lisibles des variables, conditions, actions et événements (journal ECA, « Pourquoi ? », éditeur). */
 
 import { Lieu, Reseau, Source, ValeurVariable, Variable } from './contexte';
-import { Action, Condition, Evenement, Initiative, Operateur } from './regles';
+import { Action, Condition, Evenement, Initiative, Operateur, TypeAdaptation } from './regles';
 
 export const LIBELLES_VARIABLES: Record<Variable, { nom: string; unite?: string }> = {
   batterie: { nom: 'batterie', unite: '%' },
@@ -67,6 +67,15 @@ export const LIBELLES_EVENEMENTS: Record<Evenement, string> = {
   'heure-mise-a-jour': 'heure mise à jour',
   'ouverture-accueil': "ouverture de l'accueil",
   'appui-peu-de-temps': "appui sur « J'ai peu de temps »",
+};
+
+/** Les 5 types d'adaptation du cours. */
+export const LIBELLES_TYPES_ADAPTATION: Record<TypeAdaptation, string> = {
+  presentation: 'présentation',
+  contenu: 'contenu',
+  navigation: 'navigation',
+  interaction: 'interaction',
+  fonctionnalite: 'fonctionnalité',
 };
 
 export const LIBELLES_INITIATIVES: Record<Initiative, string> = {

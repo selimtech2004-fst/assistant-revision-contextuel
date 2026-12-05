@@ -1,176 +1,118 @@
-@if (configuration(); as c) {
+@if (etape(); as e) {
+  @let c = e.configuration;
   <div
-    class="ecran"
-    [class.seyes]="c.mode === 'standard'"
+    class="ecran transition-mode"
     [attr.data-mode]="c.mode"
     [attr.data-economie]="c.economie ? '' : null"
     [attr.data-hors-ligne]="c.horsLigne ? '' : null"
-    [attr.data-transport]="c.mode === 'transport' ? '' : null"
   >
-    <div class="statut mono">
-      <span>{{ heure() }}</span>
-      <span>{{ reseau() }} · {{ batterie() }}</span>
-    </div>
-
-    <header class="entete">
-      <span class="marque">Révision·Contexte</span>
-      @if (c.badgeExamen) {
-        <span class="badge mono" aria-label="Examen dans {{ c.badgeExamen.slice(2) }} jours">{{ c.badgeExamen }}</span>
+    @if (propositionEcran(); as p) {
+      @if (p.type === 'reprise') {
+        <app-ecran-fin-session
+          class="vue"
+          [attr.data-mode]="modeFeuille()"
+          [etape]="e"
+          [proposition]="p"
+          (accepter)="repondre(p.type, true)"
+          (refuser)="repondre(p.type, false)"
+        />
+      } @else {
+        <app-ecran-question
+          class="vue"
+          [attr.data-mode]="modeFeuille()"
+          [etape]="e"
+          [proposition]="p"
+          (confirmer)="corriger($event, false)"
+          (refuser)="repondre(p.type, false)"
+        />
       }
-    </header>
-
-    @if (c.horsLigne) {
-      <p class="etat">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M3 3l18 18" /></svg>
-        Hors ligne : seuls les contenus téléchargés restent disponibles.
-      </p>
-    }
-    @if (c.economie) {
-      <p class="etat">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2" /><path d="M22 11v2M6 10v4" /></svg>
-        Mode économie : animations coupées, audio et vidéo masqués.
-      </p>
-    }
-
-    @let p = proposition();
-    @if (p && p.affichage === 'ecran') {
-      <section class="question" aria-labelledby="question-titre">
-        <h1 id="question-titre">{{ p.titre }}</h1>
-        <p>{{ p.message }}</p>
-
-        @if (p.type === 'confirmation-lieu') {
-          @if (p.questions.includes('lieu')) {
-            <fieldset>
-              <legend>Lieu</legend>
-              <div class="choix">
-                @for (l of lieux(); track l.valeur) {
-                  <button type="button" [attr.aria-pressed]="lieuChoisi() === l.valeur" (click)="lieuChoisi.set(l.valeur)">
-                    {{ l.texte }}
-                  </button>
-                }
-              </div>
-            </fieldset>
-          }
-          @if (p.questions.includes('ambiance')) {
-            <fieldset>
-              <legend>Ambiance</legend>
-              <div class="choix">
-                @for (a of ambiances; track a.valeur) {
-                  <button type="button" [attr.aria-pressed]="ambianceChoisie() === a.valeur" (click)="ambianceChoisie.set(a.valeur)">
-                    {{ a.texte }}
-                  </button>
-                }
-              </div>
-            </fieldset>
-          }
-          <div class="boutons">
-            <button type="button" class="principal" [disabled]="!confirmationPrete()" (click)="confirmer()">{{ p.accepter }}</button>
-            <button type="button" class="secondaire" (click)="repondre(p.type, false)">{{ p.refuser }}</button>
-          </div>
-        } @else {
-          <p class="note mono">Progression sauvegardée.</p>
-          <div class="boutons">
-            <button type="button" class="principal" (click)="repondre(p.type, true)">{{ p.accepter }}</button>
-            <button type="button" class="secondaire" (click)="repondre(p.type, false)">{{ p.refuser }}</button>
-          </div>
-        }
-      </section>
     } @else {
-      <main class="contenu">
-        @if (c.affichageSur) {
-          <p class="etat">Contexte incertain : aucune adaptation, affichage simple.</p>
+      @switch (vue()) {
+        @case ('contexte') {
+          <app-ecran-question
+            class="vue"
+            [attr.data-mode]="modeFeuille()"
+            [etape]="e"
+            (confirmer)="corriger($event, true)"
+            (refuser)="accueil()"
+          />
         }
-        <p class="surtitre">{{ surtitre() }}</p>
-
-        @if (recommandee(); as r) {
-          <article class="carte recommandee">
-            <span class="etiquette">Recommandé</span>
-            <h1>{{ r.titre }}</h1>
-            <p class="mono">{{ type(r) }} · {{ r.dureeMin }} min</p>
-            <button type="button" class="principal">Commencer</button>
-          </article>
-        } @else {
-          <article class="carte">
-            <h1>Rien ne tient dans le temps restant</h1>
-            <p>Votre progression est sauvegardée.</p>
-          </article>
+        @case ('pourquoi') {
+          <app-ecran-pourquoi
+            class="vue"
+            [etape]="e"
+            [catalogue]="catalogue()"
+            [action]="actionPourquoi()"
+            [annulations]="annulations()"
+            (fermer)="accueil()"
+            (annuler)="annulerDepuisPourquoi($event)"
+          />
         }
-
-        @if (alternative(); as a) {
-          <article class="carte alternative">
-            <span class="etiquette">Alternative</span>
-            <h2>{{ a.titre }}</h2>
-            <p class="mono">{{ type(a) }} · {{ a.dureeMin }} min</p>
-          </article>
+        @case ('flashcards') {
+          <app-ecran-flashcard class="vue" [configuration]="c" [catalogue]="catalogue()" (fermer)="accueil()" />
         }
-
-        <div class="boutons">
-          <button type="button" class="secondaire" [attr.aria-expanded]="pourquoiOuvert()" (click)="basculerPourquoi()">Pourquoi ?</button>
-          @for (a of annulables(); track a.id) {
-            <button type="button" class="secondaire" (click)="annuler(a.id)">{{ a.texte }}</button>
-          }
-          @if (!c.seanceCourte && !c.affichageSur) {
-            <button type="button" class="secondaire" (click)="peuDeTemps()">J'ai peu de temps</button>
-          }
-        </div>
-
-        @if (pourquoiOuvert()) {
-          @let x = c.pourquoi;
-          <section class="pourquoi" aria-labelledby="pourquoi-titre">
-            <h2 id="pourquoi-titre">{{ x.regle ? x.regle + ' · ' : '' }}{{ x.titre }}</h2>
-            <p>{{ x.phrase }}</p>
-            @if (x.si.length) {
-              <p class="mono">Si {{ x.si.join(' et ') }}{{ x.pendant ? ' pendant ' + x.pendant : '' }} → {{ x.alors }}</p>
+        @case ('activite') {
+          <section class="vue activite" aria-labelledby="activite-titre">
+            <button type="button" class="retour" (click)="accueil()">
+              <app-icone nom="fermer" [taille]="20" />Retour
+            </button>
+            @if (activite(); as a) {
+              <span class="mono surtitre">{{ a.dureeMin }} MIN · {{ a.detail }}</span>
+              <h1 id="activite-titre">{{ a.titre }}</h1>
             }
-            <ul class="mono">
-              @for (v of x.valeurs; track v.variable) {
-                <li>{{ v.libelle }} : {{ v.texte }} ({{ v.source }}, {{ v.confiance }})</li>
-              }
-            </ul>
-            <ol class="classement">
-              @for (s of x.classement; track s.activiteId) {
-                <li [class.exclue]="s.exclue">
-                  <span>{{ s.titre }}</span>
-                  <span class="mono">
-                    @if (s.exclue) {
-                      {{ s.raisonsExclusion.join(' · ') }}
-                    } @else {
-                      {{ s.score }} pts
-                    }
-                  </span>
-                </li>
-              }
-            </ol>
+            <p>Contenu non simulé dans cette démonstration : seules les flashcards sont jouables.</p>
           </section>
         }
-
-        @if (autres().length) {
-          <h2 class="intertitre">Autres activités</h2>
-          <ul class="liste">
-            @for (s of autres(); track s.activiteId) {
-              <li [class.indisponible]="s.exclue && c.horsLigne" [class.exclue]="s.exclue">
-                <span>{{ s.titre }}</span>
-                <span class="mono">{{ s.exclue ? s.raisonsExclusion.join(' · ') : s.dureeMin + ' min' }}</span>
-              </li>
-            }
-          </ul>
+        @default {
+          @if (c.mode === 'transport') {
+            <app-ecran-transport
+              class="vue"
+              [etape]="e"
+              [catalogue]="catalogue()"
+              [annulations]="annulations()"
+              (pourquoi)="ouvrir('pourquoi')"
+              (annuler)="annuler($event)"
+              (commencer)="commencer($event)"
+              (peuDeTemps)="peuDeTemps()"
+            />
+          } @else {
+            <app-ecran-standard
+              class="vue"
+              [etape]="e"
+              [catalogue]="catalogue()"
+              [annulations]="annulations()"
+              (pourquoi)="ouvrir('pourquoi')"
+              (annuler)="annuler($event)"
+              (commencer)="commencer($event)"
+              (peuDeTemps)="peuDeTemps()"
+              (contexte)="ouvrir('contexte')"
+            />
+          }
         }
-      </main>
+      }
     }
 
-    @if (p && p.affichage === 'bandeau') {
-      <aside class="bandeau" aria-labelledby="bandeau-titre" aria-live="polite">
+    @if (propositionBandeau(); as p) {
+      <aside class="bandeau" [attr.data-mode]="modeFeuille()" aria-labelledby="bandeau-titre" aria-live="polite">
+        <span class="poignee" aria-hidden="true"></span>
+        <span class="mono etiquette">
+          @if (p.type === 'economie') {
+            <app-icone nom="batterie" [taille]="16" />{{ p.regle }} · INITIATIVE MIXTE
+          } @else {
+            MICRO NON AUTORISÉ
+          }
+        </span>
         <h2 id="bandeau-titre">{{ p.titre }}</h2>
         <p>{{ p.message }}</p>
         <div class="boutons">
+          <button type="button" class="contour" (click)="repondre(p.type, false)">{{ p.refuser }}</button>
           @if (p.type === 'confirmation-ambiance') {
             @for (a of ambiances; track a.valeur) {
-              <button type="button" class="principal" (click)="declarerAmbiance(a.valeur)">{{ a.texte }}</button>
+              <button type="button" class="plein" (click)="declarerAmbiance(a.valeur)">{{ a.texte }}</button>
             }
           } @else {
-            <button type="button" class="principal" (click)="repondre(p.type, true)">{{ p.accepter }}</button>
+            <button type="button" class="plein" (click)="repondre(p.type, true)">{{ p.accepter }}</button>
           }
-          <button type="button" class="secondaire" (click)="repondre(p.type, false)">{{ p.refuser }}</button>
         </div>
       </aside>
     }

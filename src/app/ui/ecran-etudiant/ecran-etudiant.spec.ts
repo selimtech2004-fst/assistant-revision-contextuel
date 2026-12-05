@@ -1,26 +1,36 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import flashcardsJson from '../../../../public/data/contenus/flashcards.json';
 import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
 import s4Json from '../../../../public/data/scenarios/scenario_s4_erreurs.json';
 
 import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
-import { Scenario } from '../../modele';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
+import { Scenario } from '../../modele';
 import { EcranEtudiant } from './ecran-etudiant';
 
-describe('écran de l’étudiant (provisoire)', () => {
+describe('écran de l’étudiant', () => {
   let fixture: ComponentFixture<EcranEtudiant>;
   let service: AdaptationService;
   let lecteur: LecteurScenario;
+  let http: HttpTestingController;
   let ecran: HTMLElement;
 
   const racine = () => ecran.querySelector<HTMLElement>('.ecran')!;
+  const vue = () => ecran.querySelector('.vue')?.tagName.toLowerCase() ?? null;
   const texte = (s: string) => ecran.querySelector(s)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  const textes = (s: string) => [...ecran.querySelectorAll(s)].map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
   const bouton = (libelle: string) =>
-    [...ecran.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === libelle);
+    [...ecran.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent?.replace(/\s+/g, ' ').trim().startsWith(libelle) || b.getAttribute('aria-label') === libelle,
+    );
   const cliquer = async (libelle: string) => {
-    bouton(libelle)!.click();
+    const b = bouton(libelle);
+    if (!b) throw new Error(`Bouton introuvable : ${libelle}`);
+    b.click();
     await fixture.whenStable();
   };
   const ouvrir = async (scenario: unknown, etat: number) => {
@@ -30,6 +40,8 @@ describe('écran de l’étudiant (provisoire)', () => {
   };
 
   beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
     service = TestBed.inject(AdaptationService);
     service.configurer(donneesRegles(), donneesCatalogue());
     lecteur = TestBed.inject(LecteurScenario);
@@ -39,49 +51,164 @@ describe('écran de l’étudiant (provisoire)', () => {
     await fixture.whenStable();
   });
 
+  afterEach(() => http.verify());
+
   it('attend un relevé avant d’afficher quoi que ce soit', () => {
     expect(texte('.vide')).toBe('Chargement du scénario…');
   });
 
-  it('08:30 : standard sur cahier Seyès, badge J-3, annales en tête', async () => {
+  it('08:30 : accueil standard (Seyès, J-3, progression, annales recommandées), fondu de mode prêt', async () => {
     await ouvrir(s1Json, 0);
     expect(racine().dataset['mode']).toBe('standard');
-    expect(racine().classList).toContain('seyes');
-    expect(texte('.badge')).toBe('J-3');
-    expect(texte('.recommandee h1')).toBe('Annales 2025 — partie 1');
+    expect(racine().classList).toContain('transition-mode');
+    expect(vue()).toBe('app-ecran-standard');
+    expect(ecran.querySelector('app-ecran-standard .entete')!.classList).toContain('seyes');
+    expect(textes('.puce')).toEqual(['Maison', '35 dB', 'Wi-Fi', '22 %']);
+    expect(texte('.badge-j')).toBe('J-3');
+    expect(texte('.progression')).toBe('57 % révisé');
+    expect(texte('.recommandee h2')).toBe('Annales 2025 — partie 1');
+    expect(texte('.recommandee .principal')).toBe('Commencer les annales');
+    expect(bouton('Ne plus mettre les annales en tête')).toBeDefined();
   });
 
-  it('08:42 : mode transport, une grande action, Annuler revient au standard', async () => {
+  it('08:42 : mode transport, une grande action, un seul Annuler qui revient au standard', async () => {
     await ouvrir(s1Json, 2);
     expect(racine().dataset['mode']).toBe('transport');
-    expect(racine().hasAttribute('data-transport')).toBe(true);
-    expect(texte('.recommandee h1')).toBe('Flashcards · adaptation dynamique');
-    await cliquer('Annuler le mode transport');
+    expect(vue()).toBe('app-ecran-transport');
+    expect(texte('.ligne')).toBe('BUS · 25 KM/H · 82 dB · 4G · 20 %');
+    expect(texte('.grand')).toBe('FLASHCARDS');
+    expect(texte('.sous-titre')).toBe('10 cartes · adaptation dynamique');
+    expect(textes('.tableau div')).toEqual(['PROCHAIN COURS09:00', 'DURÉE CONSEILLÉE10 MIN']);
+    expect(texte('.autre')).toBe('Autre option : QCM rapide 5 min');
+    expect(textes('.reglages span')).toEqual(['Son coupé', 'Texte agrandi', 'Cibles larges']);
+    expect(textes('.paire button')).toEqual(['Pourquoi ?', 'Annuler']);
+    await cliquer('Annuler : Affichage standard');
     expect(racine().dataset['mode']).toBe('standard');
-    expect(bouton('Annuler le mode transport')).toBeUndefined();
+    expect(vue()).toBe('app-ecran-standard');
   });
 
-  it('« J’ai peu de temps » déclenche R4 (séance courte) ; « Pourquoi ? » ouvre l’explication', async () => {
+  it('« J’ai peu de temps » déclenche R4 (séance courte)', async () => {
     await ouvrir(s1Json, 2);
     await cliquer("J'ai peu de temps");
     expect(service.configuration()?.seanceCourte).toBe(true);
     expect(bouton("J'ai peu de temps")).toBeUndefined();
-    await cliquer('Pourquoi ?');
-    expect(bouton('Pourquoi ?')!.getAttribute('aria-expanded')).toBe('true');
-    expect(texte('.pourquoi h2')).toBe('R1 · Mode transport');
-    expect(texte('.pourquoi')).toContain('Si vitesse > 15 km/h et bruit ≥ 70 dB pendant 30 s');
   });
 
-  it('08:48 : hors ligne signalé', async () => {
+  it('« Pourquoi ? » : règle, valeurs avec confiance, conditions, classement avec scores et exclusions', async () => {
+    await ouvrir(s1Json, 2);
+    await cliquer('Pourquoi ?');
+    expect(vue()).toBe('app-ecran-pourquoi');
+    expect(ecran.querySelector('.feuille')!.getAttribute('data-mode')).toBe('standard');
+    expect(texte('.feuille h1')).toBe('Pourquoi le mode transport ?');
+    expect(textes('.titres .discret')).toEqual([
+      'Règle R1 · 08:42 · décidé par le système',
+      'Adaptation : présentation + interaction',
+    ]);
+    expect(textes('.valeur-nom').slice(0, 2)).toEqual(['Vitesse · GPS', 'Bruit · micro']);
+    expect(textes('.valeur-texte').slice(0, 2)).toEqual(['25 km/h', '82 dB']);
+    expect(textes('.confiance .mono')[0]).toMatch(/^0,\d\d$/);
+    expect(texte('.condition')).toBe('SI vitesse > 15 km/h ET bruit ≥ 70 dB pendant 30 s ALORS mode transport');
+    expect(textes('.activite-nom')[0]).toBe('Flashcards');
+    expect(textes('.activite-barre')[0]).toBe('R1 +40 · mobile +20');
+    expect(textes('.activite-score')[0]).toBe('60');
+    const annales = textes('.activite-nom').indexOf('Annales 2025');
+    expect([textes('.activite-barre')[annales], textes('.activite-score')[annales]]).toEqual(['exclue : 20 min > 18 min', '—']);
+    expect(ecran.querySelectorAll('.activite.exclue .hachure').length).toBeGreaterThan(0);
+    expect(textes('.boutons button')).toEqual(['Affichage standard', 'Garder ce mode']);
+    await cliquer('Garder ce mode');
+    expect(vue()).toBe('app-ecran-transport');
+    await cliquer('Pourquoi ?');
+    await cliquer('Affichage standard');
+    expect(vue()).toBe('app-ecran-standard');
+    expect(service.configuration()?.mode).toBe('standard');
+  });
+
+  it('flashcards : la carte se retourne, « Je sais » et « À revoir » avancent, la croix revient à l’accueil', async () => {
+    await ouvrir(s1Json, 2);
+    await cliquer('Commencer : Flashcards · adaptation dynamique');
+    expect(vue()).toBe('app-ecran-flashcard');
+    expect(texte('.chargement')).toBe('Chargement des cartes…');
+    http.expectOne('data/contenus/flashcards.json').flush(flashcardsJson);
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(texte('.compteur')).toBe('CARTE 1 / 10');
+    });
+    expect(texte('.recto .chapitre')).toBe('CH. 11 · ADAPTATION DYNAMIQUE');
+    expect(texte('.question')).toBe("Qu'est-ce qu'une règle ECA ?");
+    const fiche = () => ecran.querySelector<HTMLButtonElement>('.fiche-bouton')!;
+    expect(fiche().classList).not.toContain('retournee');
+    fiche().click();
+    await fixture.whenStable();
+    expect(fiche().classList).toContain('retournee');
+    expect(ecran.querySelector('.recto')!.getAttribute('aria-hidden')).toBe('true');
+    expect(ecran.querySelector('.verso')!.getAttribute('aria-hidden')).toBe('false');
+    await cliquer('JE SAIS');
+    expect(texte('.compteur')).toBe('CARTE 2 / 10');
+    expect(fiche().classList).not.toContain('retournee');
+    await cliquer('À REVOIR');
+    expect(textes('.pied span')).toEqual(['Su : 1', 'À revoir : 1', '≈ 8 min restantes']);
+    expect(ecran.querySelectorAll('.segments .faite')).toHaveLength(2);
+    await cliquer('Quitter la séance');
+    expect(vue()).toBe('app-ecran-transport');
+  });
+
+  it('08:45 : bandeau économie sous l’écran en cours, « Activer » coupe les animations', async () => {
+    await ouvrir(s1Json, 3);
+    expect(vue()).toBe('app-ecran-transport');
+    expect(texte('.bandeau h2')).toBe('Activer le mode économie ?');
+    expect(texte('.bandeau .etiquette')).toBe('R2 · INITIATIVE MIXTE');
+    expect(textes('.bandeau button')).toEqual(['Plus tard', 'Activer']);
+    await cliquer('Activer');
+    expect(ecran.querySelector('.bandeau')).toBeNull();
+    expect(racine().hasAttribute('data-economie')).toBe(true);
+    expect(texte('.eco')).toBe('ÉCO');
+  });
+
+  it('08:48 : hors ligne, panneau hachuré, contenus en ligne hachurés et désactivés', async () => {
     await ouvrir(s1Json, 4);
     expect(racine().hasAttribute('data-hors-ligne')).toBe(true);
-    expect(texte('.etat')).toContain('Hors ligne');
+    expect(texte('.hors-ligne-titre')).toBe('HORS LIGNE');
+    expect(ecran.querySelector('.hors-ligne')!.classList).toContain('indisponible');
+    expect(texte('.note')).toContain('GPS perdu : dernier état fiable conservé (bus');
+    const indisponibles = [...ecran.querySelectorAll('.indisponibles .element')];
+    expect(indisponibles.map((e) => e.querySelector('.element-titre')!.textContent)).toEqual(['Annales 2025', 'Résumé audio']);
+    expect(indisponibles.every((e) => e.classList.contains('indisponible') && e.getAttribute('aria-disabled') === 'true')).toBe(true);
+    expect(textes('.reglages span')).toEqual(['Son coupé', 'Texte agrandi', 'Local']);
   });
 
-  it('S4, micro refusé : bandeau « Lieu bruyant ? », « Calme » rend l’audio', async () => {
+  it('08:53 : contexte incertain, « Où êtes-vous ? » remplace l’écran, Campus suggéré par le GPS', async () => {
+    await ouvrir(s1Json, 6);
+    expect(vue()).toBe('app-ecran-question');
+    expect(texte('.etiquette')).toBe('CONTEXTE INCERTAIN · CONFIANCE 0,42');
+    expect(texte('.choix')).toBe('Campus suggéré par le GPS');
+    expect(bouton('Confirmer')!.disabled).toBe(true);
+    await cliquer('Campus');
+    expect(bouton('Campus')!.getAttribute('aria-pressed')).toBe('true');
+    await cliquer('Confirmer');
+    expect(vue()).toBe('app-ecran-standard');
+    expect(service.configuration()?.affichageSur).toBe(false);
+  });
+
+  it('« Modifier le contexte détecté » : l’étudiant corrige lieu et ambiance puis revient à l’accueil', async () => {
+    await ouvrir(s1Json, 0);
+    await cliquer('Modifier le contexte détecté');
+    expect(vue()).toBe('app-ecran-question');
+    expect(texte('.etiquette')).toBe('CORRECTION DU CONTEXTE');
+    await cliquer('Bibliothèque');
+    await cliquer('Calme');
+    await cliquer('Confirmer');
+    expect(vue()).toBe('app-ecran-standard');
+    expect(service.etape()?.contexte.valeurs.lieu).toBe('bibliotheque');
+    await cliquer('Modifier le contexte détecté');
+    await cliquer('Retour');
+    expect(vue()).toBe('app-ecran-standard');
+  });
+
+  it('S4, micro refusé : bandeau « Lieu bruyant ? », audio exclu, « Calme » rend l’audio', async () => {
     await ouvrir(s4Json, 2);
     expect(texte('.bandeau h2')).toBe('Lieu bruyant ?');
-    expect(texte('.liste')).toContain("bruit inconnu : pas d'audio par sécurité");
+    expect(textes('.activite .raison').join(' ')).toContain("bruit inconnu : pas d'audio par sécurité");
+    expect(textes('.bandeau button')).toEqual(['Ignorer', 'Calme', 'Bruyant']);
     await cliquer('Calme');
     expect(ecran.querySelector('.bandeau')).toBeNull();
     expect(service.configuration()?.son).toBe(true);
@@ -89,8 +216,19 @@ describe('écran de l’étudiant (provisoire)', () => {
 
   it('08:58 : fin de session en plein écran, la réponse ferme la proposition', async () => {
     await ouvrir(s1Json, 7);
-    expect(texte('.question h1')).toBe('Votre cours commence dans 2 min');
+    expect(vue()).toBe('app-ecran-fin-session');
+    expect(texte('.grand')).toBe('2 MIN');
+    expect(texte('.message')).toBe('On reprend plus tard ?');
     await cliquer('Me le rappeler plus tard');
-    expect(ecran.querySelector('.question')).toBeNull();
+    expect(ecran.querySelector('app-ecran-fin-session')).toBeNull();
+  });
+
+  it('un scénario rejoué depuis le début ramène à l’accueil', async () => {
+    await ouvrir(s1Json, 2);
+    await cliquer('Pourquoi ?');
+    expect(vue()).toBe('app-ecran-pourquoi');
+    lecteur.allerA(1);
+    await fixture.whenStable();
+    expect(vue()).toBe('app-ecran-standard');
   });
 });

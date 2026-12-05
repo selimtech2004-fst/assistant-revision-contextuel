@@ -1,0 +1,296 @@
+/* Maquette EcranPourquoi : feuille qui monte au-dessus de l'écran voilé. Uniquement des variables. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--fond);
+}
+
+.voile {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  height: 76px;
+  padding: 0;
+  border: 0;
+  background: var(--fond);
+  text-align: left;
+}
+
+.voile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--voile);
+}
+
+.mini-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 56px;
+  padding: 0 20px;
+  color: var(--texte);
+  font-size: 20px;
+  font-weight: 900;
+  font-stretch: 72%;
+  letter-spacing: 0.04em;
+}
+
+.mini-entete.transport {
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.mini-entete .mono {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.feuille {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  margin-top: -20px;
+  padding: 10px 0 16px;
+  border-radius: 20px 20px 0 0;
+  background: var(--fond);
+  color: var(--texte);
+  animation: montee-feuille var(--duree-apparition) ease-out;
+}
+
+.poignee {
+  flex: none;
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bordure);
+}
+
+.contenu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 0 20px;
+  overflow-y: auto;
+}
+
+.titres {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  font-stretch: 88%;
+  line-height: 1.1;
+}
+
+.discret {
+  color: var(--texte-doux);
+  font-size: 12px;
+}
+
+.phrase {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+}
+
+h2 {
+  margin: 0 0 4px;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.titre-ligne {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.valeur {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px 74px;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  border-top: 1px solid var(--bordure-douce);
+}
+
+.valeur:last-child,
+.activite:last-child {
+  border-bottom: 1px solid var(--bordure-douce);
+}
+
+.valeur-nom {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.source {
+  color: var(--texte-doux);
+  font-weight: 400;
+}
+
+.valeur-texte {
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.confiance {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texte-secondaire);
+  font-size: 11px;
+}
+
+.piste {
+  display: block;
+  flex: 1;
+  height: 5px;
+  background: var(--bordure-douce);
+}
+
+.plein {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.plein.faible {
+  background: var(--marge-rouge);
+}
+
+.condition {
+  padding: 12px 14px;
+  border: 1px solid var(--papier-bleu-bord);
+  border-radius: 6px;
+  background: var(--papier-bleu);
+  color: var(--encre-bleue);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.condition strong {
+  font-weight: 600;
+}
+
+.activite {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 4px 0;
+  border-top: 1px solid var(--bordure-douce);
+}
+
+.activite-nom {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.premiere .activite-nom {
+  font-weight: 700;
+}
+
+.activite-barre {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--texte-secondaire);
+  font-size: 11px;
+}
+
+.activite-barre .piste {
+  flex: none;
+  height: 8px;
+}
+
+.activite:not(.premiere) .plein {
+  opacity: 0.55;
+}
+
+.hachure {
+  background: repeating-linear-gradient(135deg, var(--bordure) 0 4px, transparent 4px 8px);
+}
+
+.activite-score {
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.premiere .activite-score {
+  color: var(--accent);
+}
+
+.exclue,
+.exclue .activite-barre {
+  color: var(--texte-doux);
+}
+
+.boutons {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 20px;
+}
+
+.paire {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.contour,
+.plein-bouton {
+  min-height: 52px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.contour {
+  border: 1.5px solid var(--texte);
+  background: transparent;
+  color: var(--texte);
+}
+
+.plein-bouton {
+  border: 0;
+  background: var(--texte);
+  color: var(--fond);
+}
+
+.note {
+  color: var(--texte-doux);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}

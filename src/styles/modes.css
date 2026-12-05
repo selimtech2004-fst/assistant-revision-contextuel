@@ -33,6 +33,10 @@
 
   /* Mouvement (mis à 0 en mode économie) */
   --duree-animation: 180ms;
+  /* Fondu des couleurs au changement de mode, apparition d'un écran, retournement d'une flashcard. */
+  --duree-mode: 360ms;
+  --duree-apparition: 280ms;
+  --duree-retournement: 520ms;
 
   /* Couleurs fixes, partagées par tous les modes */
   --bleu-bic: #1f4fd1;
@@ -42,6 +46,19 @@
   --ligne-seyes: #afc6ea;
   --ligne-seyes-fine: #e2eaf7;
   --ligne-bristol: #dce6f5;
+  /* Fiche de flashcard et encadrés « papier » : mêmes couleurs dans tous les modes. */
+  --papier: #ffffff;
+  --encre: #16181d;
+  --encre-secondaire: #3b414b;
+  --encre-rouge: #d93b40;
+  --ligne-fiche: #d6e2f4;
+  --papier-bleu: #eef3fc;
+  --papier-bleu-bord: #c9d6f2;
+  --encre-bleue: #1f3c8f;
+  --ombre-fiche: 0 18px 40px rgba(0, 0, 0, 0.55);
+  --ombre-carte: 0 1px 0 #e3e5ea, 0 10px 24px rgba(22, 24, 29, 0.07);
+  /* Voile posé sur l'écran derrière une feuille (« Pourquoi ? »). */
+  --voile: rgba(10, 10, 10, 0.66);
 }
 
 /* Standard : cahier Seyès, encre bleu Bic. Valeurs par défaut. */
@@ -152,6 +169,9 @@
 /* Économie : plus aucune animation ni transition. */
 [data-economie] {
   --duree-animation: 0ms;
+  --duree-mode: 0ms;
+  --duree-apparition: 0ms;
+  --duree-retournement: 0ms;
 }
 
 [data-economie] *,
@@ -164,6 +184,41 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duree-animation: 0ms;
+    --duree-mode: 0ms;
+    --duree-apparition: 0ms;
+    --duree-retournement: 0ms;
+  }
+}
+
+/* Changement de mode : les couleurs se fondent (durée nulle en mode économie). */
+.transition-mode,
+.transition-mode * {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-duration: var(--duree-mode);
+  transition-timing-function: ease;
+}
+
+/* Apparition d'un nouvel écran (standard → transport, ouverture des flashcards…). */
+@keyframes apparition-ecran {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Feuille qui monte du bas (« Pourquoi ? », propositions en bandeau). */
+@keyframes montee-feuille {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
   }
 }
 
