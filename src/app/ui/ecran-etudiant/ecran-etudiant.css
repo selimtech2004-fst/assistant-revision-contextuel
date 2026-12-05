@@ -1,0 +1,345 @@
+/* Écran provisoire de l'étudiant. Uniquement des variables (styles/modes.css). */
+:host {
+  display: block;
+  height: 100%;
+}
+
+.ecran {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  background-color: var(--fond);
+  color: var(--texte);
+  font-family: var(--police-texte);
+  transition: background-color var(--duree-animation), color var(--duree-animation);
+}
+
+.ecran.seyes {
+  padding-left: 52px;
+}
+
+.vide {
+  justify-content: center;
+  padding: var(--espace-5);
+  color: var(--texte-doux);
+}
+
+.statut {
+  display: flex;
+  justify-content: space-between;
+  padding: 18px 28px 6px 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ecran:not(.seyes) .statut {
+  padding-left: 28px;
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  padding: var(--espace-3) var(--espace-5) var(--espace-2) var(--espace-2);
+}
+
+.ecran:not(.seyes) .entete,
+.ecran:not(.seyes) .contenu,
+.ecran:not(.seyes) .question,
+.ecran:not(.seyes) > .etat {
+  margin-left: var(--espace-4);
+}
+
+.marque {
+  font-size: 17px;
+  font-weight: 800;
+  font-stretch: var(--largeur-etroite);
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: var(--rayon-s);
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.etat {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  margin: var(--espace-2) var(--espace-5) 0 var(--espace-2);
+  padding: var(--espace-2) var(--espace-3);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-m);
+  background: var(--surface-accent);
+  color: var(--texte-secondaire);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.etat svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.contenu,
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  padding: var(--espace-3) var(--espace-5) var(--espace-5) var(--espace-2);
+}
+
+.surtitre {
+  margin: var(--espace-2) 0 0;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-4);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-l);
+  background: var(--surface);
+}
+
+.carte h1,
+.carte h2,
+.question h1 {
+  margin: 0;
+  font-weight: 800;
+  font-stretch: var(--largeur-etroite);
+  line-height: 1.15;
+}
+
+.carte h1,
+.question h1 {
+  font-size: 24px;
+}
+
+.carte h2 {
+  font-size: 17px;
+}
+
+.carte p,
+.question p {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.etiquette {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+[data-mode='standard'] .etiquette {
+  color: var(--accent);
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+.principal,
+.secondaire,
+.choix button {
+  min-height: var(--cible-min);
+  padding: 0 var(--espace-4);
+  border-radius: var(--rayon-m);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.principal {
+  border: 0;
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.principal:disabled {
+  background: var(--accent-doux);
+  color: var(--texte-doux);
+  cursor: not-allowed;
+}
+
+.secondaire,
+.choix button {
+  border: 1px solid var(--bordure);
+  background: var(--surface);
+  color: var(--texte);
+}
+
+.choix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espace-2);
+}
+
+.choix button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: var(--espace-2);
+  color: var(--texte-doux);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.note {
+  font-size: 13px;
+}
+
+.pourquoi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--rayon-l);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.pourquoi h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.pourquoi p,
+.pourquoi ul {
+  margin: 0;
+}
+
+.pourquoi ul {
+  padding-left: var(--espace-4);
+  color: var(--texte-secondaire);
+}
+
+.classement,
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.classement li,
+.liste li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-m);
+  font-size: 13px;
+}
+
+/* Les contenus indisponibles hors ligne gardent les hachures de la classe globale .indisponible. */
+.classement li:not(.indisponible),
+.liste li:not(.indisponible) {
+  border: 1px solid var(--bordure-douce);
+  background: var(--surface);
+}
+
+.classement .mono,
+.liste .mono {
+  flex: none;
+  max-width: 55%;
+  text-align: right;
+  color: var(--texte-doux);
+  font-size: 12px;
+}
+
+li.exclue:not(.indisponible) {
+  color: var(--texte-doux);
+}
+
+li.exclue:not(.indisponible) > span:first-child {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.intertitre {
+  margin: var(--espace-3) 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bandeau {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin-top: auto;
+  padding: var(--espace-4) var(--espace-5) var(--espace-6);
+  border-top: 2px solid var(--accent);
+  background: var(--surface);
+  color: var(--texte);
+}
+
+.ecran.seyes .bandeau {
+  margin-left: -52px;
+  padding-left: var(--espace-5);
+}
+
+.bandeau h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.bandeau p {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Transport : une seule action, très gros boutons. */
+[data-transport] .carte.recommandee h1 {
+  font-size: 30px;
+}
+
+[data-transport] .carte.recommandee .principal {
+  min-height: 72px;
+  font-size: 20px;
+}
+
+[data-transport] .alternative {
+  display: none;
+}

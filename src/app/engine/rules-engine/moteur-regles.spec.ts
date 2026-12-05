@@ -203,17 +203,17 @@ describe('moteur de règles : scores et exclusions', () => {
     const court = evaluer(calme('12:11:00', { tempsDisponibleMin: 30 }));
     expect(court.classement.find((s) => s.activiteId === 'annales-2025')).toMatchObject({
       version: 'courte',
-      dureeMin: 25,
+      dureeMin: 20,
       titre: 'Annales 2025 — partie 1',
     });
     expect(court.classement.find((s) => s.activiteId === 'qcm-points-faibles')!.version).toBe('complete');
   });
 
-  it('exclut sur la version la plus courte : 25 min tiennent dans 25 min, pas dans 24', () => {
+  it('exclut sur la version la plus courte : 20 min tiennent dans 20 min, pas dans 19', () => {
     const { evaluer } = chaine();
-    expect(evaluer(calme('12:10:00', { tempsDisponibleMin: 25 })).classement.find((s) => s.activiteId === 'annales-2025')!.exclue).toBe(false);
-    const juste = evaluer(calme('12:11:00', { tempsDisponibleMin: 24 })).classement.find((s) => s.activiteId === 'annales-2025')!;
-    expect(juste.raisonsExclusion).toEqual(['25 min > 24 min']);
+    expect(evaluer(calme('12:10:00', { tempsDisponibleMin: 20 })).classement.find((s) => s.activiteId === 'annales-2025')!.exclue).toBe(false);
+    const juste = evaluer(calme('12:11:00', { tempsDisponibleMin: 19 })).classement.find((s) => s.activiteId === 'annales-2025')!;
+    expect(juste.raisonsExclusion).toEqual(['20 min > 19 min']);
   });
 
   it('cumule les raisons d’exclusion et range les exclues à la fin, dans l’ordre du catalogue', () => {

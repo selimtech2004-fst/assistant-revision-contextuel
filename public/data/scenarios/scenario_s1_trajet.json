@@ -26,7 +26,7 @@
         "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.95 }
       },
       "legende": "Écran standard : les annales passent en tête car l'examen est dans 3 jours.",
-      "attendu": { "declenchees": ["R5"], "mode": "standard", "badgeExamen": "J-3", "recommandee": "annales-2025" }
+      "attendu": { "declenchees": ["R5"], "mode": "standard", "badgeExamen": "J-3", "recommandee": "annales-2025", "alternative": "qcm-points-faibles" }
     },
     {
       "t": 5,
@@ -47,8 +47,8 @@
         "bruitDb": { "valeur": 65, "source": "micro", "confiance": 0.9 },
         "vitesseKmh": { "valeur": 5, "source": "gps", "confiance": 0.9 }
       },
-      "legende": "Aucune règle : 65 dB et 5 km/h restent sous les seuils, l'écran reste standard. Les annales (25 min) ne tiennent plus dans les 22 min libres : le QCM passe en tête.",
-      "attendu": { "declenchees": [], "mode": "standard", "recommandee": "qcm-points-faibles", "exclues": ["annales-2025"] }
+      "legende": "Variation non significative : 65 dB et 5 km/h restent sous les seuils, l'écran ne change pas et les annales (20 min) restent en tête.",
+      "attendu": { "declenchees": [], "mode": "standard", "badgeExamen": "J-3", "recommandee": "annales-2025", "alternative": "qcm-points-faibles", "exclues": [] }
     },
     {
       "cachee": true,
@@ -98,7 +98,7 @@
         "recommandee": "flashcards-ch11",
         "alternative": "qcm-points-faibles",
         "exclues": ["annales-2025", "audio-ch8"],
-        "raisons": { "annales-2025": "25 min > 18 min", "audio-ch8": "bruit trop fort" },
+        "raisons": { "annales-2025": "20 min > 18 min", "audio-ch8": "bruit trop fort" },
         "scores": { "flashcards-ch11": 60, "qcm-points-faibles": 30 }
       }
     },

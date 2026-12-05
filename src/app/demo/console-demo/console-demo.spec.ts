@@ -1,0 +1,168 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import indexJson from '../../../../public/data/scenarios/index.json';
+import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
+import s4Json from '../../../../public/data/scenarios/scenario_s4_erreurs.json';
+
+import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
+import { LecteurScenario } from '../../context/sources/lecteur-scenario';
+import { ConsoleDemo } from './console-demo';
+
+const PAUSE_R2 = 'Pause sur R2 : en attente de la réponse de l’étudiant (Activer ou Plus tard).';
+
+describe('console de démonstration (/demo)', () => {
+  let fixture: ComponentFixture<ConsoleDemo>;
+  let http: HttpTestingController;
+  let lecteur: LecteurScenario;
+  let page: HTMLElement;
+
+  const servir = async (url: string, corps: object) => (await vi.waitFor(() => http.expectOne(url))).flush(corps);
+  const texte = (selecteur: string) => page.querySelector(selecteur)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  const noeuds = () => [...page.querySelectorAll<HTMLButtonElement>('.frise button')];
+  const bouton = (libelle: string) =>
+    [...page.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === libelle)!;
+  const cliquer = async (b: HTMLElement) => {
+    b.click();
+    await fixture.whenStable();
+  };
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    lecteur = TestBed.inject(LecteurScenario);
+    fixture = TestBed.createComponent(ConsoleDemo);
+    page = fixture.nativeElement;
+    fixture.detectChanges();
+    await servir('data/rules.json', donneesRegles());
+    await servir('data/contenus/activites.json', donneesCatalogue());
+    await servir('data/scenarios/index.json', indexJson);
+    await servir('data/scenarios/scenario_s1_trajet.json', s1Json);
+    await vi.waitFor(() => expect(lecteur.etat()).toBe(0));
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    http.verify();
+  });
+
+  it('ouvre S1 sur son premier état : frise de 8 états, valeurs P/U/E, décision R5, journal', () => {
+    expect(page.getAttribute('data-mode')).toBe('console');
+    expect(texte('.fichier')).toBe('scenario_s1_trajet.json · 8 états');
+    expect(noeuds().map((n) => n.querySelector('.noeud-code')!.textContent)).toEqual([
+      'R5', 'stable', 'R1', 'R2', 'R3', 'HYS', 'CONF', 'R6',
+    ]);
+    expect(noeuds()[0].getAttribute('aria-current')).toBe('step');
+    expect(texte('.heure')).toBe('08:30');
+    expect([...page.querySelectorAll('.dimension h2')].map((h) => h.textContent)).toEqual(['Plateforme', 'Utilisateur', 'Environnement']);
+    expect(texte('.decision .code')).toBe('R5');
+    expect(texte('.decision-nom')).toBe('Examen proche');
+    expect(texte('.confiance .ligne-valeur')).toBe('0,95');
+    expect(texte('.journal li')).toContain('Examen proche');
+    expect(texte('.pastille')).toBe('Standard');
+    expect(page.querySelector('.telephone-ecran app-ecran-etudiant')).not.toBeNull();
+    expect(texte('.legende-texte')).toContain('les annales passent en tête');
+  });
+
+  it('un clic sur la frise saute à l’état ; R2 affiche le message de pause, « Activer » sur le téléphone l’efface', async () => {
+    await cliquer(noeuds()[3]);
+    expect(texte('.heure')).toBe('08:45');
+    expect(texte('.attente')).toContain(PAUSE_R2);
+    expect(texte('.lecture')).toBe('En attente');
+    expect(page.querySelector<HTMLButtonElement>('.lecture')!.disabled).toBe(true);
+    expect(texte('.pastille')).toBe('Transport · éco proposé');
+    expect(texte('app-ecran-etudiant .bandeau h2')).toBe('Activer le mode économie ?');
+
+    await cliquer(bouton('Activer'));
+    expect(page.querySelector('.attente')!.children).toHaveLength(0);
+    expect(texte('.journal li')).toContain('Mode économie activé');
+    expect(page.querySelector('app-ecran-etudiant .ecran')!.hasAttribute('data-economie')).toBe(true);
+  });
+
+  it('en avant, les réponses restent ; en arrière, le scénario est rejoué', async () => {
+    await cliquer(noeuds()[3]);
+    await cliquer(bouton('Activer'));
+    await cliquer(page.querySelector<HTMLButtonElement>('[aria-label="État suivant"]')!);
+    expect(texte('.heure')).toBe('08:48');
+    expect(texte('.pastille')).toBe('Transport · éco · hors ligne');
+
+    await cliquer(page.querySelector<HTMLButtonElement>('[aria-label="État précédent"]')!);
+    expect(texte('.heure')).toBe('08:45');
+    expect(texte('.pastille')).toBe('Transport · éco proposé');
+    expect(texte('.attente')).toContain(PAUSE_R2);
+  });
+
+  it('lecture : un état toutes les 5 s, arrêt sur R2, reprise après la réponse ; Pause arrête', () => {
+    // Horloge simulée : le rafraîchissement se fait à la main (whenStable attendrait une minuterie figée).
+    vi.useFakeTimers();
+    const avancer = (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      fixture.detectChanges();
+    };
+    const appuyer = (b: HTMLElement) => {
+      b.click();
+      fixture.detectChanges();
+    };
+    appuyer(page.querySelector<HTMLButtonElement>('.lecture')!);
+    expect(texte('.lecture')).toBe('Pause');
+    avancer(5000);
+    expect(texte('.heure')).toBe('08:38');
+
+    avancer(10_000);
+    expect(texte('.heure')).toBe('08:45');
+    avancer(20_000);
+    expect(texte('.heure')).toBe('08:45');
+    expect(texte('.attente')).toContain(PAUSE_R2);
+
+    appuyer(bouton('Plus tard'));
+    expect(texte('.lecture')).toBe('Pause');
+    avancer(5000);
+    expect(texte('.heure')).toBe('08:48');
+
+    appuyer(page.querySelector<HTMLButtonElement>('.lecture')!);
+    avancer(20_000);
+    expect(texte('.heure')).toBe('08:48');
+    expect(texte('.lecture')).toBe('Lecture');
+  });
+
+  it('08:53 : « Où êtes-vous ? » sur le téléphone ; « Campus » puis Confirmer lève l’affichage sûr', async () => {
+    await cliquer(noeuds()[6]);
+    expect(texte('.decision .code')).toBe('CONF');
+    expect(texte('.pastille')).toBe('Affichage sûr');
+    expect(page.querySelector('.confiance .ligne-valeur')!.classList).toContain('faible');
+    expect(bouton('Confirmer').disabled).toBe(true);
+
+    await cliquer(bouton('Campus'));
+    await cliquer(bouton('Confirmer'));
+    expect(texte('.pastille')).toBe('Standard');
+    expect(texte('.decision .code')).toBe('R1↓');
+    expect(texte('.journal li')).toContain('Sortie du mode transport');
+  });
+
+  it('change de scénario depuis l’en-tête', async () => {
+    const choix = page.querySelector<HTMLSelectElement>('.boite-scenario select')!;
+    choix.value = 'S4';
+    choix.dispatchEvent(new Event('change'));
+    await servir('data/scenarios/scenario_s4_erreurs.json', s4Json);
+    await vi.waitFor(() => expect(lecteur.scenario()?.id).toBe('S4'));
+    await fixture.whenStable();
+    expect(noeuds()).toHaveLength(5);
+    expect(texte('.fichier')).toBe('scenario_s4_erreurs.json · 5 états');
+    expect(noeuds().map((n) => n.querySelector('.noeud-code')!.textContent)).toEqual(['stable', 'ACQ', 'ACQ', 'CONF', 'ETU']);
+  });
+});
+
+describe('console de démonstration : données absentes', () => {
+  it('affiche une erreur lisible', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(ConsoleDemo);
+    fixture.detectChanges();
+    (await vi.waitFor(() => http.expectOne('data/rules.json'))).flush('absent', { status: 404, statusText: 'Not Found' });
+    http.match(() => true);
+    await vi.waitFor(() => expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull());
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('Impossible de charger les données de démonstration');
+  });
+});

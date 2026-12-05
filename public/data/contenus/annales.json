@@ -14,7 +14,7 @@
       "numero": 2,
       "chapitre": 8,
       "points": 3,
-      "dureeMin": 15,
+      "dureeMin": 10,
       "enonce": "Proposez un modèle de contexte pour une application de révision sur téléphone : variables, sources, plages de valeurs et niveau de confiance. Que fait l'application quand la confiance est faible ?"
     },
     {
@@ -42,7 +42,7 @@
       "numero": 6,
       "chapitre": 13,
       "points": 4,
-      "dureeMin": 20,
+      "dureeMin": 25,
       "enonce": "Proposez un protocole d'évaluation de ces adaptations. Comment repérer les faux positifs et les faux négatifs ? Quelles mesures recueillir auprès des étudiants ?"
     }
   ]

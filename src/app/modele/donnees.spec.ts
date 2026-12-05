@@ -249,12 +249,13 @@ describe('contenus', () => {
     for (const c of paquet.cartes) expect(chapitres).toContain(c.chapitre);
   });
 
-  it('a un sujet d’annales de 20 points en 90 min, dont la partie 1 (Q1 et Q2) dure 25 min', () => {
+  it('a un sujet d’annales de 20 points en 90 min, dont la partie 1 (Q1 et Q2) dure 20 min', () => {
     const activite = catalogue.activites.find((a) => a.id === annales.activite)!;
     expect(annales.questions.reduce((t, q) => t + q.points, 0)).toBe(20);
     expect(annales.questions.reduce((t, q) => t + q.dureeMin, 0)).toBe(activite.dureeMin);
     const partie1 = annales.questions.filter((q) => q.numero <= 2);
     expect(partie1.reduce((t, q) => t + q.dureeMin, 0)).toBe(activite.versionCourte?.dureeMin);
+    expect(activite.versionCourte?.dureeMin).toBe(20);
   });
 
   it('a un résumé express de 3 idées', () => {

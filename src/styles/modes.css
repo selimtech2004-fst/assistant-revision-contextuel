@@ -113,8 +113,32 @@
   --sur-accent: #0e1013;
   --accent-doux: #22262d;
   --alerte-fond: #ff9f43;
-  --alerte-texte: #0e1013;
+  --alerte-texte: #1a1206;
   --focus: #8fb0ff;
+
+  /* Propres à la console (docs/maquettes/Main.dc.html) */
+  --texte-fort: #ffffff;
+  --bordure-forte: #343941;
+  --bordure-puce: #3a404a;
+  --surface-enfoncee: #1a1d22;
+  --accent-fond: #22304d;
+  --accent-clair: #c3d4ff;
+  --decision-fond: #171c26;
+  --decision-bordure: #3b5ba8;
+  --decision-titre: #9db5ee;
+  --decision-texte: #c9d2e3;
+  --signal: var(--jaune-transport);
+  --sur-signal: #0a0a0a;
+  --neutre-fond: #2a2f37;
+  --neutre-texte: #c9ced6;
+  --cadre-telephone: #050607;
+  --ombre-telephone: 0 30px 80px rgba(0, 0, 0, 0.5);
+  --pastille-standard-fond: #fbfbf8;
+  --pastille-standard-texte: #16181d;
+  --pastille-sur-fond: #e8eaed;
+  --pastille-sur-texte: #16181d;
+  --pastille-soir-fond: var(--ambre-soir);
+  --pastille-soir-texte: #17130f;
 }
 
 /* Hors ligne : ce qui demande le réseau est hachuré et désactivé. */

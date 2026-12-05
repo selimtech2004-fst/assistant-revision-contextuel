@@ -42,6 +42,16 @@ describe('rejeu complet de S1 « Trajet du matin »', () => {
     ]);
   });
 
+  it('08:38 : variation non significative, l’écran ne change pas (annales partie 1 en 20 min sur 22 libres)', () => {
+    const ecran = (heure: string) => {
+      const c = a(heure, pas).configuration;
+      return [c.mode, c.badgeExamen, c.activiteRecommandee, c.alternative, c.proposition, c.affichageSur, c.son];
+    };
+    expect(ecran('08:38:00')).toEqual(ecran('08:30:00'));
+    const annales = a('08:38:00', pas).decision.classement.find((s) => s.activiteId === 'annales-2025')!;
+    expect(annales).toMatchObject({ version: 'courte', dureeMin: 20, exclue: false });
+  });
+
   it('08:42 : le classement de l’écran Pourquoi (flashcards 60, QCM rapide 30, annales et audio exclus)', () => {
     const { configuration: c, decision: d } = a('08:42:00', pas);
     expect(c.pourquoi.regle).toBe('R1');
@@ -56,7 +66,7 @@ describe('rejeu complet de S1 « Trajet du matin »', () => {
     const ligne = (id: string) => d.classement.find((s) => s.activiteId === id)!;
     expect(ligne('flashcards-ch11').details.map((x) => `${x.origine} +${x.points}`)).toEqual(['R1 +40', 'mobile +20']);
     expect(ligne('qcm-points-faibles')).toMatchObject({ titre: 'QCM rapide', version: 'courte', dureeMin: 5, score: 30 });
-    expect(ligne('annales-2025').raisonsExclusion).toEqual(['25 min > 18 min']);
+    expect(ligne('annales-2025').raisonsExclusion).toEqual(['20 min > 18 min']);
     expect(ligne('audio-ch8').raisonsExclusion).toEqual(['bruit trop fort (82 dB)']);
     expect(c.son).toBe(false);
     expect(c.annulables).toEqual(['R1', 'R5']);

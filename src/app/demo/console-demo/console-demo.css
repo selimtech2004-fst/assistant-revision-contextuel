@@ -1,0 +1,754 @@
+/* Console de démonstration, d'après docs/maquettes/Main.dc.html. Uniquement des variables (mode console). */
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: var(--police-texte);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px clamp(16px, 3vw, 40px) 48px;
+}
+
+h2 {
+  margin: 0;
+  color: var(--texte-doux);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.discret {
+  color: var(--texte-doux);
+  font-size: 12px;
+}
+
+.surtitre {
+  color: var(--texte-doux);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+button {
+  font-family: inherit;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* En-tête */
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--bordure-douce);
+}
+
+.identite {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-fiche {
+  fill: var(--pastille-standard-fond);
+}
+
+.logo-marge {
+  stroke: var(--marge-rouge);
+  stroke-width: 1.6;
+}
+
+.logo-ligne {
+  stroke: var(--ligne-seyes);
+  stroke-width: 1.3;
+}
+
+.logo-signal {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.logo-signal--loin {
+  opacity: 0.55;
+}
+
+.titres {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nom {
+  color: var(--texte-fort);
+  font-size: 21px;
+  font-weight: 800;
+  font-stretch: 85%;
+  letter-spacing: -0.01em;
+}
+
+.sous-titre {
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+
+.reglages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.boite-scenario {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 14px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.boite-scenario select {
+  min-height: 28px;
+  margin: 0 -4px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--rayon-s);
+  background: var(--surface);
+  color: var(--texte-fort);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fichier {
+  padding: 8px 12px;
+  border: 1px dashed var(--bordure-forte);
+  border-radius: 6px;
+  color: var(--texte-secondaire);
+  font-size: 12px;
+}
+
+.pilule-capteurs {
+  padding: 7px 12px;
+  border-radius: var(--rayon-pilule);
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.erreur {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--alerte-fond);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+/* Deux colonnes : console à gauche, téléphone à droite */
+.colonnes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+.console {
+  display: flex;
+  flex: 999 1 560px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 24px 20px;
+  border: 1px solid var(--bordure-douce);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.titre-carte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Commande de lecture */
+.commande {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+}
+
+.instant {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.heure {
+  color: var(--texte-fort);
+  font-size: 46px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.instant-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lieu {
+  color: var(--texte-fort);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.carre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: 8px;
+  background: var(--surface-accent);
+  color: var(--texte);
+}
+
+.lecture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 132px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.trait {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plein {
+  fill: currentColor;
+}
+
+.attente {
+  display: flex;
+  flex-basis: 100%;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--alerte-fond);
+  border-radius: 8px;
+  background: var(--surface-accent);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.attente:empty {
+  display: none;
+}
+
+.attente svg {
+  flex: none;
+  color: var(--alerte-fond);
+}
+
+.attente strong {
+  display: block;
+  color: var(--texte-fort);
+}
+
+/* Frise */
+.frise {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.noeud {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 10px 9px 11px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface-enfoncee);
+  color: var(--texte-doux);
+  text-align: left;
+}
+
+.noeud--passe,
+.noeud--courant {
+  color: var(--texte-fort);
+}
+
+.noeud--courant {
+  border-color: var(--accent);
+  background: var(--accent-fond);
+}
+
+.barre {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bordure);
+}
+
+.noeud--passe .barre {
+  background: var(--accent);
+}
+
+.noeud--courant .barre {
+  background: var(--signal);
+}
+
+.noeud-heure {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.noeud-lieu {
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.noeud-code {
+  color: var(--texte-doux);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.noeud--passe .noeud-code:not(.noeud-code--stable),
+.noeud--courant .noeud-code:not(.noeud-code--stable) {
+  color: var(--signal);
+}
+
+/* Valeurs P / U / E */
+.dimensions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.dimension {
+  gap: 0;
+  padding: 16px 18px 6px;
+}
+
+.dimension-titre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.dimension-titre h2 {
+  color: var(--texte-fort);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.lettre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--accent-doux);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ligne {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid var(--accent-doux);
+}
+
+.ligne-haut {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ligne-libelle {
+  color: var(--texte-secondaire);
+  font-size: 13px;
+}
+
+.ligne-valeur {
+  color: var(--texte-fort);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.ligne-valeur.change {
+  color: var(--signal);
+}
+
+.ligne-valeur.faible {
+  color: var(--alerte-fond);
+}
+
+.jauge {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--accent-doux);
+}
+
+.jauge--epaisse {
+  height: 6px;
+  border-radius: 3px;
+}
+
+.jauge-plein {
+  height: 100%;
+  background: var(--accent);
+  transition: width var(--duree-animation);
+}
+
+.jauge-plein.change {
+  background: var(--signal);
+}
+
+.jauge-plein.faible {
+  background: var(--alerte-fond);
+}
+
+.ligne-source {
+  color: var(--texte-doux);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* Contexte interprété et décision */
+.deux {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.interprete,
+.decision {
+  padding: 18px 20px;
+}
+
+.puces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.puce {
+  padding: 7px 12px;
+  border: 1px solid var(--bordure-puce);
+  border-radius: var(--rayon-pilule);
+  background: var(--surface-accent);
+  color: var(--texte-fort);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.raisons {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--texte-secondaire);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.confiance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.decision {
+  gap: 12px;
+  border-color: var(--decision-bordure);
+  background: var(--decision-fond);
+}
+
+.decision h2 {
+  color: var(--decision-titre);
+}
+
+.decision-nom {
+  color: var(--texte-fort);
+  font-size: 20px;
+  font-weight: 800;
+  font-stretch: 90%;
+}
+
+.decision-condition {
+  color: var(--decision-texte);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.puces-decision {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.puces-decision span {
+  padding: 4px 9px;
+  border-radius: 4px;
+  background: var(--accent-fond);
+  color: var(--accent-clair);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.decision-action {
+  color: var(--texte);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Badges de code (décision et journal) */
+.code {
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.code--regle {
+  background: var(--signal);
+  color: var(--sur-signal);
+}
+
+.code--alerte {
+  background: var(--alerte-fond);
+  color: var(--alerte-texte);
+}
+
+.code--sortie,
+.code--aucune {
+  background: var(--neutre-fond);
+  color: var(--neutre-texte);
+}
+
+.code--etudiant {
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+/* Journal */
+.journal {
+  gap: 6px;
+  padding: 18px 20px 8px;
+}
+
+.journal .titre-carte {
+  margin-bottom: 6px;
+}
+
+.journal ol {
+  display: flex;
+  flex-direction: column;
+  max-height: 560px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.journal li {
+  display: grid;
+  grid-template-columns: 64px 58px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--accent-doux);
+}
+
+.journal li.discret {
+  display: block;
+}
+
+.journal-heure {
+  color: var(--texte-secondaire);
+  font-size: 13px;
+}
+
+.journal .code {
+  padding: 3px 0;
+  border-radius: 4px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.journal-texte {
+  color: var(--texte);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.journal-texte strong {
+  color: var(--texte-fort);
+  font-weight: 700;
+}
+
+.journal-texte .mono {
+  color: var(--texte-secondaire);
+  font-size: 12.5px;
+}
+
+/* Téléphone */
+.etudiant {
+  display: flex;
+  flex: 1 1 414px;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.etudiant-titre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 414px;
+  max-width: 100%;
+}
+
+.pastille {
+  padding: 6px 12px;
+  border-radius: var(--rayon-pilule);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pastille--standard {
+  background: var(--pastille-standard-fond);
+  color: var(--pastille-standard-texte);
+}
+
+.pastille--transport {
+  background: var(--signal);
+  color: var(--sur-signal);
+}
+
+.pastille--soir {
+  background: var(--pastille-soir-fond);
+  color: var(--pastille-soir-texte);
+}
+
+.pastille--sur {
+  background: var(--pastille-sur-fond);
+  color: var(--pastille-sur-texte);
+}
+
+.defilement {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.telephone {
+  box-sizing: border-box;
+  width: 414px;
+  height: 868px;
+  padding: 12px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: 56px;
+  background: var(--cadre-telephone);
+  box-shadow: var(--ombre-telephone);
+}
+
+.telephone-ecran {
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  border-radius: 44px;
+}
+
+.legende {
+  box-sizing: border-box;
+  gap: 5px;
+  width: 414px;
+  max-width: 100%;
+  padding: 14px 16px;
+  border-radius: 10px;
+}
+
+.legende-texte {
+  color: var(--texte-fort);
+  font-size: 15px;
+  line-height: 1.45;
+}

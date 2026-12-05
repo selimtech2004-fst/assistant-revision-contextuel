@@ -36,8 +36,10 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 | `engine/rules-engine` | `MoteurRegles` : règles ECA lues depuis `rules.json` (événement, conditions, fronts), score et exclusions par activité, trace par règle (journal ECA, Pourquoi) |
 | `engine/adaptation` | `configurer()` : décision → configuration d'écran et « Pourquoi ? ». `Adaptateur` : propositions, réponses de l'étudiant, Annuler, pause sur R2. `AdaptationService` : toute la chaîne en signaux pour l'application |
 | `engine/verification.ts` | Rejoue un scénario dans toute la chaîne et compare chaque état à `attendu` (« 8 / 8 états conformes », tests et « Tester sur S1 ») ; `td6-validation.spec.ts` : tableau du TD 6 |
-| `ui/` | Écrans étudiant + 6 modes visuels |
-| `demo/` | Console de simulation, journal ECA, éditeur de règles |
+| `ui/` | Écrans étudiant + 6 modes visuels. `ui/ecran-etudiant` (provisoire à l'étape 12) ne dépend que d'`AdaptationService` : affiché dans le téléphone de /demo, puis seul sur /app |
+| `demo/` | Console de simulation (`console-demo`), journal ECA (`journal-eca.ts`), carte Décision et codes de la frise (`decision-resumee.ts`), cartes P/U/E (`valeurs-pue.ts`) ; plus tard l'éditeur de règles |
+
+**Routes** (`app.routes.ts`) : `/demo` = console + téléphone (route par défaut, `/` et les adresses inconnues y mènent) ; `/app` (à venir) = écran de l'étudiant seul, sans console, branché sur la même chaîne.
 
 Dossiers de données (dans `public/`, servis tels quels par Angular sous `data/...`) : `public/data/scenarios/*.json` (liste dans `index.json`), `public/data/rules.json`, `public/data/contenus/*.json` (activités, flashcards, annales, résumés).
 
@@ -84,7 +86,7 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 - **Score** : chaque règle déclenchée ajoute son poids à une activité ; la plus haute est recommandée, la 2e est l'alternative. Une activité peut être **exclue** (durée > temps disponible, audio si bruit fort, en ligne si hors ligne).
 - **Bonus de terminal** : `rules.json` contient aussi un bonus de base par terminal (ex. mobile : +20 flashcards), affiché dans le détail du score de l'écran Pourquoi.
 - **Égalité** : une activité soutenue par une règle passe devant un simple bonus de terminal, puis l'ordre de `activites.json` départage.
-- **Versions courtes** : une activité peut avoir une version courte (annales partie 1 : 25 min, QCM rapide : 5 min). L'exclusion « durée > temps disponible » se base sur la version la plus courte ; le mode transport propose la version courte.
+- **Versions courtes** : une activité peut avoir une version courte (annales partie 1 : 20 min, QCM rapide : 5 min). L'exclusion « durée > temps disponible » se base sur la version la plus courte ; le mode transport propose la version courte.
 - Toute adaptation forte a **Pourquoi ?** (règle + valeurs + score) et **Annuler**.
 
 ### Fonctionnement du moteur et de l'adaptation
@@ -92,8 +94,8 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 - **Déclenchement** : une règle sans durée se déclenche quand son événement survient et que ses conditions sont vraies, puis reste active tant que ses conditions restent vraies (elle s'arrête d'elle-même). Les règles à durée (R1) suivent le gestionnaire de contexte.
 - **Événements** : « X mis à jour » quand le capteur a renvoyé une valeur (pas une estimation) ; « heure mise à jour » à chaque relevé ; « réseau modifié » quand le réseau change ; « appui J'ai peu de temps » vient de l'étudiant ; « ouverture de l'accueil » au **premier contexte fiable** (si l'application s'ouvre dans un contexte incertain, l'accueil n'est adapté qu'après la confirmation).
 - **Contexte incertain** (< 0,60) : état gelé, rien ne se déclenche ni ne s'arrête, aucun poids ni mode appliqué. Restent les exclusions de sécurité (audio, durée, hors ligne) et la contrainte hors ligne.
-- **Exclusions** cumulées et affichées : « hors ligne », « bruit trop fort (82 dB) », « bruit inconnu : pas d'audio par sécurité », « mode économie : audio masqué », « 25 min > 18 min », « R7 : mode soir ».
-- **Propositions** (une seule à l'écran, dans cet ordre) : « Où êtes-vous ? » (contexte incertain), reprise (R6), économie (R2), « Lieu bruyant ? » (micro refusé). Une proposition R2 ou R6 restée sans réponse quand la frise passe à l'état suivant vaut « Plus tard » (cas d'un saut ; en lecture, la frise attend). « Ignorer » masque une confirmation tant que la même question se pose.
+- **Exclusions** cumulées et affichées : « hors ligne », « bruit trop fort (82 dB) », « bruit inconnu : pas d'audio par sécurité », « mode économie : audio masqué », « 20 min > 18 min », « R7 : mode soir ».
+- **Propositions** (une seule à l'écran, dans cet ordre) : « Où êtes-vous ? » (contexte incertain), reprise (R6), économie (R2), « Lieu bruyant ? » (micro refusé). Économie et « Lieu bruyant ? » s'affichent en **bandeau** en bas de l'écran, après la question en cours, sans l'interrompre (correction de V02) ; « Où êtes-vous ? » et la fin de session remplacent l'écran. Une proposition R2 ou R6 restée sans réponse quand la frise passe à l'état suivant vaut « Plus tard » (cas d'un saut ; en lecture, la frise attend). « Ignorer » masque une confirmation tant que la même question se pose.
 - **Annuler** : seulement pour transport, soir, séance courte, annales en tête, affichage complet ; l'effet (mode et poids) disparaît jusqu'à la fin de la règle, qui peut ensuite se redéclencher.
 - **Mode économie** accepté : dure tant que R2 reste active ; son coupé, audio masqué.
 - **Pourquoi ?** explique la règle la plus récente et la plus forte qui a un effet visible (R2 refusée n'en a pas), sinon « Contexte incertain » ou « Classement par défaut ».
@@ -104,7 +106,7 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 | t | Heure | Lieu | Valeurs clés | Règle | Écran |
 |---|---|---|---|---|---|
 | 0 s | 08:30 | Maison | 35 dB, wifi, 22 %, J-3 | R5 | Standard |
-| 5 s | 08:38 | Rue | 65 dB, 5 km/h, 4g | aucune | Standard (stable) ; QCM en tête, les annales (25 min) ne tiennent plus en 22 min |
+| 5 s | 08:38 | Rue | 65 dB, 5 km/h, 4g, 22 min libres | aucune | Standard (stable) : variation non significative, les annales (20 min) restent en tête |
 | 10 s | 08:42 | Bus | 25 km/h, 82 dB | R1 | Transport |
 | 15 s | 08:45 | Bus | batterie 19 % | R2 | Proposition économie |
 | 20 s | 08:48 | Tunnel | réseau aucun, GPS null | R3 | Hors ligne |
@@ -128,7 +130,10 @@ Chaque état est un test (`gestionnaire-contexte.spec.ts`) ; les attentes sont a
 
 ## Tableau de validation du TD 6 (`engine/td6-validation.spec.ts`)
 
-28 lignes (V01–V28), une situation chacune, rejouées dans toute la chaîne : R1 (durée, bruit, hystérésis, sortie), R2 (proposition, en charge, « Activer »), R3 (perte et retour du réseau), R4 (avec et sans appui), R5 (J-3, J-4, annales trop longues), R6, R7 (maison, bibliothèque), confiance 0,42 puis correction, exclusions audio, égalités, Annuler, règle décochée, PC. **Reconstruit à partir de ce brief** : à comparer avec la feuille du TD 6 et à compléter si besoin.
+29 lignes, une situation chacune, rejouées dans toute la chaîne.
+
+- **V01–V04 : copie du TD 6** (situation, problème, correction) : V01 S1 Bus, texte et son coupé (aucun problème) ; V02 S2 Batterie, proposer le mode éco (le pop-up coupait la question en cours → bandeau après la question) ; V03 S1 Arrêt au feu, rester en transport (oscillation → hystérésis) ; V04 GPS imprécis, aucune adaptation (faux positif → confiance ≥ 0,6, sinon confirmation).
+- **V05–V29 : reconstruites à partir de ce brief** : R1 (durée, bruit, sortie), R2 (en charge, « Activer »), R3 (perte et retour du réseau), R4 (avec et sans appui), R5 (J-3, J-4, annales trop longues), R6, R7 (maison, bibliothèque), confiance 0,42 puis correction, exclusions audio, égalités, Annuler, règle décochée, PC. À compléter avec le reste de la feuille du TD 6 si besoin.
 
 ## Décisions prises (5 décembre)
 1. **Durées sur l'horloge simulée.** « Pendant 30 s », « depuis 40 s », « pendant 2 min » se calculent sur l'heure du scénario (08:30 → 08:58), jamais sur le temps réel de lecture. S1 garde ses 8 états visibles et ajoute **2 ou 3 mesures cachées au maximum** (par ex. 08:41:30 pour que R1 tienne 30 s, 08:55 pour la sortie de R1). Elles n'apparaissent pas dans la frise, seulement dans le journal ECA.
@@ -154,8 +159,15 @@ Cibles tactiles ≥ 44 px, contraste ≥ 4,5:1, vrais `<button>`.
 
 Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `data-mode` (`standard`, `transport`, `soir`, `console`) et modificateurs combinables `data-economie` (animations coupées) et `data-hors-ligne` (classe `.indisponible` hachurée). Motifs papier : classes `.seyes` et `.bristol`. Les composants n'utilisent que les variables. Polices dans `src/styles/fonts/` (licences OFL jointes), déclarées dans `src/styles/polices.css`.
 
+## Console de démo (/demo, `docs/maquettes/Main.dc.html`)
+- Frise cliquable : le code de chaque état vient d'un rejeu sans geste (R5, stable, R1, R2, R3, HYS, CONF, R6 pour S1). **En avant**, la lecture continue et garde les réponses de l'étudiant ; **en arrière**, le scénario est rejoué depuis le début.
+- Carte Décision, par priorité : CONF (incertain) > règle déclenchée > HYS (sortie de R1 en attente) > fin de règle (R1↓) > DUR (durée de R1 en cours) > ACQ (anomalie de capteur) > ETU (contexte confirmé par l'étudiant) > « — ».
+- Journal ECA : chaque relevé, mesures cachées comprises (heure à la seconde, ex. 08:41:30), et chaque geste de l'étudiant (`AdaptationService.deroulement`). Badges : règle jaune, alerte orange (ACQ, CONF), sortie et rien gris, étudiant bleu.
+- Valeurs P/U/E : jaune si la valeur a changé depuis l'état précédent de la frise, orange sous le seuil de confiance, « ≈ » pour une valeur estimée.
+- Pause sur R2 : message dans la carte de lecture, bouton « En attente » ; la réponse sur le téléphone relance la lecture.
+
 ## Écrans à produire
-1. Console de démo : console à gauche, téléphone (390×844) à droite, lecture de la frise, journal ECA.
+1. Console de démo : console à gauche, téléphone (390×844) à droite, lecture de la frise, journal ECA. **Fait (étape 12)**, téléphone provisoire.
 2. Étudiant : standard, transport, flashcards (retourner, je sais / à revoir), pourquoi (score), économie, hors ligne, incertain, fin de session, soir.
 3. PC bibliothèque (deux colonnes, raccourcis clavier).
 4. Administration des règles (activer/désactiver, ajouter, exporter rules.json).

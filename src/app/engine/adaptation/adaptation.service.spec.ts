@@ -81,6 +81,20 @@ describe('service d’adaptation (lecteur → contexte → moteur → écran)', 
     expect(service.configuration()).toMatchObject({ affichageSur: false, mode: 'standard', proposition: null });
     expect(service.decision()?.terminees).toEqual(['R1']);
     expect(service.historique()).toHaveLength(avant);
+    const dernieres = service.deroulement().slice(-2);
+    expect(dernieres.map((p) => p.geste)).toEqual([null, { type: 'corriger', correction: { lieu: 'campus' } }]);
+    expect(dernieres.map((p) => p.echantillon.heure)).toEqual(['08:53:00', '08:53:00']);
+    expect(dernieres[0].etape.configuration.affichageSur).toBe(true);
+  });
+
+  it('garde dans le déroulement chaque relevé, mesures cachées comprises, et chaque geste', () => {
+    lecteur.allerA(3);
+    service.repondre('economie', false);
+    const d = service.deroulement();
+    expect(d.map((p) => p.echantillon.heure)).toEqual(['08:30:00', '08:38:00', '08:41:30', '08:42:00', '08:45:00', '08:45:00']);
+    expect(d.at(-1)?.geste).toEqual({ type: 'repondre', proposition: 'economie', accepte: false });
+    lecteur.allerA(0);
+    expect(service.deroulement()).toHaveLength(1);
   });
 
   it('transmet Annuler et les gestes de l’étudiant', () => {

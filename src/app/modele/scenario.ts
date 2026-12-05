@@ -37,6 +37,9 @@ export interface Attendu {
   horsLigne?: boolean;
   affichageSur?: boolean;
   proposition?: TypeProposition;
+  /** Bandeau (sans interrompre la question en cours) ou écran entier. */
+  affichageProposition?: 'bandeau' | 'ecran';
+  son?: boolean;
   economie?: boolean;
   seanceCourte?: boolean;
   miseEnPage?: 'une-colonne' | 'deux-colonnes';

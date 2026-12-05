@@ -33,7 +33,7 @@ export const ACTIONS_ANNULABLES: readonly Action[] = [
 ];
 
 /** Ordre d'importance des adaptations, pour choisir celle qu'explique « Pourquoi ? ». */
-const PRIORITE: readonly Action[] = [
+export const PRIORITE: readonly Action[] = [
   'mode-transport',
   'mode-soir',
   'sauvegarder-proposer-reprise',

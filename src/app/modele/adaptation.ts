@@ -1,6 +1,15 @@
 /** Sorties du moteur de règles et de la couche d'adaptation. */
 
-import { ContexteInterprete, Question, Source, StatutValeur, Terminal, ValeurVariable, Variable } from './contexte';
+import {
+  ContexteInterprete,
+  Correction,
+  Question,
+  Source,
+  StatutValeur,
+  Terminal,
+  ValeurVariable,
+  Variable,
+} from './contexte';
 import { TypeActivite } from './contenus';
 import { Evenement, Initiative, TypeAdaptation } from './regles';
 
@@ -26,7 +35,7 @@ export interface ScoreActivite {
   /** Au moins un point vient d'une règle (et pas seulement du bonus de terminal). */
   soutenue: boolean;
   exclue: boolean;
-  /** Ex. « 25 min > 18 min », « bruit trop fort (82 dB) », « hors ligne ». */
+  /** Ex. « 20 min > 18 min », « bruit trop fort (82 dB) », « hors ligne ». */
   raisonsExclusion: string[];
 }
 
@@ -113,6 +122,11 @@ export interface Proposition {
   message: string;
   /** Questions posées par une confirmation (lieu, ambiance). */
   questions: Question[];
+  /**
+   * bandeau : s'affiche en bas de l'écran quand la question en cours est terminée, sans l'interrompre
+   * (économie, « Lieu bruyant ? ») ; ecran : remplace l'écran (« Où êtes-vous ? », fin de session).
+   */
+  affichage: 'bandeau' | 'ecran';
   /** Libellés des deux boutons. */
   accepter: string;
   refuser: string;
@@ -182,6 +196,9 @@ export type ActionEtudiant =
   /** Réponse à une proposition : Activer / Plus tard, Confirmer / Ignorer… */
   | { type: 'repondre'; proposition: TypeProposition; accepte: boolean };
 
+/** Geste reçu par l'application : une action, ou une correction du contexte (« Où êtes-vous ? », « Lieu bruyant ? »). */
+export type GesteEtudiant = ActionEtudiant | { type: 'corriger'; correction: Correction };
+
 /** Un pas complet de la chaîne : contexte, décision du moteur, configuration d'écran. */
 export interface EtapeAssistant {
   contexte: ContexteInterprete;
@@ -193,13 +210,14 @@ export interface EtapeAssistant {
   reprendre: boolean;
 }
 
-export const NATURES_JOURNAL = ['regle', 'sortie', 'aucune', 'alerte'] as const;
+/** regle : déclenchement ; sortie : fin d'une règle ; aucune : rien ne change ; alerte : capteur ou confiance ; etudiant : geste de l'étudiant. */
+export const NATURES_JOURNAL = ['regle', 'sortie', 'aucune', 'alerte', 'etudiant'] as const;
 export type NatureJournal = (typeof NATURES_JOURNAL)[number];
 
 /** Ligne du journal ECA de la console (ex. « 08:42 R1 Mode transport — vitesse > 15 ∧ bruit ≥ 70 »). */
 export interface EntreeJournal {
   heure: string;
-  /** « R1 », « HYS », « CONF », « ACQ », « — »… */
+  /** « R1 », « R1↓ », « HYS », « DUR », « CONF », « ACQ », « ETU », « — » */
   code: string;
   nature: NatureJournal;
   titre: string;

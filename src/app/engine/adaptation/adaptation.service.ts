@@ -9,14 +9,24 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import {
   CatalogueActivites,
   Correction,
+  Echantillon,
   EtapeAssistant,
   Evenement,
   FichierRegles,
+  GesteEtudiant,
+  RegleEca,
   TypeProposition,
 } from '../../modele';
 import { ContexteService } from '../../context/contexte.service';
 import { EvenementSource, SourceContexte } from '../../context/sources/source';
 import { Adaptateur } from './adaptateur';
+
+/** Une étape publiée : après un relevé (geste null) ou après un geste de l'étudiant sur ce même relevé. */
+export interface Publication {
+  echantillon: Echantillon;
+  etape: EtapeAssistant;
+  geste: GesteEtudiant | null;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AdaptationService {
@@ -29,10 +39,17 @@ export class AdaptationService {
 
   private readonly _etape = signal<EtapeAssistant | null>(null);
   private readonly _historique = signal<EtapeAssistant[]>([]);
+  private readonly _deroulement = signal<Publication[]>([]);
+  private echantillon: Echantillon | null = null;
 
   readonly etape = this._etape.asReadonly();
   /** Toutes les étapes depuis la dernière réinitialisation (journal ECA). */
   readonly historique = this._historique.asReadonly();
+  /**
+   * Tout ce qui s'est passé depuis la dernière réinitialisation, sans rien remplacer : chaque relevé (mesures cachées
+   * comprises) et chaque geste de l'étudiant. Sert au journal ECA de la console.
+   */
+  readonly deroulement = this._deroulement.asReadonly();
   readonly decision = computed(() => this._etape()?.decision ?? null);
   readonly configuration = computed(() => this._etape()?.configuration ?? null);
 
@@ -42,6 +59,11 @@ export class AdaptationService {
     this.contexte.configurer(regles);
     this.adaptateur = null;
     this.vider();
+  }
+
+  /** Règle de rules.json chargé (libellés des boutons Annuler, par exemple). */
+  regle(id: string): RegleEca | null {
+    return this.regles?.regles.find((r) => r.id === id) ?? null;
   }
 
   /** Branche une source (lecteur de scénario ou curseurs) ; débranche la précédente. Ne pas brancher aussi ContexteService. */
@@ -59,32 +81,36 @@ export class AdaptationService {
       this.vider();
       return;
     }
-    this.publier(this.exiger().traiter(this.contexte.courant()!, evenement.echantillon), false);
+    this.echantillon = evenement.echantillon;
+    this.publier(this.exiger().traiter(this.contexte.courant()!, evenement.echantillon), null);
   }
 
   /** Réponse à « Où êtes-vous ? » ou « Lieu bruyant ? » : appliquée tout de suite au dernier relevé. */
   corriger(correction: Correction): void {
     const adaptateur = this.exiger();
     this.contexte.corriger(correction);
-    this.publier(adaptateur.retraiter(this.contexte.courant()!), true);
+    this.publier(adaptateur.retraiter(this.contexte.courant()!), { type: 'corriger', correction });
   }
 
   /** Geste de l'étudiant, ex. « appui-peu-de-temps ». */
   signaler(evenement: Evenement): void {
-    this.publier(this.exiger().signaler(evenement), true);
+    this.publier(this.exiger().signaler(evenement), { type: 'signaler', evenement });
   }
 
   annuler(regle: string): void {
-    this.publier(this.exiger().annuler(regle), true);
+    this.publier(this.exiger().annuler(regle), { type: 'annuler', regle });
   }
 
   repondre(proposition: TypeProposition, accepte: boolean): void {
-    this.publier(this.exiger().repondre(proposition, accepte), true);
+    this.publier(this.exiger().repondre(proposition, accepte), { type: 'repondre', proposition, accepte });
   }
 
-  private publier(etape: EtapeAssistant, remplacer: boolean): void {
+  /** `geste` null : nouveau relevé ; sinon l'étape remplace celle du relevé courant dans l'historique. */
+  private publier(etape: EtapeAssistant, geste: GesteEtudiant | null): void {
+    const remplacer = geste !== null;
     this._etape.set(etape);
     this._historique.update((h) => (remplacer && h.length ? [...h.slice(0, -1), etape] : [...h, etape]));
+    if (this.echantillon) this._deroulement.update((d) => [...d, { echantillon: this.echantillon!, etape, geste }]);
     if (etape.pause) this.source?.mettreEnAttente?.(etape.pause);
     if (etape.reprendre) this.source?.reprendre?.();
   }
@@ -97,5 +123,7 @@ export class AdaptationService {
   private vider(): void {
     this._etape.set(null);
     this._historique.set([]);
+    this._deroulement.set([]);
+    this.echantillon = null;
   }
 }

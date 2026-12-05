@@ -1,31 +1,31 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+
 import { App } from './app';
+import { routes } from './app.routes';
+import { ConsoleDemo } from './demo/console-demo/console-demo';
 
-describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    }).compileComponents();
+describe('routes de l’application', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
   });
 
-  it('crée le composant racine', () => {
+  afterEach(() => TestBed.inject(HttpTestingController).match(() => true));
+
+  it('la coquille ne contient que le routeur', () => {
     const fixture = TestBed.createComponent(App);
-    expect(fixture.componentInstance).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('router-outlet')).not.toBeNull();
   });
 
-  it('affiche le nom du projet', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Révision·Contexte');
-  });
-
-  it('montre les six modes sur la planche de vérification', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelectorAll('.tuile').length).toBe(6);
-    expect(compiled.querySelector('[data-economie]')).not.toBeNull();
-    expect(compiled.querySelector('[data-hors-ligne] .indisponible')).not.toBeNull();
+  it.each(['/', '/inconnue'])('%s mène à la console de démonstration (/demo)', async (url) => {
+    const harness = await RouterTestingHarness.create();
+    const composant = await harness.navigateByUrl(url, ConsoleDemo);
+    expect(composant).toBeInstanceOf(ConsoleDemo);
+    expect(TestBed.inject(Router).url).toBe('/demo');
   });
 });

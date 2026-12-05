@@ -118,7 +118,11 @@ export function verifierEtape(attendu: Attendu, etape: EtapeAssistant): Ecart[] 
   comparer('terminees', trie(attendu.terminees ?? []), trie(d.terminees));
   comparer('affichageSur', attendu.affichageSur ?? false, c.affichageSur);
   comparer('proposition', attendu.proposition ?? null, c.proposition?.type ?? null);
+  if (attendu.affichageProposition !== undefined) {
+    comparer('affichageProposition', attendu.affichageProposition, c.proposition?.affichage ?? null);
+  }
   if (attendu.mode !== undefined) comparer('mode', attendu.mode, c.mode);
+  if (attendu.son !== undefined) comparer('son', attendu.son, c.son);
   if (attendu.horsLigne !== undefined) comparer('horsLigne', attendu.horsLigne, c.horsLigne);
   if (attendu.economie !== undefined) comparer('economie', attendu.economie, c.economie);
   if (attendu.seanceCourte !== undefined) comparer('seanceCourte', attendu.seanceCourte, c.seanceCourte);
