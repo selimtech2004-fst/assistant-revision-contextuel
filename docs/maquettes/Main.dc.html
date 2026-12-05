@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Démo — simulateur de contexte et interface étudiant</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1013}
+a{color:#8FB0FF}a:hover{color:#C3D4FF}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #8FB0FF;outline-offset:2px}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #0E1013; color: #E8EAED; font-family: 'Archivo', system-ui, sans-serif; padding: 28px clamp(16px, 3vw, 40px) 48px; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid #262A31">
+<div style="display: flex; align-items: center; gap: 14px">
+<svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><rect x="3" y="11" width="28" height="24" rx="2" fill="#FBFBF8"></rect><line x1="3" y1="16.5" x2="31" y2="16.5" stroke="#E5484D" stroke-width="1.6"></line><line x1="7" y1="22" x2="27" y2="22" stroke="#9CB7E0" stroke-width="1.3"></line><line x1="7" y1="26.5" x2="27" y2="26.5" stroke="#9CB7E0" stroke-width="1.3"></line><line x1="7" y1="31" x2="19" y2="31" stroke="#9CB7E0" stroke-width="1.3"></line><path d="M31 6.5a7 7 0 0 1 7 7" fill="none" stroke="#FFD60A" stroke-width="2.4" stroke-linecap="round"></path><path d="M31 1.8a11.7 11.7 0 0 1 9.4 4.9" fill="none" stroke="#FFD60A" stroke-width="2.4" stroke-linecap="round" opacity="0.55"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 21px; font-weight: 800; font-stretch: 85%; letter-spacing: -0.01em; color: #FFFFFF">Révision·Contexte</span>
+<span style="font-size: 13px; color: #8B93A0">Simulateur de contexte — démonstration des adaptations de l'interface</span>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 7px 14px; border: 1px solid #2A2F37; border-radius: 8px; background: #15181D">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8B93A0; font-weight: 600">Scénario</span>
+<span style="font-size: 14px; font-weight: 700; color: #FFFFFF">S1 · Trajet du matin</span>
+</div>
+<span class="mono" style="font-size: 12px; color: #B4BAC3; padding: 8px 12px; border: 1px dashed #343941; border-radius: 6px">scenario_s1_trajet.json · 8 états</span>
+<span style="font-size: 12px; font-weight: 700; color: #0E1013; background: #8FB0FF; padding: 7px 12px; border-radius: 999px">Capteurs simulés</span>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+
+<section aria-label="Console de simulation" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 24px; background: #15181D; border: 1px solid #262A31; border-radius: 12px">
+<div style="display: flex; align-items: center; gap: 18px">
+<span class="mono" style="font-size: 46px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: #FFFFFF">{{cur.time}}</span>
+<div style="display: flex; flex-direction: column; gap: 5px">
+<span style="font-size: 19px; font-weight: 700; color: #FFFFFF">{{cur.lieu}}</span>
+<span class="mono" style="font-size: 12px; color: #8B93A0">État {{curNum}} / 8 · t = {{cur.t}}</span>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button onClick="{{prev}}" aria-label="État précédent" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #343941; background: #1C2026; color: #E8EAED"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<button onClick="{{toggle}}" style="height: 44px; min-width: 132px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 8px; border: 0; background: #8FB0FF; color: #0E1013; font-size: 15px; font-weight: 700">
+<sc-if value="{{playing}}" hint-placeholder-val="{{false}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg><span>Pause</span></sc-if>
+<sc-if value="{{notPlaying}}" hint-placeholder-val="{{true}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg><span>Lecture</span></sc-if>
+</button>
+<button onClick="{{next}}" aria-label="État suivant" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #343941; background: #1C2026; color: #E8EAED"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+<button onClick="{{restart}}" aria-label="Recommencer le scénario" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #343941; background: #1C2026; color: #E8EAED"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"></path><path d="M3.5 4v5h5"></path></svg></button>
+</div>
+</div>
+
+<div style="padding: 18px 24px 20px; background: #15181D; border: 1px solid #262A31; border-radius: 12px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px">
+<h2 style="margin: 0; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #8B93A0; font-weight: 600">Chronologie du scénario</h2>
+<span class="mono" style="font-size: 12px; color: #8B93A0">cliquez un état, ou lancez la lecture</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px">
+<sc-for list="{{nodes}}" as="n" hint-placeholder-count="8">
+<button onClick="{{n.pick}}" aria-label="{{n.aria}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 10px 9px 11px; border-radius: 8px; border: 1px solid {{n.border}}; background: {{n.bg}}; color: {{n.color}}; text-align: left; min-height: 44px">
+<span style="display: block; width: 100%; height: 4px; border-radius: 2px; background: {{n.bar}}"></span>
+<span class="mono" style="font-size: 14px; font-weight: 600">{{n.time}}</span>
+<span style="font-size: 12px; line-height: 1.25">{{n.lieu}}</span>
+<span class="mono" style="font-size: 11px; font-weight: 600; color: {{n.ruleColor}}">{{n.rule}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+<sc-for list="{{dims}}" as="d" hint-placeholder-count="3">
+<div style="padding: 16px 18px 6px; background: #15181D; border: 1px solid #262A31; border-radius: 12px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px">
+<span class="mono" style="width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; background: #22262D; color: #8FB0FF">{{d.letter}}</span>
+<span style="font-size: 15px; font-weight: 700; color: #FFFFFF">{{d.name}}</span>
+</div>
+<sc-for list="{{d.rows}}" as="r" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid #22262D">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<span style="font-size: 13px; color: #B4BAC3">{{r.label}}</span>
+<span class="mono" style="font-size: 15px; font-weight: 600; color: {{r.color}}">{{r.value}}</span>
+</div>
+<div style="height: 4px; border-radius: 2px; background: #22262D; overflow: hidden"><div style="height: 4px; width: {{r.bar}}; background: {{r.barColor}}"></div></div>
+<span class="mono" style="font-size: 11px; color: #8B93A0">{{r.source}}</span>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px">
+<div style="padding: 18px 20px; background: #15181D; border: 1px solid #262A31; border-radius: 12px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #8B93A0; font-weight: 600">Contexte interprété</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{cur.interp}}" as="c" hint-placeholder-count="3">
+<span style="font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; border: 1px solid #3A404A; color: #FFFFFF; background: #1C2026">{{c}}</span>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; margin-top: auto">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; color: #B4BAC3">Confiance globale</span><span class="mono" style="font-size: 15px; font-weight: 600; color: {{confColor}}">{{cur.conf}}</span></div>
+<div style="height: 6px; border-radius: 3px; background: #22262D; overflow: hidden"><div style="height: 6px; width: {{confBar}}; background: {{confColor}}"></div></div>
+<span class="mono" style="font-size: 11px; color: #8B93A0">seuil d'adaptation : 0,60</span>
+</div>
+</div>
+<div style="padding: 18px 20px; background: #171C26; border: 1px solid #3B5BA8; border-radius: 12px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h2 style="margin: 0; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #9DB5EE; font-weight: 600">Décision du moteur</h2>
+<span class="mono" style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 5px; background: {{cur.rule.badgeBg}}; color: {{cur.rule.badgeColor}}">{{cur.rule.code}}</span>
+</div>
+<span style="font-size: 20px; font-weight: 800; font-stretch: 90%; color: #FFFFFF">{{cur.rule.name}}</span>
+<span class="mono" style="font-size: 13px; line-height: 1.5; color: #C9D2E3">{{cur.rule.cond}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 4px; background: #22304D; color: #C3D4FF">Initiative : {{cur.rule.init}}</span>
+<span style="font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 4px; background: #22304D; color: #C3D4FF">Type : {{cur.rule.type}}</span>
+</div>
+<span style="font-size: 14px; line-height: 1.45; color: #E8EAED">→ {{cur.rule.act}}</span>
+</div>
+</div>
+
+<div style="padding: 18px 20px 8px; background: #15181D; border: 1px solid #262A31; border-radius: 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px">
+<h2 style="margin: 0; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #8B93A0; font-weight: 600">Journal des règles ECA</h2>
+<span class="mono" style="font-size: 12px; color: #8B93A0">événement → condition → action</span>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+<sc-for list="{{journal}}" as="e" hint-placeholder-count="3">
+<li style="display: grid; grid-template-columns: 52px 58px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid #22262D">
+<span class="mono" style="font-size: 13px; color: #B4BAC3">{{e.time}}</span>
+<span class="mono" style="font-size: 12px; font-weight: 600; text-align: center; padding: 3px 0; border-radius: 4px; background: {{e.badgeBg}}; color: {{e.badgeColor}}">{{e.code}}</span>
+<span style="font-size: 14px; line-height: 1.45; color: #E8EAED"><strong style="font-weight: 700; color: #FFFFFF">{{e.title}}</strong> — <span class="mono" style="font-size: 12.5px; color: #B4BAC3">{{e.detail}}</span></span>
+</li>
+</sc-for>
+</ol>
+</div>
+</section>
+
+<section aria-label="Interface de l'étudiant" style="flex: 1 1 414px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 14px">
+<div style="width: 414px; max-width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<span style="font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #8B93A0; font-weight: 600">Écran de l'étudiant</span>
+<span style="font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: {{cur.modeBg}}; color: {{cur.modeColor}}">{{cur.mode}}</span>
+</div>
+<div style="max-width: 100%; overflow-x: auto">
+<div style="width: 414px; height: 868px; box-sizing: border-box; padding: 12px; border-radius: 56px; background: #050607; border: 1px solid #343941; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5)">
+<div style="width: 390px; height: 844px; border-radius: 44px; overflow: hidden; background: #FBFBF8">
+<sc-if value="{{show.standard}}" hint-placeholder-val="{{true}}"><dc-import name="EcranStandard" hint-size="390px,844px"></dc-import></sc-if>
+<sc-if value="{{show.transport}}" hint-placeholder-val="{{false}}"><dc-import name="EcranTransport" hint-size="390px,844px"></dc-import></sc-if>
+<sc-if value="{{show.economie}}" hint-placeholder-val="{{false}}"><dc-import name="EcranEconomie" hint-size="390px,844px"></dc-import></sc-if>
+<sc-if value="{{show.horsligne}}" hint-placeholder-val="{{false}}"><dc-import name="EcranHorsLigne" hint-size="390px,844px"></dc-import></sc-if>
+<sc-if value="{{show.flashcard}}" hint-placeholder-val="{{false}}"><dc-import name="EcranFlashcard" hint-size="390px,844px"></dc-import></sc-if>
+<sc-if value="{{show.incertain}}" hint-placeholder-val="{{false}}"><dc-import name="EcranIncertain" hint-size="390px,844px"></dc-import></sc-if>
+<sc-if value="{{show.finsession}}" hint-placeholder-val="{{false}}"><dc-import name="EcranFinSession" hint-size="390px,844px"></dc-import></sc-if>
+</div>
+</div>
+</div>
+<div style="width: 414px; max-width: 100%; box-sizing: border-box; padding: 14px 16px; border: 1px solid #262A31; border-radius: 10px; background: #15181D; display: flex; flex-direction: column; gap: 5px">
+<span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #8B93A0; font-weight: 600">Adaptation visible</span>
+<span style="font-size: 15px; line-height: 1.45; color: #FFFFFF">{{cur.caption}}</span>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"interval":{"editor":"range","default":2.6,"min":1,"max":6,"step":0.2,"unit":"s","section":"Lecture"},"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(...args) {
+    super(...args);
+    this.state = { cur: 0, playing: false };
+  }
+  componentWillUnmount() { if (this.timer) clearInterval(this.timer); }
+  stop() {
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    this.setState({ playing: false });
+  }
+  go(i) {
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    this.setState({ cur: Math.max(0, Math.min(7, i)), playing: false });
+  }
+  play() {
+    if (this.timer) clearInterval(this.timer);
+    const start = (this.state && this.state.cur >= 7) ? 0 : ((this.state && this.state.cur) || 0);
+    this.setState({ playing: true, cur: start });
+    const ms = Math.round((this.props.interval ?? 2.6) * 1000);
+    this.timer = setInterval(() => {
+      const c = this.state.cur;
+      if (c >= 7) { this.stop(); } else { this.setState({ cur: c + 1 }); }
+    }, ms);
+  }
+  data() {
+    return [
+      { t: '0 s', time: '08:30', lieu: 'Maison', screen: 'standard', mode: 'Standard', modeBg: '#FBFBF8', modeColor: '#16181D',
+        batt: 22, net: 'Wi-Fi', netPct: 100, temps: 30, exam: 'J-3', cours: '09:00 · dans 30 min', lieuVal: 'Maison', bruit: 35, vit: 0, conf: 0.95,
+        interp: ["À l'arrêt", 'Calme', 'Examen proche'],
+        rule: { code: 'R5', name: 'Examen proche', cond: 'examen_jours = 3 ≤ 3', init: 'Système', type: 'Contenu', act: 'Annales recommandées en tête, badge J-3' },
+        caption: 'Écran standard : les annales passent en tête car l’examen est dans 3 jours.' },
+      { t: '5 s', time: '08:38', lieu: 'Rue, à pied', screen: 'standard', mode: 'Standard', modeBg: '#FBFBF8', modeColor: '#16181D',
+        batt: 21, net: '4G', netPct: 70, temps: 22, exam: 'J-3', cours: '09:00 · dans 22 min', lieuVal: 'Rue', bruit: 65, vit: 5, conf: 0.9,
+        interp: ['À pied', 'Bruit modéré', 'Examen proche'],
+        rule: { code: '—', name: 'Aucune règle déclenchée', cond: 'bruit 65 < 70 · vitesse 5 ≤ 15', init: '—', type: '—', act: 'Variation non significative : l’IHM reste stable' },
+        caption: 'Aucun changement : la variation du contexte est trop faible pour adapter l’écran.' },
+      { t: '10 s', time: '08:42', lieu: 'Bus', screen: 'transport', mode: 'Transport', modeBg: '#FFD60A', modeColor: '#0A0A0A',
+        batt: 20, net: '4G', netPct: 70, temps: 18, exam: 'J-3', cours: '09:00 · dans 18 min', lieuVal: 'Bus', bruit: 82, vit: 25, conf: 0.92,
+        interp: ['En déplacement', 'Bruyant', 'Temps court'],
+        rule: { code: 'R1', name: 'Mode transport', cond: 'vitesse 25 > 15 ∧ bruit 82 ≥ 70 · stable 30 s', init: 'Système', type: 'Présentation + contenu + interaction', act: 'Une colonne, très gros boutons, flashcards texte, son coupé' },
+        caption: 'Mode transport : une seule action, gros boutons, son coupé, avec Pourquoi ? et Annuler.' },
+      { t: '15 s', time: '08:45', lieu: 'Bus', screen: 'economie', mode: 'Transport · éco proposé', modeBg: '#FFD60A', modeColor: '#0A0A0A',
+        batt: 19, net: '4G', netPct: 70, temps: 15, exam: 'J-3', cours: '09:00 · dans 15 min', lieuVal: 'Bus', bruit: 80, vit: 27, conf: 0.92,
+        interp: ['En déplacement', 'Bruyant', 'Énergie faible'],
+        rule: { code: 'R2', name: 'Mode économie', cond: 'batterie 19 < 20 ∧ en_charge = faux', init: 'Mixte', type: 'Présentation', act: 'Proposer le mode économie : l’étudiant accepte ou refuse' },
+        caption: 'Initiative mixte : le système propose le mode économie, l’étudiant décide.' },
+      { t: '20 s', time: '08:48', lieu: 'Bus, tunnel', screen: 'horsligne', mode: 'Transport · hors ligne', modeBg: '#FFD60A', modeColor: '#0A0A0A',
+        batt: 19, net: 'Aucun', netPct: 0, temps: 12, exam: 'J-3', cours: '09:00 · dans 12 min', lieuVal: 'Bus (estimé)', bruit: 84, vit: null, conf: 0.7,
+        interp: ['En déplacement', 'Hors ligne', 'Position perdue'],
+        rule: { code: 'R3', name: 'Hors ligne', cond: 'réseau = aucun · GPS = null → dernier état fiable', init: 'Système', type: 'Contenu', act: 'Seulement les contenus téléchargés ; le reste est hachuré' },
+        caption: 'Hors ligne : les activités en ligne sont hachurées, les contenus téléchargés restent.' },
+      { t: '25 s', time: '08:50', lieu: 'Bus, feu rouge', screen: 'flashcard', mode: 'Transport (maintenu)', modeBg: '#FFD60A', modeColor: '#0A0A0A',
+        batt: 18, net: '4G', netPct: 70, temps: 10, exam: 'J-3', cours: '09:00 · dans 10 min', lieuVal: 'Bus', bruit: 70, vit: 3, conf: 0.88,
+        interp: ['Arrêt court', 'Bruyant', 'Énergie faible'],
+        rule: { code: 'HYS', name: 'Hystérésis : pas de sortie', cond: 'sortie R1 si vitesse < 5 pendant 2 min · ici 40 s', init: '—', type: '—', act: 'Aucun changement : pas d’oscillation de l’écran' },
+        caption: 'Arrêt au feu : l’écran ne bascule pas, l’activité continue sans clignoter.' },
+      { t: '30 s', time: '08:53', lieu: 'Arrêt campus ?', screen: 'incertain', mode: 'Affichage sûr', modeBg: '#E8EAED', modeColor: '#16181D',
+        batt: 18, net: '4G', netPct: 70, temps: 7, exam: 'J-3', cours: '09:00 · dans 7 min', lieuVal: 'Campus ? / Maison ?', bruit: 58, vit: 2, conf: 0.42,
+        interp: ['Lieu contradictoire', 'Confiance faible'],
+        rule: { code: 'CONF', name: 'Contexte incertain', cond: 'GPS « campus » ≠ Wi-Fi « maison » · confiance 0,42 < 0,60', init: 'Mixte', type: 'Contenu + navigation', act: 'Pas d’adaptation risquée : affichage sûr et demande de confirmation' },
+        caption: 'Contexte contradictoire : l’IHM reste sûre et demande « Où êtes-vous ? ».' },
+      { t: '35 s', time: '08:58', lieu: 'Salle de cours', screen: 'finsession', mode: 'Standard · fin de session', modeBg: '#FBFBF8', modeColor: '#16181D',
+        batt: 17, net: 'Wi-Fi', netPct: 100, temps: 2, exam: 'J-3', cours: '09:00 · dans 2 min', lieuVal: 'Salle de cours', bruit: 40, vit: 0, conf: 0.94,
+        interp: ['En salle', 'Calme', 'Cours imminent'],
+        rule: { code: 'R6', name: 'Cours imminent', cond: 'début du cours dans 2 min ≤ 3', init: 'Système (proactif)', type: 'Fonctionnalité', act: 'Sauvegarder la progression et proposer de reprendre plus tard' },
+        caption: 'Proactif : la session se clôt d’elle-même, progression sauvegardée avant le cours.' }
+    ];
+  }
+  events() {
+    return [
+      { s: 0, time: '08:30', code: 'R5', kind: 'rule', title: 'Examen proche', detail: 'examen_jours ≤ 3 → annales en tête' },
+      { s: 1, time: '08:38', code: '—', kind: 'none', title: 'Aucune règle', detail: 'bruit 65 < 70 · vitesse 5 ≤ 15' },
+      { s: 2, time: '08:42', code: 'R1', kind: 'rule', title: 'Mode transport', detail: 'vitesse > 15 ∧ bruit ≥ 70 pendant 30 s' },
+      { s: 3, time: '08:45', code: 'R2', kind: 'rule', title: 'Économie proposée', detail: 'batterie < 20 % ∧ non chargé · initiative mixte' },
+      { s: 4, time: '08:48', code: 'R3', kind: 'rule', title: 'Hors ligne', detail: 'réseau = aucun → contenus téléchargés' },
+      { s: 4, time: '08:48', code: 'ACQ', kind: 'warn', title: 'GPS perdu', detail: 'vitesse = null → dernier état fiable conservé' },
+      { s: 5, time: '08:50', code: 'HYS', kind: 'none', title: 'Mode maintenu', detail: '3 km/h depuis 40 s < 2 min requises' },
+      { s: 6, time: '08:53', code: 'CONF', kind: 'warn', title: 'Contexte incertain', detail: 'confiance 0,42 < 0,60 → confirmation' },
+      { s: 7, time: '08:55', code: 'R1↓', kind: 'none', title: 'Sortie du mode transport', detail: '4 km/h depuis 3 min' },
+      { s: 7, time: '08:58', code: 'R6', kind: 'rule', title: 'Cours imminent', detail: 'cours dans 2 min → sauvegarde' }
+    ];
+  }
+  renderVals() {
+    const S = this.data();
+    const ci = (this.state && this.state.cur) || 0;
+    const cur = S[ci];
+    const prev = S[Math.max(0, ci - 1)];
+    const playing = !!(this.state && this.state.playing);
+    const badge = (code) => {
+      if (code === '—' || code === 'HYS' || code === 'R1↓') return { bg: '#2A2F37', fg: '#C9CED6' };
+      if (code === 'CONF' || code === 'ACQ') return { bg: '#FF9F43', fg: '#1A1206' };
+      return { bg: '#FFD60A', fg: '#0A0A0A' };
+    };
+    const rb = badge(cur.rule.code);
+    cur.rule.badgeBg = rb.bg; cur.rule.badgeColor = rb.fg;
+    const nodes = S.map((s, i) => ({
+      time: s.time, lieu: s.lieu, rule: s.rule.code === '—' ? 'stable' : s.rule.code,
+      aria: 'Aller à ' + s.time + ', ' + s.lieu,
+      pick: () => this.go(i),
+      bg: i === ci ? '#22304D' : '#1A1D22',
+      border: i === ci ? '#8FB0FF' : '#2A2F37',
+      color: i <= ci ? '#FFFFFF' : '#8B93A0',
+      bar: i < ci ? '#8FB0FF' : (i === ci ? '#FFD60A' : '#2A2F37'),
+      ruleColor: s.rule.code === '—' ? '#8B93A0' : (i <= ci ? '#FFD60A' : '#8B93A0')
+    }));
+    const hi = '#FFD60A', base = '#FFFFFF';
+    const row = (label, value, prevValue, pct, source) => ({
+      label, value, source,
+      color: (ci > 0 && value !== prevValue) ? hi : base,
+      bar: Math.max(0, Math.min(100, pct)) + '%',
+      barColor: (ci > 0 && value !== prevValue) ? hi : '#8FB0FF'
+    });
+    const vit = (s) => s.vit === null ? '— GPS perdu' : s.vit + ' km/h';
+    const dims = [
+      { letter: 'P', name: 'Plateforme', rows: [
+        row('Terminal', 'Smartphone', 'Smartphone', 100, 'système · écran 390 px · tactile'),
+        row('Batterie', cur.batt + ' %', prev.batt + ' %', cur.batt, 'système · non chargé'),
+        row('Réseau', cur.net, prev.net, cur.netPct, 'système · connexion')
+      ] },
+      { letter: 'U', name: 'Utilisateur', rows: [
+        row('Temps disponible', cur.temps + ' min', prev.temps + ' min', cur.temps / 30 * 100, 'agenda · avant le cours'),
+        row('Examen', cur.exam, prev.exam, 85, 'profil · examen_jours'),
+        row('Prochain cours', cur.cours, prev.cours, 100 - cur.temps / 30 * 100, 'agenda')
+      ] },
+      { letter: 'E', name: 'Environnement', rows: [
+        row('Lieu', cur.lieuVal, prev.lieuVal, cur.conf * 100, 'GPS + Wi-Fi · confiance ' + String(cur.conf).replace('.', ',')),
+        row('Bruit', cur.bruit + ' dB', prev.bruit + ' dB', cur.bruit / 110 * 100, 'micro · plage 30–110 dB'),
+        row('Vitesse', vit(cur), vit(prev), cur.vit === null ? 0 : cur.vit / 40 * 100, 'GPS · moyenne sur 30 s')
+      ] }
+    ];
+    const conf = cur.conf;
+    cur.conf = String(conf.toFixed(2)).replace('.', ',');
+    const journal = this.events().filter((e) => e.s <= ci).reverse().map((e) => {
+      const b = e.kind === 'rule' ? { bg: '#FFD60A', fg: '#0A0A0A' } : (e.kind === 'warn' ? { bg: '#FF9F43', fg: '#1A1206' } : { bg: '#2A2F37', fg: '#C9CED6' });
+      return Object.assign({}, e, { badgeBg: b.bg, badgeColor: b.fg });
+    });
+    const show = { standard: false, transport: false, economie: false, horsligne: false, flashcard: false, incertain: false, finsession: false };
+    show[cur.screen] = true;
+    return {
+      cur, curNum: ci + 1, nodes, dims, journal, show,
+      playing, notPlaying: !playing,
+      confBar: Math.round(conf * 100) + '%',
+      confColor: conf < 0.6 ? '#FF9F43' : '#8FB0FF',
+      prev: () => this.go(ci - 1),
+      next: () => this.go(ci + 1),
+      restart: () => this.go(0),
+      toggle: () => (playing ? this.stop() : this.play())
+    };
+  }
+}
+</script>
+</body>
+</html>

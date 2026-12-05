@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Administration des règles d'adaptation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F4F0}
+a{color:#1F4FD1}a:hover{color:#163A9C}
+button,select,input{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #1F4FD1;outline-offset:2px}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+th{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5A616C;text-align:left;padding:12px 10px;border-bottom:1.5px solid #16181D;white-space:nowrap}
+td{padding:12px 10px;border-bottom:1px solid #E3E5EA;vertical-align:top;font-size:14px;line-height:1.4}
+</style>
+</helmet>
+<div style="box-sizing: border-box; background: #F4F4F0; color: #16181D; font-family: 'Archivo', system-ui, sans-serif">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 16px clamp(16px, 3vw, 40px); background: #16181D; color: #FFFFFF">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="34" height="34" viewBox="0 0 42 42" aria-hidden="true"><rect x="3" y="11" width="28" height="24" rx="2" fill="#FBFBF8"></rect><line x1="3" y1="16.5" x2="31" y2="16.5" stroke="#E5484D" stroke-width="1.6"></line><line x1="7" y1="22" x2="27" y2="22" stroke="#9CB7E0" stroke-width="1.3"></line><line x1="7" y1="26.5" x2="27" y2="26.5" stroke="#9CB7E0" stroke-width="1.3"></line><path d="M31 6.5a7 7 0 0 1 7 7" fill="none" stroke="#FFD60A" stroke-width="2.4" stroke-linecap="round"></path></svg>
+<span style="font-size: 19px; font-weight: 800; font-stretch: 85%">Révision·Contexte</span>
+<span class="mono" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; padding: 4px 8px; border: 1px solid #4A4F58; border-radius: 4px; color: #D4D7DD">ADMINISTRATION</span>
+</div>
+<nav aria-label="Administration" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="#regles" aria-current="page" style="padding: 10px 14px; border-radius: 6px; background: #2A2E36; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none">Règles</a>
+<a href="#scenarios" style="padding: 10px 14px; border-radius: 6px; color: #C9CED6; font-size: 14px; font-weight: 600; text-decoration: none">Scénarios JSON</a>
+<a href="#contenus" style="padding: 10px 14px; border-radius: 6px; color: #C9CED6; font-size: 14px; font-weight: 600; text-decoration: none">Contenus</a>
+</nav>
+</header>
+
+<div id="regles" style="max-width: 1360px; margin: 0 auto; padding: 26px clamp(16px, 3vw, 40px) 44px; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 680px">
+<h1 style="margin: 0; font-size: 36px; line-height: 1.05; font-weight: 800; font-stretch: 88%; letter-spacing: -0.01em">Règles d'adaptation</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #3B414B">Changez le comportement de l'assistant sans toucher au code : chaque règle est une ligne de <span class="mono" style="font-size: 14px; padding: 1px 5px; background: #E9ECF1; border-radius: 3px">rules.json</span>, relue à chaque changement de contexte.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button style="height: 44px; padding: 0 16px; border: 1.5px solid #C8CDD5; border-radius: 6px; background: #FFFFFF; color: #16181D; font-size: 14px; font-weight: 600">Importer un JSON</button>
+<button style="height: 44px; padding: 0 16px; border: 1.5px solid #C8CDD5; border-radius: 6px; background: #FFFFFF; color: #16181D; font-size: 14px; font-weight: 600">Exporter rules.json</button>
+<button style="height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: #1F4FD1; color: #FFFFFF; font-size: 14px; font-weight: 700">+ Nouvelle règle</button>
+</div>
+</div>
+
+<div class="mono" style="display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: #3B414B; padding: 12px 0; border-top: 1px solid #DADDE3; border-bottom: 1px solid #DADDE3">
+<span><strong style="color: #16181D">{{total}}</strong> règles</span>
+<span><strong style="color: #1F4FD1">{{activeCount}}</strong> actives</span>
+<span>dernier test : scénario S1 · <strong style="color: #16181D">8 / 8</strong> états conformes</span>
+<span>seuil de confiance : 0,60</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-label="Liste des règles" style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="overflow-x: auto; background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 8px; padding: 4px 8px">
+<table style="width: 100%; min-width: 860px; border-collapse: collapse">
+<thead><tr><th scope="col">Actif</th><th scope="col">ID</th><th scope="col">Nom</th><th scope="col">Événement</th><th scope="col">Condition</th><th scope="col">Action</th><th scope="col">Type · initiative</th><th scope="col">Poids</th></tr></thead>
+<tbody>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7">
+<tr style="opacity: {{r.opacity}}">
+<td><button role="switch" aria-checked="{{r.checked}}" aria-label="{{r.aria}}" onClick="{{r.toggle}}" style="width: 46px; height: 28px; margin: 0; padding: 3px; box-sizing: border-box; border: 0; border-radius: 999px; background: {{r.trackBg}}; display: flex; justify-content: {{r.knobSide}}"><span style="width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25)"></span></button></td>
+<td class="mono" style="font-weight: 600">{{r.id}}</td>
+<td style="font-weight: 700">{{r.nom}}</td>
+<td style="color: #3B414B">{{r.ev}}</td>
+<td class="mono" style="font-size: 13px; color: #1F3C8F">{{r.cond}}</td>
+<td>{{r.act}}</td>
+<td><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px">{{r.type}}</span><span style="align-self: flex-start; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: {{r.initBg}}; color: {{r.initColor}}">{{r.init}}</span></span></td>
+<td class="mono" style="font-weight: 600">{{r.poids}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<p class="mono" style="margin: 0; font-size: 12px; line-height: 1.6; color: #5A616C">Poids : points ajoutés au score de l'activité visée, l'activité au plus haut score est recommandée. R1 utilise une hystérésis : sortie si vitesse &lt; 5 km/h pendant 2 min.</p>
+</section>
+
+<aside aria-label="Nouvelle règle" style="flex: 1 1 340px; min-width: 0; padding: 20px; background: #FFFFFF; border: 1.5px solid #16181D; border-radius: 8px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-size: 22px; font-weight: 800; font-stretch: 90%">Nouvelle règle</h2>
+<span class="mono" style="font-size: 12px; color: #5A616C">R8 · brouillon</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="nomRegle" style="font-size: 13px; font-weight: 700">Nom</label><input id="nomRegle" value="Mode bibliothèque" style="height: 44px; box-sizing: border-box; padding: 0 12px; border: 1.5px solid #C8CDD5; border-radius: 6px; font-size: 15px; color: #16181D; background: #FFFFFF"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="evRegle" style="font-size: 13px; font-weight: 700">Événement</label><select id="evRegle" style="height: 44px; padding: 0 10px; border: 1.5px solid #C8CDD5; border-radius: 6px; font-size: 15px; color: #16181D; background: #FFFFFF"><option>Lieu mis à jour</option><option>Vitesse mise à jour</option><option>Bruit mis à jour</option><option>Batterie mise à jour</option><option>Réseau modifié</option></select></div>
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 700">Conditions (toutes vraies)</legend>
+<div class="mono" style="display: grid; grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr); gap: 6px; font-size: 14px">
+<span style="height: 40px; display: flex; align-items: center; padding: 0 10px; border: 1px solid #C8CDD5; border-radius: 5px; background: #FBFBF8">lieu</span><span style="height: 40px; display: flex; align-items: center; justify-content: center; border: 1px solid #C8CDD5; border-radius: 5px; background: #FBFBF8">=</span><span style="height: 40px; display: flex; align-items: center; padding: 0 10px; border: 1px solid #C8CDD5; border-radius: 5px; background: #FBFBF8">bibliothèque</span>
+<span style="height: 40px; display: flex; align-items: center; padding: 0 10px; border: 1px solid #C8CDD5; border-radius: 5px; background: #FBFBF8">bruit</span><span style="height: 40px; display: flex; align-items: center; justify-content: center; border: 1px solid #C8CDD5; border-radius: 5px; background: #FBFBF8">≤</span><span style="height: 40px; display: flex; align-items: center; padding: 0 10px; border: 1px solid #C8CDD5; border-radius: 5px; background: #FBFBF8">45 dB</span>
+</div>
+<button style="align-self: flex-start; height: 40px; padding: 0 4px; border: 0; background: transparent; color: #1F4FD1; font-size: 14px; font-weight: 700">+ Ajouter une condition</button>
+</fieldset>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="actRegle" style="font-size: 13px; font-weight: 700">Action</label><select id="actRegle" style="height: 44px; padding: 0 10px; border: 1.5px solid #C8CDD5; border-radius: 6px; font-size: 15px; color: #16181D; background: #FFFFFF"><option>Affichage complet (2 colonnes)</option><option>Mode transport</option><option>Proposer le mode économie</option><option>Contenus hors ligne</option></select></div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 999 1 220px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 700">Initiative</span><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1.5px solid #C8CDD5; border-radius: 6px; overflow: hidden"><button aria-pressed="true" style="height: 40px; border: 0; background: #16181D; color: #FFFFFF; font-size: 13px; font-weight: 700">Système</button><button aria-pressed="false" style="height: 40px; border: 0; border-left: 1px solid #C8CDD5; background: #FFFFFF; color: #16181D; font-size: 13px; font-weight: 600">Mixte</button><button aria-pressed="false" style="height: 40px; border: 0; border-left: 1px solid #C8CDD5; background: #FFFFFF; color: #16181D; font-size: 13px; font-weight: 600">Utilisateur</button></div></div>
+<div style="flex: 1 1 90px; display: flex; flex-direction: column; gap: 6px"><label for="poidsRegle" style="font-size: 13px; font-weight: 700">Poids</label><input id="poidsRegle" type="number" value="20" style="height: 44px; box-sizing: border-box; padding: 0 10px; border: 1.5px solid #C8CDD5; border-radius: 6px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 15px; color: #16181D; background: #FFFFFF"></div>
+</div>
+<div class="mono" style="padding: 12px 14px; border: 1px solid #C9D6F2; border-radius: 6px; background: #EEF3FC; color: #1F3C8F; font-size: 13px; line-height: 1.55">Test sur S2 · bibliothèque : déclenchée 1 fois (14:00), aucun conflit avec R1–R7.</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button style="height: 48px; border: 1.5px solid #C8CDD5; border-radius: 6px; background: #FFFFFF; color: #16181D; font-size: 15px; font-weight: 600">Tester sur S1</button>
+<button style="height: 48px; border: 0; border-radius: 6px; background: #1F4FD1; color: #FFFFFF; font-size: 15px; font-weight: 700">Enregistrer</button>
+</div>
+</aside>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(...args) {
+    super(...args);
+    this.state = { off: { R7: true } };
+  }
+  base() {
+    return [
+      { id: 'R1', nom: 'Mode transport', ev: 'Vitesse mise à jour', cond: 'vitesse > 15 km/h ∧ bruit ≥ 70 dB (30 s)', act: 'Une colonne, gros boutons, son coupé', type: 'Présentation + interaction', init: 'Système', poids: '+40' },
+      { id: 'R2', nom: 'Mode économie', ev: 'Batterie mise à jour', cond: 'batterie < 20 % ∧ non chargé', act: 'Proposer le mode économie', type: 'Présentation', init: 'Mixte', poids: '—' },
+      { id: 'R3', nom: 'Hors ligne', ev: 'Réseau modifié', cond: 'réseau = aucun', act: 'Contenus téléchargés seulement', type: 'Contenu', init: 'Système', poids: '—' },
+      { id: 'R4', nom: 'Peu de temps', ev: 'Appui « J’ai peu de temps »', cond: 'temps ≤ 20 min', act: 'Séance courte de 10 cartes', type: 'Contenu', init: 'Utilisateur', poids: '+30' },
+      { id: 'R5', nom: 'Examen proche', ev: 'Ouverture de l’accueil', cond: 'examen ≤ 3 jours', act: 'Annales en tête, badge J-n', type: 'Contenu', init: 'Système', poids: '+30' },
+      { id: 'R6', nom: 'Cours imminent', ev: 'Heure mise à jour', cond: 'cours dans ≤ 3 min', act: 'Sauvegarder, proposer une reprise', type: 'Fonctionnalité', init: 'Système', poids: '—' },
+      { id: 'R7', nom: 'Mode soir', ev: 'Heure mise à jour', cond: 'heure ≥ 22:00 ∧ lieu = maison', act: 'Écran chaud, résumé court', type: 'Présentation + contenu', init: 'Système', poids: '+20' }
+    ];
+  }
+  renderVals() {
+    const off = (this.state && this.state.off) || {};
+    const initStyle = { 'Système': ['#E9ECF1', '#16181D'], 'Mixte': ['#EEF3FC', '#1F3C8F'], 'Utilisateur': ['#FFF1C2', '#5C4400'] };
+    const rules = this.base().map((r) => {
+      const on = !off[r.id];
+      const s = initStyle[r.init];
+      return Object.assign({}, r, {
+        checked: on ? 'true' : 'false',
+        aria: (on ? 'Désactiver ' : 'Activer ') + r.id + ' ' + r.nom,
+        trackBg: on ? '#1F4FD1' : '#C8CDD5',
+        knobSide: on ? 'flex-end' : 'flex-start',
+        opacity: on ? '1' : '0.55',
+        initBg: s[0], initColor: s[1],
+        toggle: () => {
+          const next = Object.assign({}, (this.state && this.state.off) || {});
+          next[r.id] = on;
+          this.setState({ off: next });
+        }
+      });
+    });
+    return { rules, total: rules.length, activeCount: rules.filter((r) => r.checked === 'true').length };
+  }
+}
+</script>
+</body>
+</html>

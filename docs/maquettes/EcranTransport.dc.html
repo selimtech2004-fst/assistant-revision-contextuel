@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mode transport — dans le bus</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #FFD60A;outline-offset:2px}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #0A0A0A; color: #FFFFFF; font-family: 'Archivo', system-ui, sans-serif">
+
+<div style="height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #FFD60A; color: #0A0A0A">
+<span style="display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 900; font-stretch: 72%; letter-spacing: 0.04em"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3"></rect><path d="M4 11h16"></path><path d="M8 21l1.5-3"></path><path d="M16 21l-1.5-3"></path><circle cx="8.5" cy="14.5" r="0.8" fill="currentColor"></circle><circle cx="15.5" cy="14.5" r="0.8" fill="currentColor"></circle></svg>MODE TRANSPORT</span>
+<span class="mono" style="font-size: 16px; font-weight: 600">08:42</span>
+</div>
+
+<div style="flex: 1; display: flex; flex-direction: column; padding: 16px 20px 0; gap: 18px">
+<div class="mono" style="font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: #FFD60A">BUS · 25 KM/H · 82 dB · 4G · 20 %</div>
+
+<div style="padding: 16px; border: 1px solid #34343A; border-radius: 10px; background: #161618; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #E4E4E7">Trajet détecté dans un lieu bruyant : écran simplifié, son coupé.</p>
+<div style="display: flex; gap: 10px">
+<button style="flex: 1; height: 48px; border: 1.5px solid #FFFFFF; border-radius: 8px; background: transparent; color: #FFFFFF; font-size: 16px; font-weight: 700">Pourquoi ?</button>
+<button style="flex: 1; height: 48px; border: 1.5px solid #4A4A52; border-radius: 8px; background: transparent; color: #E4E4E7; font-size: 16px; font-weight: 600">Annuler</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px">
+<span class="mono" style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #A1A1AA">À FAIRE MAINTENANT</span>
+<span style="font-size: 66px; line-height: 0.92; font-weight: 900; font-stretch: 68%; letter-spacing: -0.01em">FLASHCARDS</span>
+<span style="font-size: 18px; line-height: 1.4; color: #D4D4D8">10 cartes · adaptation dynamique</span>
+</div>
+
+<div class="mono" style="display: flex; flex-direction: column; border-top: 1px solid #2A2A2F; border-bottom: 1px solid #2A2A2F">
+<div style="display: flex; justify-content: space-between; align-items: center; height: 46px; border-bottom: 1px dashed #2A2A2F"><span style="font-size: 13px; letter-spacing: 0.08em; color: #A1A1AA">PROCHAIN COURS</span><span style="font-size: 20px; font-weight: 600">09:00</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; height: 46px"><span style="font-size: 13px; letter-spacing: 0.08em; color: #A1A1AA">DURÉE CONSEILLÉE</span><span style="font-size: 20px; font-weight: 600; color: #FFD60A">10 MIN</span></div>
+</div>
+
+<button style="height: 92px; flex: none; border: 0; border-radius: 10px; background: #FFD60A; color: #0A0A0A; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; font-size: 32px; font-weight: 900; font-stretch: 70%; letter-spacing: 0.03em">COMMENCER<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"></path><path d="M13 5l7 7-7 7"></path></svg></button>
+<button style="height: 56px; flex: none; border: 1.5px solid #4A4A52; border-radius: 10px; background: transparent; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 16px; font-weight: 600"><span>Autre option : QCM rapide</span><span class="mono" style="font-size: 14px; color: #A1A1AA">5 min</span></button>
+</div>
+
+<div style="height: 64px; flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #2A2A2F; margin-top: 14px">
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #D4D4D8; font-size: 12px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="M22 9l-6 6"></path><path d="M16 9l6 6"></path></svg>Son coupé</div>
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #D4D4D8; font-size: 12px; font-weight: 600; border-left: 1px solid #2A2A2F; border-right: 1px solid #2A2A2F"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3"></path><path d="M9 20h6"></path><path d="M12 4v16"></path></svg>Texte agrandi</div>
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #D4D4D8; font-size: 12px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v6"></path><path d="M13 9a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-.5A5.5 5.5 0 0 1 5 16.2L3.6 13a1.7 1.7 0 0 1 2.9-1.6L9 14"></path></svg>Cibles larges</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

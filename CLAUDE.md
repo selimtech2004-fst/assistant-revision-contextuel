@@ -1,0 +1,122 @@
+# Assistant de révision contextuel — brief projet
+
+Projet du module IHM et informatique pervasive (M1, FST). Sujet 27.
+Binôme : Mohamed Selim Louati, Nyhel Jdey.
+
+## Contraintes
+- Dépôt final : **mercredi 9 décembre, 23h59** (rapport + slides + lien Git public).
+- Soutenance : vendredi 11 décembre, 10 min de présentation, **5 min de démo**, 5 min de questions.
+- Le prof veut **l'interface sensible au contexte**, pas une application complète.
+- **Capteurs simulés.** Données en **fichiers JSON**, pas de base de données, pas de back-end.
+- La démo doit montrer clairement **les adaptations de l'IHM selon le contexte**.
+
+## Stack
+- Angular (dernière version stable, composants standalone, signals), TypeScript strict.
+- Styles : CSS avec variables par mode (pas de framework de composants, pas de thème par défaut).
+- Polices auto-hébergées (la démo doit marcher sans Internet) : Archivo (texte, axe de largeur), IBM Plex Mono (mesures).
+- Icônes : SVG inline à trait. **Jamais d'émojis.**
+- Tests : tests unitaires du moteur de règles (le tableau de validation du TD 6 devient des tests).
+- Traitement **100 % local** dans le navigateur (justifié au TD 3 : réseau mobile instable, vie privée, réactivité).
+
+## Architecture (reprend le TD 3)
+
+```
+Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur de règles → Adaptation → IHM
+                                              ▲                                                │
+                                              └──── correction de l'étudiant (Annuler, confirmer) ┘
+```
+
+| Couche | Rôle |
+|---|---|
+| `context/sources` | Lit un scénario JSON (frise temporelle) ou les curseurs manuels de la console |
+| `context/acquisition` | Normalise, rejette les valeurs hors plage (bruit 30–110 dB), calcule une confiance 0–1 |
+| `context/context-manager` | Brut → interprété (« bruyant », « en déplacement »), état courant, hystérésis, dernier état fiable |
+| `engine/rules-engine` | Règles ECA lues depuis `rules.json` + score par activité |
+| `engine/adaptation` | Décision → configuration d'interface (mode, activité, son, mise en page) |
+| `ui/` | Écrans étudiant + 6 modes visuels |
+| `demo/` | Console de simulation, journal ECA, éditeur de règles |
+
+Dossiers de données (dans `public/`, servis tels quels par Angular sous `data/...`) : `public/data/scenarios/*.json`, `public/data/rules.json`, `public/data/contenus/*.json`.
+
+## Modèle de contexte (P, U, E)
+
+| Dimension | Variables |
+|---|---|
+| Plateforme (P) | terminal et taille d'écran, batterie (+ en charge), réseau (wifi, 4g, aucun) |
+| Utilisateur (U) | temps disponible, échéance d'examen (jours), préférences, prochain cours |
+| Environnement (E) | lieu, bruit (dB), vitesse (km/h), heure |
+
+Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, affichage sûr et demande de confirmation.
+
+## Règles ECA (rules.json, modifiables sans toucher au code)
+
+| ID | Événement | Condition | Action | Type | Initiative | Poids |
+|---|---|---|---|---|---|---|
+| R1 | vitesse mise à jour | vitesse > 15 ∧ bruit ≥ 70 pendant 30 s | mode transport | présentation + interaction | système | +40 flashcards |
+| R2 | batterie mise à jour | batterie < 20 ∧ non chargé | proposer mode économie | présentation | mixte | — |
+| R3 | réseau modifié | réseau = aucun | contenus téléchargés seuls | contenu | système | — |
+| R4 | appui « J'ai peu de temps » | temps ≤ 20 min | séance courte (10 cartes) | contenu | utilisateur | +30 |
+| R5 | ouverture accueil | examen ≤ 3 j | annales en tête, badge J-n | contenu | système | +30 annales et QCM |
+| R6 | heure mise à jour | cours dans ≤ 3 min | sauvegarder, proposer reprise | fonctionnalité | système | — |
+| R7 | heure mise à jour | heure ≥ 22:00 ∧ lieu = maison | mode soir | présentation + contenu | système | +20 |
+
+- **Hystérésis R1** : sortie seulement si vitesse < 5 km/h pendant 2 min.
+- **Score** : chaque règle déclenchée ajoute son poids à une activité ; la plus haute est recommandée, la 2e est l'alternative. Une activité peut être **exclue** (durée > temps disponible, audio si bruit fort, en ligne si hors ligne).
+- **Bonus de terminal** : `rules.json` contient aussi un bonus de base par terminal (ex. mobile : +20 flashcards), affiché dans le détail du score de l'écran Pourquoi.
+- Toute adaptation forte a **Pourquoi ?** (règle + valeurs + score) et **Annuler**.
+
+## Scénario S1 « Trajet du matin » (démo principale)
+
+| t | Heure | Lieu | Valeurs clés | Règle | Écran |
+|---|---|---|---|---|---|
+| 0 s | 08:30 | Maison | 35 dB, wifi, 22 %, J-3 | R5 | Standard |
+| 5 s | 08:38 | Rue | 65 dB, 5 km/h, 4g | aucune | Standard (stable) |
+| 10 s | 08:42 | Bus | 25 km/h, 82 dB | R1 | Transport |
+| 15 s | 08:45 | Bus | batterie 19 % | R2 | Proposition économie |
+| 20 s | 08:48 | Tunnel | réseau aucun, GPS null | R3 | Hors ligne |
+| 25 s | 08:50 | Feu rouge | 3 km/h depuis 40 s | hystérésis | Transport maintenu |
+| 30 s | 08:53 | Campus ? | GPS campus ≠ wifi maison, confiance 0,42 | incertain | Confirmation |
+| 35 s | 08:58 | Salle | cours à 09:00 | R6 | Fin de session |
+
+Autres scénarios : S2 bibliothèque (PC, calme, 2 h, J-10), S3 soir (22:30, J-1).
+
+## Décisions prises (5 décembre)
+1. **Durées sur l'horloge simulée.** « Pendant 30 s », « depuis 40 s », « pendant 2 min » se calculent sur l'heure du scénario (08:30 → 08:58), jamais sur le temps réel de lecture. S1 garde ses 8 états visibles et ajoute **2 ou 3 mesures cachées au maximum** (par ex. 08:41:30 pour que R1 tienne 30 s, 08:55 pour la sortie de R1). Elles n'apparaissent pas dans la frise, seulement dans le journal ECA.
+2. **R5** donne +30 aux deux activités d'entraînement à l'examen : annales et QCM. Si les annales sont exclues (trop longues), le QCM garde son bonus.
+3. **Bonus de terminal** dans `rules.json` (voir Règles ECA), pour expliquer le « mobile +20 » de l'écran Pourquoi.
+4. **Mise en page deux colonnes = terminal PC**, pas une règle. R8 (lieu = bibliothèque ∧ bruit ≤ 45 dB → affichage complet) n'est pas dans `rules.json` au départ : c'est l'exemple créé en direct dans l'éditeur de règles.
+5. **R2 en lecture automatique** : la frise se met en **pause** sur l'état R2 avec un message visible dans la console (en attente de la réponse de l'étudiant) et **reprend après le clic** sur Activer ou Plus tard. Les états suivants affichent « éco » seulement si l'étudiant a accepté.
+6. **Données dans `public/data/`** (et non `src/assets/`), conformément au CLI Angular actuel.
+
+## Design (voir `docs/maquettes/`)
+Direction : **cahier Seyès et fiche bristol**, signalétique de transport. Interdits : dégradés violets, verre flou, émojis, cartes à bordure gauche colorée.
+
+| Mode | Fond | Texte | Accent |
+|---|---|---|---|
+| Standard | #FBFBF8 (lignes Seyès #AFC6EA, marge rouge #E5484D) | #16181D | bleu Bic #1F4FD1 |
+| Transport | #0A0A0A | #FFFFFF | jaune #FFD60A |
+| Économie | proposition en feuille claire, puis animations coupées | | |
+| Hors ligne | hachures #1F1F23 sur #111113 | #A9A9B2 | |
+| Soir | #17130F | #F1E7DA | ambre #F5A524 |
+| Console de démo | #0E1013, cartes #15181D | #E8EAED | #8FB0FF |
+
+Cibles tactiles ≥ 44 px, contraste ≥ 4,5:1, vrais `<button>`.
+
+## Écrans à produire
+1. Console de démo : console à gauche, téléphone (390×844) à droite, lecture de la frise, journal ECA.
+2. Étudiant : standard, transport, flashcards (retourner, je sais / à revoir), pourquoi (score), économie, hors ligne, incertain, fin de session, soir.
+3. PC bibliothèque (deux colonnes, raccourcis clavier).
+4. Administration des règles (activer/désactiver, ajouter, exporter rules.json).
+
+## Git
+- Branche `main` toujours prête pour la démo, branches courtes `feat/...`, fusion chaque jour.
+- Commits : `feat:`, `fix:`, `docs:`, `test:`. Les deux membres committent.
+- README : description, GIF de la démo, `npm install` puis `npm start`, schéma d'architecture, scénarios.
+- Tag `v1.0` le mercredi avant 20h.
+
+## Ordre de travail
+1. Squelette Angular + structure des dossiers + JSON (scénarios, règles, contenus).
+2. Gestionnaire de contexte + moteur de règles + tests.
+3. Console de démo fonctionnelle (même sans beau design).
+4. Écrans étudiant et 6 modes.
+5. Éditeur de règles, cas d'erreur, finitions, déploiement (GitHub Pages).
