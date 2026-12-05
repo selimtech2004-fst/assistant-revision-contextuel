@@ -200,6 +200,13 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 - README : description, GIF de la démo, `npm install` puis `npm start`, schéma d'architecture, scénarios.
 - Tag `v1.0` le mercredi avant 20h.
 
+## Déploiement (étape 14)
+- **GitHub Pages** : https://selimtech2004-fst.github.io/assistant-revision-contextuel/ (/demo et /app). Réglage unique du dépôt : Settings > Pages > Source = « GitHub Actions ».
+- `.github/workflows/deploiement-pages.yml`, à chaque push sur `main` (ou à la main, onglet Actions) : `npm ci`, tests (pas de mise en ligne si un test échoue), `ng build --base-href <base_path>/` (base_path donné par `configure-pages` : `/assistant-revision-contextuel`), copie de `index.html` en `404.html`, puis `deploy-pages`.
+- **Rechargement direct** de /app ou /demo : Pages ne trouve pas le fichier et sert `404.html`, qui est l'application ; le routeur affiche la bonne page (statut HTTP 404, sans effet visible).
+- **Chemins** : toujours relatifs au `<base href>` (`data/...`, `href="app"`, `href="demo"`) ; jamais de `/` en tête.
+- En local sous Git Bash, `--base-href "/..."` est converti en chemin Windows : préfixer par `MSYS_NO_PATHCONV=1`.
+
 ## Ordre de travail
 1. Squelette Angular + structure des dossiers + JSON (scénarios, règles, contenus).
 2. Gestionnaire de contexte + moteur de règles + tests.

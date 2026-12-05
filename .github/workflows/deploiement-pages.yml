@@ -1,0 +1,65 @@
+# Déploie l'application sur GitHub Pages à chaque push sur main (ou à la main, onglet Actions).
+# Prérequis, une seule fois : Settings > Pages > Build and deployment > Source = « GitHub Actions ».
+name: Déploiement GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un seul déploiement à la fois ; celui en cours n'est pas annulé.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    name: Tests et build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # main doit rester prêt pour la démo : pas de déploiement si un test échoue.
+      - name: Tests unitaires
+        run: npx ng test --watch=false
+
+      # base_path vaut « /assistant-revision-contextuel » (ou « » avec un domaine personnalisé).
+      - name: Adresse du site
+        id: pages
+        uses: actions/configure-pages@v6
+
+      # Les données (data/...) et les liens (app, demo) sont relatifs : ils suivent le base-href.
+      - name: Build de production
+        run: npx ng build --base-href "${{ steps.pages.outputs.base_path }}/"
+
+      # Rechargement direct de /app et /demo : Pages sert 404.html pour une adresse inconnue,
+      # c'est l'application elle-même, et le routeur Angular affiche la bonne page.
+      - name: Repli 404.html
+        run: cp dist/assistant-revision-contextuel/browser/index.html dist/assistant-revision-contextuel/browser/404.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/assistant-revision-contextuel/browser
+
+  deployer:
+    name: Mise en ligne
+    needs: construire
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v5
