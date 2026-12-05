@@ -26,7 +26,7 @@
         "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.95 }
       },
       "legende": "Écran standard : les annales passent en tête car l'examen est dans 3 jours.",
-      "attendu": { "declenchees": ["R5"], "mode": "standard" }
+      "attendu": { "declenchees": ["R5"], "mode": "standard", "badgeExamen": "J-3", "recommandee": "annales-2025" }
     },
     {
       "t": 5,
@@ -47,8 +47,8 @@
         "bruitDb": { "valeur": 65, "source": "micro", "confiance": 0.9 },
         "vitesseKmh": { "valeur": 5, "source": "gps", "confiance": 0.9 }
       },
-      "legende": "Aucun changement : la variation du contexte est trop faible pour adapter l'écran.",
-      "attendu": { "declenchees": [], "mode": "standard" }
+      "legende": "Aucune règle : 65 dB et 5 km/h restent sous les seuils, l'écran reste standard. Les annales (25 min) ne tiennent plus dans les 22 min libres : le QCM passe en tête.",
+      "attendu": { "declenchees": [], "mode": "standard", "recommandee": "qcm-points-faibles", "exclues": ["annales-2025"] }
     },
     {
       "cachee": true,
@@ -92,7 +92,15 @@
         "vitesseKmh": { "valeur": 25, "source": "gps", "confiance": 0.92 }
       },
       "legende": "Mode transport : une seule action, gros boutons, son coupé, avec Pourquoi ? et Annuler.",
-      "attendu": { "declenchees": ["R1"], "mode": "transport" }
+      "attendu": {
+        "declenchees": ["R1"],
+        "mode": "transport",
+        "recommandee": "flashcards-ch11",
+        "alternative": "qcm-points-faibles",
+        "exclues": ["annales-2025", "audio-ch8"],
+        "raisons": { "annales-2025": "25 min > 18 min", "audio-ch8": "bruit trop fort" },
+        "scores": { "flashcards-ch11": 60, "qcm-points-faibles": 30 }
+      }
     },
     {
       "t": 15,
@@ -114,7 +122,7 @@
         "vitesseKmh": { "valeur": 27, "source": "gps", "confiance": 0.92 }
       },
       "legende": "Initiative mixte : le système propose le mode économie, l'étudiant décide.",
-      "attendu": { "declenchees": ["R2"], "mode": "transport", "proposition": "economie" }
+      "attendu": { "declenchees": ["R2"], "mode": "transport", "proposition": "economie", "recommandee": "flashcards-ch11" }
     },
     {
       "t": 20,
@@ -136,7 +144,13 @@
         "vitesseKmh": { "valeur": null, "source": "gps", "confiance": 0 }
       },
       "legende": "Hors ligne : les activités en ligne sont hachurées, les contenus téléchargés restent.",
-      "attendu": { "declenchees": ["R3"], "mode": "transport", "horsLigne": true }
+      "attendu": {
+        "declenchees": ["R3"],
+        "mode": "transport",
+        "horsLigne": true,
+        "exclues": ["annales-2025", "audio-ch8"],
+        "raisons": { "annales-2025": "hors ligne", "audio-ch8": "hors ligne" }
+      }
     },
     {
       "cachee": true,
@@ -251,7 +265,7 @@
         "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.94 }
       },
       "legende": "Proactif : la session se clôt d'elle-même, progression sauvegardée avant le cours.",
-      "attendu": { "declenchees": ["R6"], "mode": "standard", "proposition": "reprise" }
+      "attendu": { "declenchees": ["R6"], "mode": "standard", "proposition": "reprise", "recommandee": null }
     }
   ]
 }

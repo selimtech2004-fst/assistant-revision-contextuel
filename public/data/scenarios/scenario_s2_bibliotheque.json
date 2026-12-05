@@ -26,7 +26,7 @@
         "vitesseKmh": { "valeur": 0, "source": "systeme", "confiance": 1 }
       },
       "legende": "Affichage complet : ordinateur, lieu calme et 2 heures devant soi ; deux colonnes et raccourcis clavier.",
-      "attendu": { "declenchees": [], "mode": "standard" }
+      "attendu": { "declenchees": [], "mode": "standard", "miseEnPage": "deux-colonnes", "recommandee": "annales-2025" }
     }
   ]
 }

@@ -13,6 +13,10 @@ export type Auditeur = (evenement: EvenementSource) => void;
 export interface SourceContexte {
   /** Renvoie la fonction de désabonnement. */
   abonner(auditeur: Auditeur): () => void;
+  /** Suspend la lecture jusqu'à la réponse de l'étudiant (le lecteur de scénario sait le faire, pas les curseurs). */
+  mettreEnAttente?(message: string): void;
+  /** L'étudiant a répondu : la lecture reprend si elle était en cours. */
+  reprendre?(): void;
 }
 
 /** Liste d'auditeurs, partagée par les sources. */

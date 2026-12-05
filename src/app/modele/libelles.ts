@@ -1,0 +1,110 @@
+/** Textes lisibles des variables, conditions, actions et événements (journal ECA, « Pourquoi ? », éditeur). */
+
+import { Lieu, Reseau, Source, ValeurVariable, Variable } from './contexte';
+import { Action, Condition, Evenement, Initiative, Operateur } from './regles';
+
+export const LIBELLES_VARIABLES: Record<Variable, { nom: string; unite?: string }> = {
+  batterie: { nom: 'batterie', unite: '%' },
+  enCharge: { nom: 'en charge' },
+  reseau: { nom: 'réseau' },
+  tempsDisponibleMin: { nom: 'temps libre', unite: 'min' },
+  examenJours: { nom: 'examen dans', unite: 'j' },
+  prochainCours: { nom: 'prochain cours' },
+  lieu: { nom: 'lieu' },
+  bruitDb: { nom: 'bruit', unite: 'dB' },
+  vitesseKmh: { nom: 'vitesse', unite: 'km/h' },
+  heure: { nom: 'heure' },
+  minutesAvantCours: { nom: 'cours dans', unite: 'min' },
+};
+
+export const LIBELLES_LIEUX: Record<Lieu, string> = {
+  maison: 'maison',
+  rue: 'rue',
+  bus: 'bus',
+  campus: 'campus',
+  salle: 'salle de cours',
+  bibliotheque: 'bibliothèque',
+  cafeteria: 'cafétéria',
+};
+
+export const LIBELLES_RESEAUX: Record<Reseau, string> = { wifi: 'Wi-Fi', '4g': '4G', aucun: 'aucun' };
+
+export const LIBELLES_SOURCES: Record<Source, string> = {
+  systeme: 'système',
+  gps: 'GPS',
+  wifi: 'Wi-Fi',
+  micro: 'micro',
+  agenda: 'agenda',
+  etudiant: 'étudiant',
+};
+
+export const SYMBOLES_OPERATEURS: Record<Operateur, string> = {
+  '<': '<',
+  '<=': '≤',
+  '>': '>',
+  '>=': '≥',
+  '=': '=',
+  '!=': '≠',
+};
+
+export const LIBELLES_ACTIONS: Record<Action, string> = {
+  'mode-transport': 'mode transport',
+  'proposer-economie': 'proposer le mode économie',
+  'contenus-hors-ligne': 'contenus téléchargés seuls',
+  'seance-courte': 'séance courte (10 cartes)',
+  'annales-en-tete': 'annales en tête, badge J-n',
+  'sauvegarder-proposer-reprise': 'sauvegarder, proposer la reprise',
+  'mode-soir': 'mode soir',
+  'affichage-complet': 'affichage complet (deux colonnes)',
+};
+
+export const LIBELLES_EVENEMENTS: Record<Evenement, string> = {
+  'vitesse-mise-a-jour': 'vitesse mise à jour',
+  'bruit-mis-a-jour': 'bruit mis à jour',
+  'lieu-mis-a-jour': 'lieu mis à jour',
+  'batterie-mise-a-jour': 'batterie mise à jour',
+  'reseau-modifie': 'réseau modifié',
+  'heure-mise-a-jour': 'heure mise à jour',
+  'ouverture-accueil': "ouverture de l'accueil",
+  'appui-peu-de-temps': "appui sur « J'ai peu de temps »",
+};
+
+export const LIBELLES_INITIATIVES: Record<Initiative, string> = {
+  systeme: 'décidé par le système',
+  mixte: 'proposé par le système, décidé par vous',
+  utilisateur: 'demandé par vous',
+};
+
+/** Nombre à la française : 0.42 → « 0,42 ». */
+export function nombre(x: number): string {
+  return String(x).replace('.', ',');
+}
+
+/** « 25 km/h », « Wi-Fi », « maison », « non », « 08:42 », « inconnu ». */
+export function texteValeur(variable: Variable, valeur: ValeurVariable): string {
+  if (valeur === null || valeur === undefined) return 'inconnu';
+  if (typeof valeur === 'boolean') return valeur ? 'oui' : 'non';
+  if (typeof valeur === 'number') {
+    const unite = LIBELLES_VARIABLES[variable].unite;
+    return unite ? `${nombre(valeur)} ${unite}` : nombre(valeur);
+  }
+  if (variable === 'lieu') return LIBELLES_LIEUX[valeur as Lieu] ?? valeur;
+  if (variable === 'reseau') return LIBELLES_RESEAUX[valeur as Reseau] ?? valeur;
+  if (variable === 'heure' || variable === 'prochainCours') return valeur.slice(0, 5);
+  return valeur;
+}
+
+/** « vitesse > 15 km/h », « en charge = non », « heure ≥ 22:00 ». */
+export function texteCondition(condition: Condition): string {
+  const { nom } = LIBELLES_VARIABLES[condition.variable];
+  return `${nom} ${SYMBOLES_OPERATEURS[condition.operateur]} ${texteValeur(condition.variable, condition.valeur)}`;
+}
+
+/** 30 → « 30 s », 120 → « 2 min », 90 → « 1 min 30 s ». */
+export function texteDuree(secondes: number): string {
+  const s = Math.round(secondes);
+  if (s < 60) return `${s} s`;
+  const min = Math.floor(s / 60);
+  const reste = s % 60;
+  return reste ? `${min} min ${reste} s` : `${min} min`;
+}

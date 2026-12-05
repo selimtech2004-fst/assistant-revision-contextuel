@@ -33,8 +33,9 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 | `context/acquisition` | Normalise, rejette les valeurs hors plage (bruit 30–110 dB), calcule une confiance 0–1 |
 | `context/context-manager` | Brut → interprété (« bruyant », « en déplacement »), état courant, hystérésis, dernier état fiable |
 | `context/contexte.service.ts` | Branche une source sur acquisition + gestionnaire, expose le contexte en signaux. `context/rejeu.ts` rejoue un scénario sans minuterie (tests, « Tester sur S1 ») |
-| `engine/rules-engine` | Règles ECA lues depuis `rules.json` + score par activité |
-| `engine/adaptation` | Décision → configuration d'interface (mode, activité, son, mise en page) |
+| `engine/rules-engine` | `MoteurRegles` : règles ECA lues depuis `rules.json` (événement, conditions, fronts), score et exclusions par activité, trace par règle (journal ECA, Pourquoi) |
+| `engine/adaptation` | `configurer()` : décision → configuration d'écran et « Pourquoi ? ». `Adaptateur` : propositions, réponses de l'étudiant, Annuler, pause sur R2. `AdaptationService` : toute la chaîne en signaux pour l'application |
+| `engine/verification.ts` | Rejoue un scénario dans toute la chaîne et compare chaque état à `attendu` (« 8 / 8 états conformes », tests et « Tester sur S1 ») ; `td6-validation.spec.ts` : tableau du TD 6 |
 | `ui/` | Écrans étudiant + 6 modes visuels |
 | `demo/` | Console de simulation, journal ECA, éditeur de règles |
 
@@ -64,7 +65,7 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 - **Confiance globale** = minimum des valeurs connues (une valeur inconnue est traitée à part : pas d'audio, question). Sous 0,60 : affichage sûr, pas d'audio, question sur le lieu.
 - **Durées** mesurées sur l'historique de l'horloge simulée. Les règles à durée ou à hystérésis (R1) n'entrent et ne sortent que si le contexte est fiable : dans S1, la sortie de R1 est bloquée à 08:53 et faite à 08:55.
 - Réglages : `PARAMETRES_CONTEXTE` dans `modele/contexte.ts`.
-- **Lecteur** : un état visible toutes les `intervalleS` secondes, les mesures cachées partent juste avant ; sauter à un état rejoue depuis le début. `mettreEnAttente()` et `reprendre()` servent à la pause sur R2 (branchée au moteur à l'étape 9).
+- **Lecteur** : un état visible toutes les `intervalleS` secondes, les mesures cachées partent juste avant ; sauter à un état rejoue depuis le début. `mettreEnAttente()` et `reprendre()` servent à la pause sur R2, déclenchée par `AdaptationService`.
 - **Curseurs manuels** : l'horloge simulée avance d'1 s par seconde réelle (accélérable), pour que « pendant 30 s » s'écoule aussi en manuel.
 
 ## Règles ECA (rules.json, modifiables sans toucher au code)
@@ -86,12 +87,24 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 - **Versions courtes** : une activité peut avoir une version courte (annales partie 1 : 25 min, QCM rapide : 5 min). L'exclusion « durée > temps disponible » se base sur la version la plus courte ; le mode transport propose la version courte.
 - Toute adaptation forte a **Pourquoi ?** (règle + valeurs + score) et **Annuler**.
 
+### Fonctionnement du moteur et de l'adaptation
+
+- **Déclenchement** : une règle sans durée se déclenche quand son événement survient et que ses conditions sont vraies, puis reste active tant que ses conditions restent vraies (elle s'arrête d'elle-même). Les règles à durée (R1) suivent le gestionnaire de contexte.
+- **Événements** : « X mis à jour » quand le capteur a renvoyé une valeur (pas une estimation) ; « heure mise à jour » à chaque relevé ; « réseau modifié » quand le réseau change ; « appui J'ai peu de temps » vient de l'étudiant ; « ouverture de l'accueil » au **premier contexte fiable** (si l'application s'ouvre dans un contexte incertain, l'accueil n'est adapté qu'après la confirmation).
+- **Contexte incertain** (< 0,60) : état gelé, rien ne se déclenche ni ne s'arrête, aucun poids ni mode appliqué. Restent les exclusions de sécurité (audio, durée, hors ligne) et la contrainte hors ligne.
+- **Exclusions** cumulées et affichées : « hors ligne », « bruit trop fort (82 dB) », « bruit inconnu : pas d'audio par sécurité », « mode économie : audio masqué », « 25 min > 18 min », « R7 : mode soir ».
+- **Propositions** (une seule à l'écran, dans cet ordre) : « Où êtes-vous ? » (contexte incertain), reprise (R6), économie (R2), « Lieu bruyant ? » (micro refusé). Une proposition R2 ou R6 restée sans réponse quand la frise passe à l'état suivant vaut « Plus tard » (cas d'un saut ; en lecture, la frise attend). « Ignorer » masque une confirmation tant que la même question se pose.
+- **Annuler** : seulement pour transport, soir, séance courte, annales en tête, affichage complet ; l'effet (mode et poids) disparaît jusqu'à la fin de la règle, qui peut ensuite se redéclencher.
+- **Mode économie** accepté : dure tant que R2 reste active ; son coupé, audio masqué.
+- **Pourquoi ?** explique la règle la plus récente et la plus forte qui a un effet visible (R2 refusée n'en a pas), sinon « Contexte incertain » ou « Classement par défaut ».
+- **Scénarios** : `attendu` décrit l'état après les gestes de l'étudiant de cet instant (`actions` : signaler, annuler, répondre). Toujours vérifiés : `declenchees`, `terminees`, `affichageSur`, `proposition` ; les autres champs (mode, recommandée, exclues, raisons, scores…) seulement s'ils sont écrits.
+
 ## Scénario S1 « Trajet du matin » (démo principale)
 
 | t | Heure | Lieu | Valeurs clés | Règle | Écran |
 |---|---|---|---|---|---|
 | 0 s | 08:30 | Maison | 35 dB, wifi, 22 %, J-3 | R5 | Standard |
-| 5 s | 08:38 | Rue | 65 dB, 5 km/h, 4g | aucune | Standard (stable) |
+| 5 s | 08:38 | Rue | 65 dB, 5 km/h, 4g | aucune | Standard (stable) ; QCM en tête, les annales (25 min) ne tiennent plus en 22 min |
 | 10 s | 08:42 | Bus | 25 km/h, 82 dB | R1 | Transport |
 | 15 s | 08:45 | Bus | batterie 19 % | R2 | Proposition économie |
 | 20 s | 08:48 | Tunnel | réseau aucun, GPS null | R3 | Hors ligne |
@@ -111,7 +124,11 @@ Autres scénarios : S2 bibliothèque (PC, calme, 2 h, J-10), S3 soir (22:30, J-1
 | 15 s | 12:13 | GPS « bus » alors que la vitesse vaut 0 | Contradiction (lieu 0,54), affichage sûr, questions lieu et ambiance |
 | 20 s | 12:14 | L'étudiant répond « Calme, cafétéria » | Lieu et bruit à confiance 1, adaptation normale |
 
-Chaque état est un test (`gestionnaire-contexte.spec.ts`) ; les attentes sont aussi écrites dans le JSON (`attendu.contexte`).
+Chaque état est un test (`gestionnaire-contexte.spec.ts`) ; les attentes sont aussi écrites dans le JSON (`attendu.contexte`). Le rejeu complet (`verification.spec.ts`) vérifie en plus l'écran : à l'état 3, l'audio est retiré (« bruit inconnu ») et l'écran pose « Lieu bruyant ? » ; il revient à l'état 5 (« calme » = 45 dB).
+
+## Tableau de validation du TD 6 (`engine/td6-validation.spec.ts`)
+
+28 lignes (V01–V28), une situation chacune, rejouées dans toute la chaîne : R1 (durée, bruit, hystérésis, sortie), R2 (proposition, en charge, « Activer »), R3 (perte et retour du réseau), R4 (avec et sans appui), R5 (J-3, J-4, annales trop longues), R6, R7 (maison, bibliothèque), confiance 0,42 puis correction, exclusions audio, égalités, Annuler, règle décochée, PC. **Reconstruit à partir de ce brief** : à comparer avec la feuille du TD 6 et à compléter si besoin.
 
 ## Décisions prises (5 décembre)
 1. **Durées sur l'horloge simulée.** « Pendant 30 s », « depuis 40 s », « pendant 2 min » se calculent sur l'heure du scénario (08:30 → 08:58), jamais sur le temps réel de lecture. S1 garde ses 8 états visibles et ajoute **2 ou 3 mesures cachées au maximum** (par ex. 08:41:30 pour que R1 tienne 30 s, 08:55 pour la sortie de R1). Elles n'apparaissent pas dans la frise, seulement dans le journal ECA.

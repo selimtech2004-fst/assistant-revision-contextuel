@@ -29,6 +29,8 @@
       "attendu": {
         "declenchees": [],
         "mode": "standard",
+        "exclues": ["audio-ch8"],
+        "raisons": { "audio-ch8": "bruit trop fort (75 dB)" },
         "contexte": {
           "fiable": true,
           "anomalies": [],
@@ -61,6 +63,8 @@
       "attendu": {
         "declenchees": [],
         "mode": "standard",
+        "exclues": ["audio-ch8"],
+        "raisons": { "audio-ch8": "bruit trop fort (75 dB)" },
         "contexte": {
           "fiable": true,
           "anomalies": ["bruitDb:hors-plage"],
@@ -94,6 +98,9 @@
       "attendu": {
         "declenchees": [],
         "mode": "standard",
+        "proposition": "confirmation-ambiance",
+        "exclues": ["audio-ch8"],
+        "raisons": { "audio-ch8": "bruit inconnu : pas d'audio par sécurité" },
         "contexte": {
           "fiable": true,
           "anomalies": ["bruitDb:refus"],
@@ -126,6 +133,7 @@
       "attendu": {
         "declenchees": [],
         "affichageSur": true,
+        "exclues": ["audio-ch8"],
         "proposition": "confirmation-lieu",
         "contexte": {
           "fiable": false,
@@ -160,6 +168,8 @@
       "attendu": {
         "declenchees": [],
         "mode": "standard",
+        "recommandee": "flashcards-ch11",
+        "exclues": [],
         "contexte": {
           "fiable": true,
           "anomalies": ["bruitDb:refus"],

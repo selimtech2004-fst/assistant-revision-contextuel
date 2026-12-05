@@ -1,6 +1,6 @@
 /** Scénarios de démonstration (public/data/scenarios/*.json). */
 
-import { TypeProposition, ModeVisuel } from './adaptation';
+import { ActionEtudiant, ModeVisuel, TypeProposition } from './adaptation';
 import {
   Appareil,
   ContexteBrut,
@@ -24,7 +24,12 @@ export interface AttenduContexte {
   confiances?: Partial<Record<Variable, number>>;
 }
 
-/** Résultat attendu à un instant, vérifié par les tests et par « Tester sur S1 ». */
+/**
+ * Résultat attendu à un instant (après les gestes de l'étudiant de cet instant),
+ * vérifié par les tests et par « Tester sur S1 ».
+ * Toujours vérifiés : declenchees, terminees (absent = aucune), affichageSur (absent = non),
+ * proposition (absent = aucune). Les autres champs ne sont vérifiés que s'ils sont écrits.
+ */
 export interface Attendu {
   declenchees: string[];
   terminees?: string[];
@@ -32,6 +37,20 @@ export interface Attendu {
   horsLigne?: boolean;
   affichageSur?: boolean;
   proposition?: TypeProposition;
+  economie?: boolean;
+  seanceCourte?: boolean;
+  miseEnPage?: 'une-colonne' | 'deux-colonnes';
+  /** « J-3 », ou null pour vérifier qu'il n'y a pas de badge. */
+  badgeExamen?: string | null;
+  /** Identifiant de l'activité recommandée (null : aucune ne convient). */
+  recommandee?: string | null;
+  alternative?: string | null;
+  /** Ensemble exact des activités exclues. */
+  exclues?: string[];
+  /** Raison d'exclusion attendue (extrait du texte) par activité, ex. { "audio-ch8": "bruit inconnu" }. */
+  raisons?: Record<string, string>;
+  /** Score attendu par activité. */
+  scores?: Record<string, number>;
   contexte?: AttenduContexte;
 }
 
@@ -52,6 +71,8 @@ export interface Echantillon extends ContexteBrut {
   legende?: string;
   /** Réponse de l'étudiant à cet instant, appliquée avant le traitement du relevé. */
   correction?: Correction;
+  /** Gestes de l'étudiant à cet instant, appliqués après la décision (ex. appui sur « J'ai peu de temps »). */
+  actions?: ActionEtudiant[];
   attendu?: Attendu;
 }
 

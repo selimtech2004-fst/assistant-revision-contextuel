@@ -26,7 +26,7 @@
         "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.95 }
       },
       "legende": "Examen demain : annales et QCM passent en tête.",
-      "attendu": { "declenchees": ["R5"], "mode": "standard" }
+      "attendu": { "declenchees": ["R5"], "mode": "standard", "badgeExamen": "J-1" }
     },
     {
       "t": 5,
@@ -48,7 +48,13 @@
         "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.95 }
       },
       "legende": "Mode soir : écran chaud, résumé express, pas de nouvel exercice.",
-      "attendu": { "declenchees": ["R7"], "mode": "soir" }
+      "attendu": {
+        "declenchees": ["R7"],
+        "mode": "soir",
+        "recommandee": "resume-express-ch11",
+        "exclues": ["annales-2025", "qcm-points-faibles"],
+        "raisons": { "annales-2025": "R7 : mode soir" }
+      }
     }
   ]
 }
