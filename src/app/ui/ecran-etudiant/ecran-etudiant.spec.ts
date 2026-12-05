@@ -3,7 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import flashcardsJson from '../../../../public/data/contenus/flashcards.json';
+import resumesJson from '../../../../public/data/contenus/resumes.json';
 import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
+import s3Json from '../../../../public/data/scenarios/scenario_s3_soir.json';
 import s4Json from '../../../../public/data/scenarios/scenario_s4_erreurs.json';
 
 import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
@@ -175,14 +177,38 @@ describe('écran de l’étudiant', () => {
     expect(texte('.eco')).toBe('ÉCO');
   });
 
+  it('08:45 : le bandeau économie montre la batterie, ce qui change et ce qui reste', async () => {
+    await ouvrir(s1Json, 3);
+    expect(texte('.bandeau .pourcent')).toBe('19 %');
+    expect(texte('.bandeau-titres p')).toMatch(/^Votre téléphone n'est pas en charge et il vous reste environ \d+ minutes de trajet\.$/);
+    expect(textes('.eco-titre')).toEqual(['Ce qui change', 'Ce qui reste']);
+    expect(textes('.eco-ligne')).toEqual([
+      'Animations coupées',
+      'Vidéo et audio masqués',
+      'Synchro en pause',
+      'Vos flashcards',
+      'Votre progression',
+      'Le minuteur',
+    ]);
+    expect(texte('.eco-note')).toBe("Le système propose, vous décidez. Le mode s'arrête dès que le téléphone est en charge.");
+  });
+
   it('08:48 : hors ligne, panneau hachuré, contenus en ligne hachurés et désactivés', async () => {
     await ouvrir(s1Json, 4);
     expect(racine().hasAttribute('data-hors-ligne')).toBe(true);
     expect(texte('.hors-ligne-titre')).toBe('HORS LIGNE');
     expect(ecran.querySelector('.hors-ligne')!.classList).toContain('indisponible');
-    expect(texte('.note')).toContain('GPS perdu : dernier état fiable conservé (bus');
+    expect(texte('.note')).toContain('GPS perdu : dernier état fiable conservé, toujours dans le bus');
+    expect(texte('.disponibles h2')).toBe('DISPONIBLE HORS LIGNE');
+    expect(ecran.querySelector('.reprendre')!.getAttribute('aria-label')).toBe('Commencer : Flashcards · adaptation dynamique');
+    expect(texte('.reprendre')).toContain('COMMENCER');
+    expect(ecran.querySelector('.autre')).toBeNull();
     const indisponibles = [...ecran.querySelectorAll('.indisponibles .element')];
-    expect(indisponibles.map((e) => e.querySelector('.element-titre')!.textContent)).toEqual(['Annales 2025', 'Résumé audio']);
+    expect(indisponibles.map((e) => e.querySelector('.element-titre')!.textContent)).toEqual([
+      'Annales 2025',
+      'Résumé audio',
+      'Synchronisation',
+    ]);
     expect(indisponibles.every((e) => e.classList.contains('indisponible') && e.getAttribute('aria-disabled') === 'true')).toBe(true);
     expect(textes('.reglages span')).toEqual(['Son coupé', 'Texte agrandi', 'Local']);
   });
@@ -192,6 +218,12 @@ describe('écran de l’étudiant', () => {
     expect(vue()).toBe('app-ecran-question');
     expect(texte('.etiquette')).toBe('CONTEXTE INCERTAIN · CONFIANCE 0,42');
     expect(texte('.choix')).toBe('Campus suggéré par le GPS');
+    expect(texte('.feuille p')).toBe('Le GPS indique le campus, mais le Wi-Fi indique la maison. Plutôt que de deviner, on vous demande.');
+    expect(textes('.grille .choix span:first-child')).toEqual(['Campus', 'Maison', 'Bus', 'Bibliothèque']);
+    expect(textes('legend')).toEqual(['Lieu', 'Autour de vous']);
+    await cliquer('Autre lieu');
+    expect(ecran.querySelectorAll('.grille .choix').length).toBe(7);
+    expect(bouton('Autre lieu')).toBeUndefined();
     expect(bouton('Confirmer')!.disabled).toBe(true);
     await cliquer('Campus');
     expect(bouton('Campus')!.getAttribute('aria-pressed')).toBe('true');
@@ -215,6 +247,24 @@ describe('écran de l’étudiant', () => {
     expect(vue()).toBe('app-ecran-standard');
   });
 
+  it('S3, 22:30 : mode soir, carte « Recommandé ce soir », idées à relire et pause conseillée', async () => {
+    await ouvrir(s3Json, 1);
+    http.expectOne('data/contenus/resumes.json').flush(resumesJson);
+    expect(racine().dataset['mode']).toBe('soir');
+    expect(vue()).toBe('app-ecran-standard');
+    expect(texte('.date')).toBe('MODE SOIR · ÉCRAN CHAUD');
+    const lignesTitre = [...ecran.querySelector('.titre h1')!.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE);
+    expect(lignesTitre.map((n) => n.textContent!.trim()).filter(Boolean)).toEqual(['Dernière', 'ligne droite.']);
+    expect(ecran.querySelector('.progression')).toBeNull();
+    expect(texte('.recommande')).toBe('Recommandé ce soir');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(texte('#idees-titre')).toMatch(/^\d idées? à relire avant de dormir$/);
+    });
+    expect(textes('.idees li .mono')[0]).toBe('01');
+    expect(texte('.pause-titre')).toBe('Pause conseillée à 22:55');
+  });
+
   it('S4, micro refusé : bandeau « Lieu bruyant ? », audio exclu, « Calme » rend l’audio', async () => {
     await ouvrir(s4Json, 2);
     expect(texte('.bandeau h2')).toBe('Lieu bruyant ?');
@@ -229,7 +279,8 @@ describe('écran de l’étudiant', () => {
     await ouvrir(s1Json, 7);
     expect(vue()).toBe('app-ecran-fin-session');
     expect(texte('.grand')).toBe('2 MIN');
-    expect(texte('.message')).toBe('On reprend plus tard ?');
+    expect(texte('.sauvegarde')).toBe('Progression sauvegardée automatiquement');
+    expect(textes('.carte-haut span')).toEqual(['Session du trajet', '08:42 → 08:58']);
     await cliquer('Me le rappeler plus tard');
     expect(ecran.querySelector('app-ecran-fin-session')).toBeNull();
   });

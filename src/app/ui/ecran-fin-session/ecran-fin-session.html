@@ -11,19 +11,33 @@
     </div>
     <span class="grand">{{ minutes() !== null ? minutes() + ' MIN' : 'BIENTÔT' }}</span>
   </div>
-  <span class="sauvegarde"><app-icone nom="info" [taille]="18" />Progression sauvegardée automatiquement</span>
+  <span class="sauvegarde">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <circle class="pastille" cx="12" cy="12" r="11" />
+      <path class="coche" d="M7 12.5l3.2 3.2L17 9" />
+    </svg>
+    Progression sauvegardée automatiquement
+  </span>
 </header>
 
 <div class="corps">
   <article class="carte bristol">
     <div class="carte-haut">
-      <span class="rouge">Séance en cours</span>
-      <span class="mono">{{ heure() }}</span>
+      <span class="rouge">{{ titreCarte() }}</span>
+      <span class="mono">{{ periode() }}</span>
     </div>
     <div class="carte-corps">
       @if (vues()) {
         <p class="score"><span class="mono">{{ seance.su() }}/{{ vues() }}</span> cartes retenues</p>
         <span class="mono detail">{{ seance.total() }} cartes · {{ seance.aRevoir() }} à revoir · reprise à la carte {{ seance.index() + 1 }}</span>
+        @if (seance.cartesARevoir().length) {
+          <span class="a-revoir-titre">À revoir après le cours</span>
+          <ul class="a-revoir">
+            @for (c of seance.cartesARevoir(); track c.id) {
+              <li>{{ c.question }}<span class="mono">ch. {{ c.chapitre }}</span></li>
+            }
+          </ul>
+        }
       } @else {
         <p class="score">Rien à reprendre</p>
         <span class="mono detail">Aucune carte commencée pendant ce trajet.</span>
@@ -43,12 +57,14 @@
       </ol>
     </section>
   }
-  @if (message()) {
-    <p class="message">{{ message() }}</p>
-  }
-
   <div class="boutons">
-    <button type="button" class="principal" (click)="accepter.emit()">{{ proposition().accepter }}</button>
+    <button type="button" class="principal" (click)="accepter.emit()">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+      </svg>
+      {{ proposition().accepter }}
+    </button>
     <button type="button" class="contour" (click)="refuser.emit()">{{ proposition().refuser }}</button>
   </div>
 </div>

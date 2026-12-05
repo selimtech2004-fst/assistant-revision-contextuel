@@ -27,6 +27,17 @@ export const LIBELLES_LIEUX: Record<Lieu, string> = {
   cafeteria: 'cafétéria',
 };
 
+/** « le campus », « la maison » : pour les phrases (« Le GPS indique le campus »). */
+export const LIEUX_ARTICLE: Record<Lieu, string> = {
+  maison: 'la maison',
+  rue: 'la rue',
+  bus: 'le bus',
+  campus: 'le campus',
+  salle: 'la salle de cours',
+  bibliotheque: 'la bibliothèque',
+  cafeteria: 'la cafétéria',
+};
+
 export const LIBELLES_RESEAUX: Record<Reseau, string> = { wifi: 'Wi-Fi', '4g': '4G', aucun: 'aucun' };
 
 export const LIBELLES_SOURCES: Record<Source, string> = {

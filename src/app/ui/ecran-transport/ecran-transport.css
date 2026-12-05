@@ -260,6 +260,87 @@
   font-size: 14px;
 }
 
+/* Hors ligne (maquette EcranHorsLigne) : ce qui reste jouable */
+.disponibles {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.disponibles h2,
+.indisponibles h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.disponibles h2 {
+  color: var(--accent);
+}
+
+.reprendre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 92px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--sur-accent);
+  text-align: left;
+}
+
+.reprendre-texte,
+.telechargee .element-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reprendre-titre {
+  font-size: 28px;
+  font-weight: 900;
+  font-stretch: 70%;
+  letter-spacing: 0.03em;
+}
+
+.reprendre-detail {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.telechargee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 0 18px;
+  border: 1.5px solid var(--accent-doux);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texte);
+  text-align: left;
+}
+
+.telechargee-titre {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.telechargee-detail,
+.telechargee .mono {
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+
+.telechargee .mono {
+  font-size: 14px;
+}
+
 .lien {
   flex: none;
   align-self: flex-start;
@@ -279,14 +360,11 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin-top: 8px;
 }
 
 .indisponibles h2 {
-  margin: 0;
   color: var(--texte-doux);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
 }
 
 .element {

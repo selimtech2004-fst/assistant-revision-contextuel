@@ -87,6 +87,21 @@
               (peuDeTemps)="peuDeTemps()"
               (reessayer)="reessayer.emit()"
             />
+          } @else if (bureau()) {
+            <app-ecran-bureau
+              class="vue"
+              [etape]="e"
+              [catalogue]="catalogue()"
+              [annulations]="annulations()"
+              [avecProfil]="autonome()"
+              [reessai]="reessai()"
+              (pourquoi)="ouvrir('pourquoi')"
+              (annuler)="annuler($event)"
+              (commencer)="commencer($event)"
+              (contexte)="ouvrir('contexte')"
+              (profil)="ouvrir('profil')"
+              (reessayer)="reessayer.emit()"
+            />
           } @else {
             <app-ecran-standard
               class="vue"
@@ -111,15 +126,43 @@
     @if (propositionBandeau(); as p) {
       <aside class="bandeau" [attr.data-mode]="modeFeuille()" aria-labelledby="bandeau-titre" aria-live="polite">
         <span class="poignee" aria-hidden="true"></span>
-        <span class="mono etiquette">
-          @if (p.type === 'economie') {
-            <app-icone nom="batterie" [taille]="16" />{{ p.regle }} · INITIATIVE MIXTE
-          } @else {
-            MICRO NON AUTORISÉ
-          }
-        </span>
-        <h2 id="bandeau-titre">{{ p.titre }}</h2>
-        <p>{{ p.message }}</p>
+        @if (p.type === 'economie') {
+          <div class="eco-haut">
+            @if (batterie() !== null) {
+              <span class="eco-batterie">
+                <svg width="46" height="26" viewBox="0 0 46 26" aria-hidden="true">
+                  <rect class="pile" x="1.5" y="1.5" width="38" height="23" rx="4" />
+                  <rect class="borne" x="41" y="8" width="4" height="10" rx="1.5" />
+                  <rect class="niveau" x="6" y="6" [attr.width]="niveauBatterie()" height="14" rx="1" />
+                </svg>
+                <span class="mono pourcent">{{ batterie() }} %</span>
+              </span>
+            }
+            <span class="mono etiquette etiquette--info">{{ p.regle }} · INITIATIVE MIXTE</span>
+          </div>
+        } @else {
+          <span class="mono etiquette">MICRO NON AUTORISÉ</span>
+        }
+        <div class="bandeau-titres">
+          <h2 id="bandeau-titre">{{ p.titre }}</h2>
+          <p>{{ p.message }}</p>
+        </div>
+        @if (p.type === 'economie') {
+          <div class="eco-colonnes">
+            <div>
+              <span class="eco-titre">Ce qui change</span>
+              @for (x of ecoChange; track x) {
+                <span class="eco-ligne"><svg class="moins" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>{{ x }}</span>
+              }
+            </div>
+            <div>
+              <span class="eco-titre">Ce qui reste</span>
+              @for (x of ecoReste; track x) {
+                <span class="eco-ligne"><svg class="coche" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{{ x }}</span>
+              }
+            </div>
+          </div>
+        }
         <div class="boutons">
           <button type="button" class="contour" (click)="repondre(p.type, false)">{{ p.refuser }}</button>
           @if (p.type === 'confirmation-ambiance') {
@@ -130,6 +173,9 @@
             <button type="button" class="plein" (click)="repondre(p.type, true)">{{ p.accepter }}</button>
           }
         </div>
+        @if (p.type === 'economie') {
+          <span class="mono eco-note">Le système propose, vous décidez. Le mode s'arrête dès que le téléphone est en charge.</span>
+        }
       </aside>
     }
   </div>

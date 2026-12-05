@@ -8,7 +8,7 @@
       "chapitre": 8,
       "points": 3,
       "dureeMin": 10,
-      "enonce": "Définissez la notion de contexte. Donnez une variable de contexte pour chacune des dimensions utilisateur, plateforme et environnement, avec le capteur qui la fournit."
+      "enonce": "Définissez la notion de **contexte**. Donnez une variable de contexte pour chacune des dimensions utilisateur, plateforme et environnement, avec le capteur qui la fournit."
     },
     {
       "numero": 2,
@@ -22,14 +22,14 @@
       "chapitre": 11,
       "points": 4,
       "dureeMin": 15,
-      "enonce": "Un étudiant révise sur son téléphone dans un bus bruyant. Proposez deux règles ECA qui adaptent l'interface au bruit et à la vitesse. Pour chacune, précisez le type d'adaptation et l'initiative."
+      "enonce": "Un étudiant révise sur son téléphone dans un bus bruyant. Proposez **deux règles ECA** qui adaptent l'interface au bruit et à la vitesse. Pour chacune, précisez le **type d'adaptation** et l'**initiative**."
     },
     {
       "numero": 4,
       "chapitre": 10,
       "points": 3,
       "dureeMin": 15,
-      "enonce": "Dessinez l'architecture d'un système sensible au contexte, de l'acquisition jusqu'à l'interface. Justifiez le choix d'un traitement local plutôt que sur un serveur."
+      "enonce": "Dessinez l'architecture d'un système sensible au contexte, de l'acquisition jusqu'à l'interface. Justifiez le choix d'un **traitement local** plutôt que sur un serveur."
     },
     {
       "numero": 5,
@@ -43,7 +43,7 @@
       "chapitre": 13,
       "points": 4,
       "dureeMin": 25,
-      "enonce": "Proposez un protocole d'évaluation de ces adaptations. Comment repérer les faux positifs et les faux négatifs ? Quelles mesures recueillir auprès des étudiants ?"
+      "enonce": "Proposez un protocole d'évaluation de ces adaptations. Comment repérer les **faux positifs** et les **faux négatifs** ? Quelles mesures recueillir auprès des étudiants ?"
     }
   ]
 }

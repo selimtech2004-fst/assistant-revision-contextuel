@@ -6,6 +6,7 @@
   </div>
   <span class="dessous-titre">Affichage sûr</span>
   <span class="dessous-texte">Texte simple, sans son, en attendant votre confirmation.</span>
+  <span class="dessous-carte"></span>
 </div>
 
 <section class="feuille" role="dialog" aria-labelledby="question-titre">
@@ -29,10 +30,13 @@
           </button>
         }
       </div>
+      @if (lieuxMasques()) {
+        <button type="button" class="lien autre-lieu" (click)="tousLesLieux.set(true)">Autre lieu</button>
+      }
     </fieldset>
   }
 
-  @if (questions().includes('ambiance')) {
+  @if (ambianceVisible()) {
     <fieldset>
       <legend>Autour de vous</legend>
       <div class="segments">

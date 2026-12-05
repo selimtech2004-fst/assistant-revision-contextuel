@@ -1,8 +1,10 @@
 /** Accueil standard (maquette EcranStandard) : en-tête cahier Seyès, carte recommandée sur bristol, autres activités. Sert aussi au mode soir. */
 
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output } from '@angular/core';
 
 import { CatalogueActivites, EtapeAssistant } from '../../modele';
+import { ajouterSecondes } from '../annales/annales';
+import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
 import { Annulation, EtatReessai, activitesEcran, libelleCommencer, progression, pucesContexte } from '../presentation';
 
@@ -14,6 +16,8 @@ import { Annulation, EtatReessai, activitesEcran, libelleCommencer, progression,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EcranStandard {
+  private readonly contenus = inject(ContenusRevision);
+
   readonly etape = input.required<EtapeAssistant>();
   readonly catalogue = input<CatalogueActivites | null>(null);
   readonly annulations = input<Annulation[]>([]);
@@ -34,7 +38,13 @@ export class EcranStandard {
   protected readonly configuration = computed(() => this.etape().configuration);
   /** Papier Seyès et bristol en mode standard seulement (le soir garde un fond sombre). */
   protected readonly papier = computed(() => this.configuration().mode === 'standard');
-  protected readonly puces = computed(() => pucesContexte(this.etape().contexte));
+  /** Mode soir (maquette EcranSoir) : écran chaud, idées à relire, pause conseillée. */
+  protected readonly soir = computed(() => this.configuration().mode === 'soir');
+  /** Le soir, l'heure rejoint les puces (« 22:30 »). */
+  protected readonly puces = computed(() => {
+    const puces = pucesContexte(this.etape().contexte);
+    return this.soir() ? [...puces, { texte: this.heure(), icone: 'aucune' as const }] : puces;
+  });
   protected readonly heure = computed(() => this.etape().contexte.heure.slice(0, 5));
   protected readonly activites = computed(() => activitesEcran(this.etape(), this.catalogue()));
   /** L'alternative et les autres activités, dans l'ordre du classement. */
@@ -59,6 +69,27 @@ export class EcranStandard {
     if (typeof v.tempsDisponibleMin === 'number' && v.prochainCours) morceaux.push(`${v.tempsDisponibleMin} min avant le cours`);
     return morceaux.join(' · ');
   });
+  /** « Il est tard et l'examen est demain : on relit l'essentiel, sans nouvel exercice. » */
+  protected readonly phraseSoir = computed(() => {
+    const j = this.etape().contexte.valeurs.examenJours;
+    const examen = j === 0 ? " et l'examen est aujourd'hui" : j === 1 ? " et l'examen est demain" : '';
+    return `Il est tard${examen} : on relit l'essentiel, sans nouvel exercice.`;
+  });
+  /** Idées du résumé recommandé (resumes.json). */
+  protected readonly idees = computed(() => {
+    const r = this.activites().recommandee;
+    if (!this.soir() || r?.type !== 'resume') return [];
+    return this.contenus.resumes()?.find((x) => x.activite === r.id)?.idees ?? [];
+  });
+  /** Une pause toutes les 25 minutes de travail. */
+  protected readonly pause = computed(() => ajouterSecondes(this.etape().contexte.heure, 25 * 60));
+  /** « Demain matin : QCM rapide de 5 min » (la version courte la plus brève du catalogue). */
+  protected readonly demain = computed(() => {
+    const courtes = (this.catalogue()?.activites ?? [])
+      .flatMap((a) => (a.versionCourte && !a.enLigne ? [a.versionCourte] : []))
+      .sort((a, b) => a.dureeMin - b.dureeMin);
+    return courtes[0] ? `Demain matin : ${courtes[0].titre} de ${courtes[0].dureeMin} min` : null;
+  });
   /** États signalés sous l'en-tête. */
   protected readonly notes = computed(() => {
     const c = this.configuration();
@@ -68,4 +99,10 @@ export class EcranStandard {
     if (c.economie) notes.push({ icone: 'batterie', texte: 'Mode économie : animations coupées, audio et vidéo masqués.' });
     return notes;
   });
+
+  constructor() {
+    effect(() => {
+      if (this.soir() && this.activites().recommandee?.type === 'resume') this.contenus.chargerResumes();
+    });
+  }
 }

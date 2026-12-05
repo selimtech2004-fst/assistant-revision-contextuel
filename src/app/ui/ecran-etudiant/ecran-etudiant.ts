@@ -23,6 +23,8 @@ import {
 
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { Ambiance, Correction, ModeVisuel, TypeProposition } from '../../modele';
+import { SessionAnnales } from '../annales/session-annales';
+import { EcranBureau } from '../ecran-bureau/ecran-bureau';
 import { EcranFinSession } from '../ecran-fin-session/ecran-fin-session';
 import { EcranFlashcard } from '../ecran-flashcard/ecran-flashcard';
 import { EcranProfil } from '../ecran-profil/ecran-profil';
@@ -32,7 +34,7 @@ import { EcranStandard } from '../ecran-standard/ecran-standard';
 import { EcranTransport } from '../ecran-transport/ecran-transport';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
 import { Icone } from '../icone/icone';
-import { Annulation, EtatReessai, LIBELLES_ANNULER, activitesEcran } from '../presentation';
+import { Annulation, EtatReessai, LIBELLES_ANNULER, activitesEcran, affichageBureau } from '../presentation';
 import { adaptationsDuTrajet } from '../trajet';
 
 /** Écran ouvert par l'étudiant ; l'accueil suit le mode (standard, transport, soir). */
@@ -45,6 +47,7 @@ const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'profil'];
   selector: 'app-ecran-etudiant',
   imports: [
     EcranStandard,
+    EcranBureau,
     EcranTransport,
     EcranFlashcard,
     EcranPourquoi,
@@ -60,6 +63,7 @@ const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'profil'];
 export class EcranEtudiant {
   private readonly assistant = inject(AdaptationService);
   private readonly seance = inject(SeanceFlashcards);
+  private readonly annales = inject(SessionAnnales);
 
   /** /app : écran seul, branché sur le vrai navigateur (« Mon profil », « Réessayer »). */
   readonly autonome = input(false);
@@ -100,6 +104,8 @@ export class EcranEtudiant {
     const p = this.proposition();
     return p?.affichage === 'bandeau' ? p : null;
   });
+  /** Ordinateur en mode standard : écran PC à deux colonnes (maquette BureauBibliotheque). */
+  protected readonly bureau = computed(() => affichageBureau(this.configuration()));
   /** Feuilles claires (questions, bandeau) au-dessus du mode transport ; le soir garde ses couleurs. */
   protected readonly modeFeuille = computed(() => (this.configuration()?.mode === 'soir' ? 'soir' : 'standard'));
 
@@ -119,18 +125,27 @@ export class EcranEtudiant {
     if (!id || !e) return null;
     return activitesEcran(e, this.catalogue()).classement.find((a) => a.id === id) ?? null;
   });
+  /** Bandeau économie (maquette EcranEconomie) : niveau de la batterie et ce que le mode change. */
+  protected readonly batterie = computed(() => {
+    const b = this.etape()?.contexte.valeurs.batterie;
+    return typeof b === 'number' ? b : null;
+  });
+  protected readonly niveauBatterie = computed(() => Math.max(2, Math.round((30 * (this.batterie() ?? 0)) / 100)));
+  protected readonly ecoChange = ['Animations coupées', 'Vidéo et audio masqués', 'Synchro en pause'];
+  protected readonly ecoReste = ['Vos flashcards', 'Votre progression', 'Le minuteur'];
   protected readonly ambiances: { valeur: Ambiance; texte: string }[] = [
     { valeur: 'calme', texte: 'Calme' },
     { valeur: 'bruyant', texte: 'Bruyant' },
   ];
 
   constructor() {
-    // Scénario rejoué depuis le début : activité fermée, séance de cartes remise à zéro (la vue suit `vue`).
+    // Scénario rejoué depuis le début : activité fermée, séance de cartes et chronomètre des annales remis à zéro.
     effect(() => {
       this.assistant.session();
       untracked(() => {
         this.activiteOuverte.set(null);
         this.seance.recommencer();
+        this.annales.reinitialiserChrono();
       });
     });
   }

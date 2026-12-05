@@ -19,6 +19,9 @@ import {
   EtapeAssistant,
   Evenement,
   FichierRegles,
+  LIBELLES_SOURCES,
+  LIEUX_ARTICLE,
+  Lieu,
   Preferences,
   Proposition,
   TypeProposition,
@@ -233,14 +236,16 @@ export class Adaptateur {
     const regle = regleParId(this.regles, a.regle);
     const bloquante = regle.initiative === 'mixte';
     if (a.type === 'economie') {
-      const batterie = ctx.valeurs.batterie;
+      // Le pourcentage et ce qui change sont affichés à part (maquette EcranEconomie).
       const temps = ctx.valeurs.tempsDisponibleMin;
-      const suite = typeof temps === 'number' ? ` et il vous reste environ ${temps} minutes` : '';
+      const vitesse = ctx.valeurs.vitesseKmh;
+      const trajet = typeof vitesse === 'number' && vitesse > this.regles.seuils.vitesseDeplacementKmh ? ' de trajet' : '';
+      const suite = typeof temps === 'number' ? ` et il vous reste environ ${temps} minutes${trajet}` : '';
       return {
         type: 'economie',
         regle: a.regle,
         titre: 'Activer le mode économie ?',
-        message: `Votre téléphone n'est pas en charge (${batterie} %)${suite}. Animations coupées, audio et vidéo masqués.`,
+        message: `Votre téléphone n'est pas en charge${suite}.`,
         questions: [],
         affichage: 'bandeau',
         accepter: 'Activer',
@@ -264,7 +269,7 @@ export class Adaptateur {
 }
 
 function confirmationLieu(ctx: ContexteInterprete): Proposition {
-  const motifs = ctx.conflits.filter((c) => c.variable === 'lieu').map((c) => c.motif);
+  const motifs = ctx.conflits.filter((c) => c.variable === 'lieu').map(desaccordLieu);
   const debut = motifs.length ? motifs.join(' ; ') : 'le contexte est incertain';
   return {
     type: 'confirmation-lieu',
@@ -277,6 +282,14 @@ function confirmationLieu(ctx: ContexteInterprete): Proposition {
     refuser: "Ignorer et garder l'affichage sûr",
     bloquante: false,
   };
+}
+
+/** « le GPS indique le campus, mais le Wi-Fi indique la maison » ; sinon le motif du gestionnaire de contexte. */
+function desaccordLieu(c: ContexteInterprete['conflits'][number]): string {
+  const [a, b] = c.lectures;
+  const lieu = (l: typeof a) => (l?.variable === 'lieu' && typeof l.valeur === 'string' ? LIEUX_ARTICLE[l.valeur as Lieu] : null);
+  if (!a || !b || !lieu(a) || !lieu(b)) return c.motif;
+  return `le ${LIBELLES_SOURCES[a.source]} indique ${lieu(a)}, mais le ${LIBELLES_SOURCES[b.source]} indique ${lieu(b)}`;
 }
 
 function confirmationAmbiance(): Proposition {

@@ -7,13 +7,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 
 import { EtapeAssistant, Proposition } from '../../modele';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
-import { Icone } from '../icone/icone';
 import { pucesContexte } from '../presentation';
 import { AdaptationTrajet } from '../trajet';
 
 @Component({
   selector: 'app-ecran-fin-session',
-  imports: [Icone],
   templateUrl: './ecran-fin-session.html',
   styleUrl: './ecran-fin-session.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,8 +36,15 @@ export class EcranFinSession {
     const m = this.etape().contexte.valeurs.minutesAvantCours;
     return typeof m === 'number' ? m : null;
   });
-  /** La sauvegarde est déjà annoncée dans l'en-tête : on ne garde que la question. */
-  protected readonly message = computed(() => this.proposition().message.replace(/^Progression sauvegardée automatiquement\.\s*/, ''));
+  /** « Session du trajet » si l'étudiant a voyagé (mode transport dans la frise). */
+  protected readonly titreCarte = computed(() =>
+    this.trajet().some((a) => a.ton === 'transport') ? 'Session du trajet' : 'Session de révision',
+  );
+  /** « 08:42 → 08:58 » : de la première adaptation à maintenant. */
+  protected readonly periode = computed(() => {
+    const debut = this.trajet()[0]?.heure;
+    return debut && debut !== this.heure() ? `${debut} → ${this.heure()}` : this.heure();
+  });
   protected readonly titreTrajet = computed(() => {
     const n = this.trajet().length;
     return `Votre trajet en ${n} adaptation${n > 1 ? 's' : ''}`;

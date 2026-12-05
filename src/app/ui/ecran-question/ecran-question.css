@@ -11,8 +11,8 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 12px;
-  height: 196px;
+  gap: 16px;
+  height: 268px;
   padding: 22px 20px 0 60px;
   color: var(--encre);
   opacity: 0.42;
@@ -43,6 +43,14 @@
 .dessous-texte {
   font-size: 15px;
   line-height: 1.5;
+}
+
+.dessous-carte {
+  flex: none;
+  height: 70px;
+  border: 1px solid var(--bordure);
+  border-radius: 6px;
+  background: var(--papier);
 }
 
 .feuille {
@@ -197,6 +205,12 @@ legend {
 .principal:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.autre-lieu {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 0 2px;
 }
 
 .lien {

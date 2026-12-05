@@ -209,7 +209,7 @@
       </div>
     </section>
 
-    <section class="etudiant" aria-label="Interface de l'étudiant">
+    <section class="etudiant" [class.etudiant--pc]="ordinateur()" aria-label="Interface de l'étudiant">
       <div class="etudiant-titre">
         <h2>Écran de l'étudiant</h2>
         @if (pastille(); as p) {
@@ -217,11 +217,20 @@
         }
       </div>
       <div class="defilement">
-        <div class="telephone">
-          <div class="telephone-ecran">
-            <app-ecran-etudiant />
+        @if (ordinateur()) {
+          <div class="ordinateur">
+            <div class="ordinateur-barre" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="ordinateur-ecran">
+              <app-ecran-etudiant />
+            </div>
           </div>
-        </div>
+        } @else {
+          <div class="telephone">
+            <div class="telephone-ecran">
+              <app-ecran-etudiant />
+            </div>
+          </div>
+        }
       </div>
       <div class="carte legende">
         <span class="surtitre">Adaptation visible</span>

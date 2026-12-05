@@ -78,7 +78,7 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   padding: 10px 20px 18px;
   border-top: 1px solid var(--bordure);
   border-radius: 20px 20px 0 0;
@@ -110,19 +110,121 @@
   letter-spacing: 0.04em;
 }
 
+.etiquette--info {
+  background: var(--papier-bleu);
+  color: var(--encre-bleue);
+}
+
+.bandeau-titres {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .bandeau h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 800;
   font-stretch: 88%;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 
 .bandeau p {
   margin: 0;
   color: var(--texte-secondaire);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Économie : batterie et pourcentage, ce qui change et ce qui reste */
+.eco-haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eco-haut .etiquette {
+  align-self: center;
+}
+
+.eco-batterie {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pile {
+  fill: none;
+  stroke: var(--texte);
+  stroke-width: 2.5;
+}
+
+.borne {
+  fill: var(--texte);
+}
+
+.niveau {
+  fill: var(--marge-rouge);
+}
+
+.pourcent {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.eco-colonnes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--bordure-douce);
+  border-bottom: 1px solid var(--bordure-douce);
+}
+
+.eco-colonnes > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eco-titre {
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.eco-ligne {
+  display: flex;
+  gap: 8px;
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.35;
+}
+
+.eco-ligne svg {
+  flex: none;
+  margin-top: 1px;
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.moins {
+  stroke: var(--marge-rouge);
+}
+
+.coche {
+  stroke: var(--accent);
+}
+
+.eco-note {
+  color: var(--texte-doux);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .boutons {
@@ -132,9 +234,9 @@
 
 .boutons button {
   flex: 1;
-  min-height: 50px;
+  min-height: 54px;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 

@@ -1,0 +1,227 @@
+<header class="entete">
+  <div class="identite">
+    <svg class="logo" width="34" height="34" viewBox="0 0 42 42" aria-hidden="true">
+      <rect class="logo-fiche" x="3" y="11" width="28" height="24" rx="2" />
+      <line class="logo-marge" x1="3" y1="16.5" x2="31" y2="16.5" />
+      <line class="logo-ligne" x1="7" y1="22" x2="27" y2="22" />
+      <line class="logo-ligne" x1="7" y1="26.5" x2="27" y2="26.5" />
+      <path class="logo-signal" d="M31 6.5a7 7 0 0 1 7 7" />
+    </svg>
+    <span class="nom">Révision·Contexte</span>
+  </div>
+  <div class="droite">
+    <div class="puces mono">
+      @for (p of puces(); track $index) {
+        <span class="puce">{{ p }}</span>
+      }
+      @if (examen(); as e) {
+        <span class="puce puce--examen">{{ e }}</span>
+      }
+    </div>
+    <button type="button" class="carre" aria-label="Modifier le contexte détecté" title="Modifier le contexte détecté" (click)="contexte.emit()">
+      <app-icone nom="curseurs" [taille]="18" />
+    </button>
+    @if (avecProfil()) {
+      <button type="button" class="carre" aria-label="Profil" title="Mon profil" (click)="profil.emit()">
+        <app-icone nom="profil" [taille]="18" />
+      </button>
+    }
+  </div>
+</header>
+
+<div class="page">
+  @if (!concentration()) {
+    <div class="affichage" role="note">
+      <span class="affichage-texte"><strong>Affichage complet.</strong> {{ phraseAffichage() }}</span>
+      <div class="affichage-boutons">
+        <button type="button" class="contour-bleu" (click)="pourquoi.emit()">Pourquoi ?</button>
+        @for (a of annulations(); track a.regle) {
+          <button type="button" class="contour-bleu discret" (click)="annuler.emit(a.regle)">{{ a.texte }}</button>
+        }
+      </div>
+    </div>
+    @for (n of notes(); track n.texte) {
+      <div class="note">
+        <app-icone [nom]="n.icone" [taille]="18" /><span class="note-texte">{{ n.texte }}</span>
+        @if (n.icone === 'hors-ligne' && reessai(); as r) {
+          <button type="button" class="reessayer" [disabled]="r.enCours" (click)="reessayer.emit()">
+            {{ r.enCours ? 'Vérification…' : 'Réessayer' }}
+          </button>
+        }
+      </div>
+      @if (n.icone === 'hors-ligne' && reessai()?.message; as message) {
+        <p class="mono verification" role="status">{{ message }}</p>
+      }
+    }
+  } @else {
+    <p class="mono concentration-note" role="status">MODE CONCENTRATION · <kbd>F</kbd> pour revenir</p>
+  }
+
+  <div class="colonnes">
+    <main class="principale">
+      @if (enAnnales() && question(); as q) {
+        <div class="sujet">
+          <div class="sujet-titre">
+            <span class="mono surtitre">{{ surtitre() }}</span>
+            <h1>{{ titreSujet() }}</h1>
+          </div>
+          <div class="chrono" role="timer" [attr.aria-label]="'Temps restant ' + chrono()">
+            <span class="mono chrono-valeur">{{ chrono() }}</span>
+            <span class="chrono-sur">{{ sur() }}</span>
+          </div>
+        </div>
+
+        <nav class="questions" aria-label="Questions du sujet" [style.grid-template-columns]="'repeat(' + etatsQuestions().length + ', minmax(0, 1fr))'">
+          @for (x of etatsQuestions(); track x.numero) {
+            <button
+              type="button"
+              [class]="'question question--' + x.etat"
+              [attr.aria-current]="x.etat === 'en-cours' ? 'step' : null"
+              (click)="allerA(x.numero)"
+            >
+              <span class="mono">Q{{ x.numero }}</span>
+              <span class="question-etat">{{ libellesEtat[x.etat] }}</span>
+            </button>
+          }
+        </nav>
+
+        <article class="fiche" aria-labelledby="enonce-titre">
+          <div class="fiche-haut">
+            <h2 id="enonce-titre" class="rouge">Question {{ q.numero }} · {{ chapitreQuestion() }}</h2>
+            <span class="mono bareme">{{ q.points }} points · ≈ {{ q.dureeMin }} min</span>
+          </div>
+          <div class="fiche-corps">
+            <!-- Chaque passage dans sa balise : aucune espace ajoutée autour du gras. -->
+            <p class="enonce">
+              @for (p of enParties(q.enonce); track $index) {
+                @if (p.gras) {
+                  <strong>{{ p.texte }}</strong>
+                } @else {
+                  <span>{{ p.texte }}</span>
+                }
+              }
+            </p>
+            <label class="libelle-reponse" [attr.for]="'reponse-q' + q.numero">Votre réponse</label>
+            <textarea
+              class="mono reponse"
+              [id]="'reponse-q' + q.numero"
+              [value]="reponse()"
+              (input)="saisir($any($event.target).value)"
+              spellcheck="true"
+            ></textarea>
+            <div class="fiche-bas">
+              <span class="mono brouillon" role="status">{{ etatBrouillon() }}</span>
+              <div class="navigation-questions">
+                <button type="button" class="contour" [disabled]="premiere()" (click)="precedente()">
+                  Précédente <kbd>Alt ←</kbd>
+                </button>
+                <button type="button" class="plein" [disabled]="derniere()" (click)="suivante()">
+                  Question suivante <kbd>Alt →</kbd>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      } @else if (travail(); as t) {
+        <article class="fiche recommandee" aria-labelledby="recommandee-titre">
+          <div class="fiche-haut">
+            <span class="rouge">Recommandé maintenant</span>
+            <span class="mono bareme">{{ t.activite.dureeMin }} min</span>
+          </div>
+          <div class="fiche-corps">
+            <h1 id="recommandee-titre">{{ t.activite.titre }}</h1>
+            <p class="contenu">{{ t.activite.detail }}</p>
+            <button type="button" class="plein grand-bouton" (click)="ouvrir(t.activite.id, t.activite.type)">
+              {{ libelleCommencer(t.activite.type) }}<app-icone nom="fleche" [taille]="18" [trait]="2.2" />
+            </button>
+          </div>
+        </article>
+      } @else {
+        <article class="fiche recommandee">
+          <div class="fiche-corps">
+            <h1>Rien ne tient dans le temps restant</h1>
+            <p class="contenu">Votre progression est sauvegardée.</p>
+          </div>
+        </article>
+      }
+
+      @if (!concentration()) {
+        <section class="autres" aria-labelledby="autres-titre">
+          <h2 id="autres-titre" class="titre-bloc">Autres activités</h2>
+          <div class="autres-liste">
+            @for (x of autres(); track x.id) {
+              @if (x.exclue) {
+                <div class="activite" [class.indisponible]="x.horsLigne" [class.exclue]="!x.horsLigne" aria-disabled="true">
+                  <app-icone [nom]="x.type" [taille]="20" [trait]="1.8" />
+                  <span class="activite-texte">
+                    <span class="activite-titre">{{ x.titre }}</span>&ngsp;
+                    <span class="mono activite-detail">exclue : {{ x.raisons }}</span>
+                  </span>
+                  <span class="mono">{{ x.dureeMin }} min</span>
+                </div>
+              } @else {
+                <button type="button" class="activite" (click)="ouvrir(x.id, x.type)">
+                  <app-icone [nom]="x.type" [taille]="20" [trait]="1.8" />
+                  <span class="activite-texte">
+                    <span class="activite-titre">{{ x.titre }}</span>&ngsp;
+                    <span class="activite-detail">{{ x.detail }}</span>
+                  </span>
+                  <span class="mono">{{ x.dureeMin }} min</span>
+                </button>
+              }
+            }
+          </div>
+        </section>
+      }
+    </main>
+
+    @if (!concentration()) {
+      <aside class="cote" aria-label="Organisation de la séance">
+        @if (plan().length) {
+          <section class="bloc" aria-labelledby="plan-titre">
+            <h2 id="plan-titre" class="titre-bloc">{{ titrePlan() }}</h2>
+            <ol class="plan">
+              @for (e of plan(); track $index; let premier = $first) {
+                <li [class.courant]="premier">
+                  <span class="mono">{{ e.heure }}</span>&ngsp;
+                  <span>{{ e.libelle }}</span>&ngsp;
+                  <span class="mono duree">{{ e.dureeMin }} min</span>
+                </li>
+              }
+            </ol>
+          </section>
+        }
+
+        <section class="bloc" aria-labelledby="progression-titre">
+          <h2 id="progression-titre" class="titre-bloc">Progression par chapitre</h2>
+          @for (c of chapitres(); track c.numero) {
+            <div class="chapitre">
+              <div class="chapitre-ligne">
+                <span>{{ c.titre }}</span>
+                <span class="mono">{{ c.progression }} %</span>
+              </div>
+              <div
+                class="barre"
+                role="progressbar"
+                [attr.aria-label]="c.titre"
+                [attr.aria-valuenow]="c.progression"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <span [class.faible]="c.progression < 50" [style.width.%]="c.progression"></span>
+              </div>
+            </div>
+          }
+        </section>
+
+        <section class="bloc" aria-labelledby="clavier-titre">
+          <h2 id="clavier-titre" class="titre-bloc">Clavier activé</h2>
+          <div class="raccourci"><span>Question suivante</span><kbd>Alt →</kbd></div>
+          <div class="raccourci"><span>Question précédente</span><kbd>Alt ←</kbd></div>
+          <div class="raccourci"><span>Enregistrer le brouillon</span><kbd>Ctrl S</kbd></div>
+          <div class="raccourci"><span>Mode concentration</span><kbd>F</kbd></div>
+        </section>
+      </aside>
+    }
+  </div>
+</div>

@@ -1,8 +1,9 @@
 /** Mode transport (maquettes EcranTransport et EcranHorsLigne) : signalétique noir et jaune, une seule action, cibles larges. */
 
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
-import { CatalogueActivites, EtapeAssistant, LIBELLES_LIEUX, Lieu } from '../../modele';
+import { CatalogueActivites, EtapeAssistant, LIEUX_ARTICLE, Lieu } from '../../modele';
+import { SeanceFlashcards } from '../flashcards/seance-flashcards';
 import { Icone, NomIcone } from '../icone/icone';
 import { Annulation, EtatReessai, activitesEcran, confiance, libelleType, ligneTransport, sousTitre } from '../presentation';
 
@@ -14,6 +15,8 @@ import { Annulation, EtatReessai, activitesEcran, confiance, libelleType, ligneT
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EcranTransport {
+  private readonly seance = inject(SeanceFlashcards);
+
   readonly etape = input.required<EtapeAssistant>();
   readonly catalogue = input<CatalogueActivites | null>(null);
   readonly annulations = input<Annulation[]>([]);
@@ -53,7 +56,23 @@ export class EcranTransport {
   protected readonly lieuEstime = computed(() => {
     const d = this.etape().contexte.details.lieu;
     if (d.statut !== 'estimee' || typeof d.valeur !== 'string') return null;
-    return `GPS perdu : dernier état fiable conservé (${LIBELLES_LIEUX[d.valeur as Lieu]}, confiance ${confiance(d.confiance)}).`;
+    return `GPS perdu : dernier état fiable conservé, toujours dans ${LIEUX_ARTICLE[d.valeur as Lieu]} (confiance ${confiance(d.confiance)}).`;
+  });
+  /** Hors ligne : une séance de cartes commencée se reprend où elle s'était arrêtée. */
+  protected readonly reprise = computed(
+    () => this.activites().recommandee?.type === 'flashcards' && this.seance.index() > 0 && !this.seance.terminee(),
+  );
+  /** « Flashcards · carte 5 / 10 » ou « Flashcards · 10 cartes » */
+  protected readonly detailRecommandee = computed(() => {
+    const r = this.activites().recommandee;
+    if (!r) return '';
+    if (this.reprise()) return `${libelleType(r.type)} · carte ${this.seance.index() + 1} / ${this.seance.total()}`;
+    return [libelleType(r.type), r.contenu].filter(Boolean).join(' · ');
+  });
+  /** Réponses données pendant la séance : elles partiront au retour du réseau. */
+  protected readonly synchro = computed(() => {
+    const n = this.seance.su() + this.seance.aRevoir();
+    return n ? `${n} réponse${n > 1 ? 's' : ''} en attente d'envoi` : 'reprendra au retour du réseau';
   });
   protected readonly bandeau = computed<{ icone: NomIcone; texte: string }[]>(() => {
     const c = this.configuration();

@@ -26,10 +26,15 @@
 }
 
 @media (min-width: 700px) {
-  .colonne {
+  .colonne:not(.large) {
     border-right: 1px solid var(--bordure-douce);
     border-left: 1px solid var(--bordure-douce);
   }
+}
+
+/* Écran PC : deux colonnes sur toute la largeur. */
+.colonne.large {
+  max-width: none;
 }
 
 .erreur {

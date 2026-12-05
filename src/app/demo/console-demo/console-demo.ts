@@ -124,6 +124,8 @@ export class ConsoleDemo implements OnInit, OnDestroy {
     return regles ? construireJournal(this.assistant.deroulement(), regles) : [];
   });
 
+  /** Scénario sur ordinateur (S2) : l'écran de l'étudiant s'affiche dans un cadre d'écran PC, sous la console. */
+  protected readonly ordinateur = computed(() => this.etape()?.configuration.terminal === 'pc');
   protected readonly pastille = computed(() => {
     const e = this.etape();
     const regles = this.regles();

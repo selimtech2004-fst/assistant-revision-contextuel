@@ -3,6 +3,7 @@
 import {
   Action,
   CatalogueActivites,
+  ConfigurationInterface,
   ContexteInterprete,
   EtapeAssistant,
   LIBELLES_LIEUX,
@@ -164,6 +165,14 @@ export function pucesContexte(ctx: ContexteInterprete): PuceContexte[] {
   ];
   if (typeof v.batterie === 'number') puces.push({ texte: `${nombre(v.batterie)} %`, icone: 'aucune' });
   return puces;
+}
+
+/**
+ * Écran PC à deux colonnes (maquette BureauBibliotheque) : terminal ordinateur (ou affichage complet) en mode standard.
+ * Le soir garde son accueil ; un contexte incertain garde l'affichage sûr.
+ */
+export function affichageBureau(c: ConfigurationInterface | null | undefined): boolean {
+  return !!c && c.mode === 'standard' && c.miseEnPage === 'deux-colonnes' && !c.affichageSur;
 }
 
 /** « BUS · 25 KM/H · 82 dB · 4G · 20 % » */

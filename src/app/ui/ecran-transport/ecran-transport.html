@@ -17,7 +17,7 @@
       <span class="hors-ligne-texte">
         <span class="hors-ligne-titre">HORS LIGNE</span>
         <span class="hors-ligne-detail">
-          {{ horsLigneDepuis() ? 'Depuis ' + horsLigneDepuis() + ' · ' : '' }}contenus téléchargés seuls
+          {{ horsLigneDepuis() ? 'Depuis ' + horsLigneDepuis() + ' · ' : '' }}{{ lieuEstime() ? 'tunnel probable' : 'contenus téléchargés seuls' }}
         </span>
       </span>
       @if (reessai(); as r) {
@@ -44,7 +44,37 @@
     </div>
   </div>
 
-  @if (activites().recommandee; as r) {
+  @if (configuration().horsLigne) {
+    <!-- Maquette EcranHorsLigne : ce qui reste jouable, puis ce qui attend le réseau. -->
+    <section class="disponibles" aria-labelledby="disponibles-titre">
+      <h2 id="disponibles-titre" class="mono">DISPONIBLE HORS LIGNE</h2>
+      @if (activites().recommandee; as r) {
+        <button
+          type="button"
+          class="reprendre"
+          [attr.aria-label]="(reprise() ? 'Reprendre : ' : 'Commencer : ') + r.titre"
+          (click)="commencer.emit(r.id)"
+        >
+          <span class="reprendre-texte">
+            <span class="reprendre-titre">{{ reprise() ? 'REPRENDRE' : 'COMMENCER' }}</span>
+            <span class="reprendre-detail">{{ detailRecommandee() }}</span>
+          </span>
+          <app-icone nom="fleche" [taille]="32" [trait]="2.6" />
+        </button>
+      } @else {
+        <p class="sous-titre">Aucune activité téléchargée ne tient dans le temps restant.</p>
+      }
+      @if (activites().alternative; as a) {
+        <button type="button" class="telechargee" (click)="commencer.emit(a.id)">
+          <span class="element-texte">
+            <span class="telechargee-titre">{{ a.titre }}</span>
+            <span class="telechargee-detail">{{ a.contenu ? a.contenu + ' · ' : '' }}téléchargé</span>
+          </span>
+          <span class="mono">{{ a.dureeMin }} min</span>
+        </button>
+      }
+    </section>
+  } @else if (activites().recommandee; as r) {
     <div class="a-faire">
       <span class="mono surtitre">À FAIRE MAINTENANT</span>
       <span class="grand">{{ grand() }}</span>
@@ -68,7 +98,8 @@
     </div>
   }
 
-  @if (activites().alternative; as a) {
+  @if (activites().alternative && !configuration().horsLigne) {
+    @let a = activites().alternative!;
     <button type="button" class="autre" (click)="commencer.emit(a.id)">
       <span>Autre option : {{ a.titreCourt }}</span>&ngsp;<span class="mono">{{ a.dureeMin }} min</span>
     </button>
@@ -78,7 +109,7 @@
     <button type="button" class="lien" (click)="peuDeTemps.emit()">J'ai peu de temps</button>
   }
 
-  @if (indisponibles().length) {
+  @if (configuration().horsLigne) {
     <section class="indisponibles" aria-labelledby="indisponibles-titre">
       <h2 id="indisponibles-titre" class="mono">INDISPONIBLE SANS RÉSEAU</h2>
       @for (x of indisponibles(); track x.id) {
@@ -90,6 +121,13 @@
           <app-icone nom="hors-ligne" [taille]="20" />
         </div>
       }
+      <div class="indisponible element synchro" aria-disabled="true">
+        <span class="element-texte">
+          <span class="element-titre">Synchronisation</span>
+          <span class="mono element-raison">{{ synchro() }}</span>
+        </span>
+        <app-icone nom="retourner" [taille]="20" />
+      </div>
     </section>
   }
 </div>

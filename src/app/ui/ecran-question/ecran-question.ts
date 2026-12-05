@@ -20,6 +20,10 @@ import {
 import { confiance, majuscule, pucesContexte } from '../presentation';
 
 const AMBIANCES_TEXTE: Record<Ambiance, string> = { calme: 'Calme', bruyant: 'Bruyant' };
+/** Lieux les plus probables d'un étudiant en déplacement, après ceux qu'ont lus les capteurs. */
+const ORDRE_PROPOSITION: readonly Lieu[] = ['bus', 'campus', 'bibliotheque', 'maison', 'cafeteria', 'salle', 'rue'];
+const LIEUX_VISIBLES = 4;
+const SEUIL_LIEU = 0.6;
 
 @Component({
   selector: 'app-ecran-question',
@@ -36,10 +40,18 @@ export class EcranQuestion {
   readonly refuser = output<void>();
 
   protected readonly lieuChoisi = signal<Lieu | null>(null);
+  /** « Où êtes-vous ? » montre 4 lieux (maquette EcranIncertain) ; « Autre lieu » affiche les autres. */
+  protected readonly tousLesLieux = signal(false);
   protected readonly ambianceChoisie = signal<Ambiance | null>(null);
   protected readonly ambiances = AMBIANCES.map((a) => ({ valeur: a, texte: AMBIANCES_TEXTE[a] }));
 
-  protected readonly puces = computed(() => pucesContexte(this.etape().contexte));
+  /** Le lieu en cause est affiché « Lieu ? » sous la feuille. */
+  protected readonly puces = computed(() => {
+    const ctx = this.etape().contexte;
+    const puces = pucesContexte(ctx);
+    const douteux = ctx.conflits.some((c) => c.variable === 'lieu') || ctx.details.lieu.confiance < SEUIL_LIEU;
+    return douteux && this.proposition() ? [{ ...puces[0], texte: 'Lieu ?' }, ...puces.slice(1)] : puces;
+  });
   protected readonly titre = computed(() => this.proposition()?.titre ?? 'Où êtes-vous ?');
   protected readonly message = computed(
     () => this.proposition()?.message ?? 'Corrigez ce que les capteurs ont détecté : vos réponses font foi pendant 10 minutes.',
@@ -47,6 +59,10 @@ export class EcranQuestion {
   protected readonly accepter = computed(() => this.proposition()?.accepter ?? 'Confirmer');
   protected readonly refus = computed(() => this.proposition()?.refuser ?? 'Retour');
   protected readonly questions = computed<Question[]>(() => this.proposition()?.questions ?? ['lieu', 'ambiance']);
+  /** « Autour de vous » accompagne toujours « Où êtes-vous ? » ; la réponse n'est exigée que si le micro manque. */
+  protected readonly ambianceVisible = computed(
+    () => this.questions().includes('ambiance') || this.proposition()?.type === 'confirmation-lieu',
+  );
   /** « CONTEXTE INCERTAIN · CONFIANCE 0,42 » */
   protected readonly etiquette = computed(() => {
     const ctx = this.etape().contexte;
@@ -64,12 +80,17 @@ export class EcranQuestion {
         }
       }
     }
-    return [...new Set([...suggestions.keys(), ...LIEUX])].map((l) => ({
+    const tous = [...new Set([...suggestions.keys(), ...(this.proposition() ? ORDRE_PROPOSITION : LIEUX)])].map((l) => ({
       valeur: l,
       texte: majuscule(LIBELLES_LIEUX[l]),
       suggestion: suggestions.get(l) ?? null,
     }));
+    if (!this.proposition() || this.tousLesLieux()) return tous;
+    const visibles = tous.slice(0, LIEUX_VISIBLES);
+    const choisi = tous.find((l) => l.valeur === this.lieuChoisi());
+    return choisi && !visibles.includes(choisi) ? [...visibles, choisi] : visibles;
   });
+  protected readonly lieuxMasques = computed(() => !!this.proposition() && !this.tousLesLieux() && this.lieux().length < LIEUX.length);
 
   protected readonly pret = computed(
     () =>
@@ -84,5 +105,6 @@ export class EcranQuestion {
     this.confirmer.emit({ ...(lieu ? { lieu } : {}), ...(ambiance ? { ambiance } : {}) });
     this.lieuChoisi.set(null);
     this.ambianceChoisie.set(null);
+    this.tousLesLieux.set(false);
   }
 }

@@ -748,6 +748,46 @@ button:disabled {
   border-radius: 44px;
 }
 
+/* S2 sur ordinateur : l'écran PC prend toute la largeur, sous la console. */
+.etudiant--pc {
+  flex-basis: 100%;
+}
+
+.etudiant--pc .etudiant-titre,
+.etudiant--pc .legende,
+.etudiant--pc .defilement {
+  width: 100%;
+  max-width: 1440px;
+}
+
+.ordinateur {
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--bordure-forte);
+  border-radius: 14px;
+  background: var(--cadre-telephone);
+  box-shadow: var(--ombre-telephone);
+}
+
+.ordinateur-barre {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+}
+
+.ordinateur-barre span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bordure-forte);
+}
+
+.ordinateur-ecran {
+  height: 900px;
+  overflow: hidden;
+}
+
 .legende {
   box-sizing: border-box;
   gap: 5px;

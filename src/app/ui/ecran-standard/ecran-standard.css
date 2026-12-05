@@ -232,6 +232,105 @@ h2 {
   font-weight: 700;
 }
 
+/* Mode soir (maquette EcranSoir) */
+:host-context([data-mode='soir']) .recommande {
+  color: var(--accent);
+}
+
+:host-context([data-mode='soir']) .carte {
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+:host-context([data-mode='soir']) .carte-corps {
+  padding-top: 4px;
+}
+
+.phrase-soir {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.idees {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.idees h2 {
+  margin: 0 0 6px;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  font-stretch: 100%;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.idees ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idees li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  padding: 11px 0;
+  border-top: 1px solid var(--bordure-douce);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.idees li:last-child {
+  border-bottom: 1px solid var(--bordure-douce);
+}
+
+.idees .mono {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pause {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--surface-accent);
+}
+
+.pause svg {
+  flex: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pause-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pause-titre {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pause-detail {
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

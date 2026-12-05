@@ -36,7 +36,7 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 | `engine/rules-engine` | `MoteurRegles` : règles ECA lues depuis `rules.json` (événement, conditions, fronts), score et exclusions par activité, trace par règle (journal ECA, Pourquoi) |
 | `engine/adaptation` | `configurer()` : décision → configuration d'écran et « Pourquoi ? ». `Adaptateur` : propositions, réponses de l'étudiant, Annuler, pause sur R2. `AdaptationService` : toute la chaîne en signaux pour l'application |
 | `engine/verification.ts` | Rejoue un scénario dans toute la chaîne et compare chaque état à `attendu` (« 8 / 8 états conformes », tests et « Tester sur S1 ») ; `td6-validation.spec.ts` : tableau du TD 6 |
-| `ui/` | Écrans étudiant + 6 modes visuels. `ui/ecran-etudiant` (coque) ne dépend que d'`AdaptationService` et choisit l'écran : question (`ecran-question`, aussi « Modifier le contexte détecté »), fin de session, « Pourquoi ? », flashcards, transport, standard (sert aussi au soir) ; propositions en bandeau en bas. Affiché dans le téléphone de /demo, et seul sur /app (`ui/app-etudiant`, avec `ui/panneau-contexte` et `ui/ecran-profil`). `ui/presentation.ts` : textes d'affichage ; `ui/trajet.ts` : frise de fin de session ; `ui/icone` : icônes SVG ; `ui/flashcards` : séance de 10 cartes |
+| `ui/` | Écrans étudiant + 6 modes visuels. `ui/ecran-etudiant` (coque) ne dépend que d'`AdaptationService` et choisit l'écran : question (`ecran-question`, aussi « Modifier le contexte détecté »), fin de session, « Pourquoi ? », flashcards, transport, bureau (PC, `ecran-bureau`), standard (sert aussi au soir) ; propositions en bandeau en bas. Affiché dans le téléphone de /demo, et seul sur /app (`ui/app-etudiant`, avec `ui/panneau-contexte` et `ui/ecran-profil`). `ui/presentation.ts` : textes d'affichage ; `ui/trajet.ts` : frise de fin de session ; `ui/icone` : icônes SVG ; `ui/flashcards` : séance de 10 cartes ; `ui/annales` : annales chronométrées (`annales.ts` fonctions pures, `SessionAnnales` brouillon) ; `ui/contenus-revision.ts` : résumés et annales lus à la demande |
 | `demo/` | Console de simulation (`console-demo`), journal ECA (`journal-eca.ts`), carte Décision et codes de la frise (`decision-resumee.ts`), cartes P/U/E (`valeurs-pue.ts`) ; plus tard l'éditeur de règles |
 
 **Routes** (`app.routes.ts`) : `/demo` = console + téléphone (route par défaut, `/` et les adresses inconnues y mènent) ; `/app` = écran de l'étudiant seul, plein écran et responsive, sans console, branché sur la même chaîne avec la source « navigateur » (voir plus bas).
@@ -191,8 +191,24 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 1. Console de démo : console à gauche, téléphone (390×844) à droite, lecture de la frise, journal ECA. **Fait (étape 12)**.
 2. Étudiant : standard, transport, flashcards (retourner, je sais / à revoir), pourquoi (score), économie, hors ligne, incertain, fin de session, soir. **Fait (étape 13)** : économie en bandeau, hors ligne dans l'écran transport (panneau hachuré, « Indisponible sans réseau ») et dans l'accueil, soir = accueil aux couleurs du soir. Seules les flashcards sont jouables ; les autres activités ouvrent « contenu non simulé ».
    **Étape 13 bis** : /app (écran seul, source navigateur, panneau Contexte, Mon profil, Réessayer, frise du trajet).
-3. PC bibliothèque (deux colonnes, raccourcis clavier).
+3. PC bibliothèque (deux colonnes, raccourcis clavier). **Fait (étape 16)**, voir plus bas.
 4. Administration des règles (activer/désactiver, ajouter, exporter rules.json).
+
+## Fidélité aux maquettes (étape 15)
+Économie, hors ligne, incertain, fin de session et soir repris des maquettes (`EcranEconomie`, `EcranHorsLigne`, `EcranIncertain`, `EcranFinSession`, `EcranSoir`) :
+- **Économie** : batterie et pourcentage en grand, badge « R2 · INITIATIVE MIXTE », colonnes « Ce qui change » / « Ce qui reste », note « Le système propose, vous décidez ».
+- **Hors ligne** (transport) : « Depuis HH:MM · tunnel probable », bloc « DISPONIBLE HORS LIGNE » (grand bouton COMMENCER ou REPRENDRE, activité téléchargée), « INDISPONIBLE SANS RÉSEAU » avec la ligne « Synchronisation ».
+- **Incertain** : message qui nomme les deux sources (« Le GPS indique le campus, mais le Wi-Fi indique la maison »), 4 lieux puis « Autre lieu », « Autour de vous » toujours posé, puce « Lieu ? ».
+- **Fin de session** : coche pleine « Progression sauvegardée », carte « Session du trajet · 08:42 → 08:58 », cartes à revoir, cloche sur le bouton principal.
+- **Soir** : « MODE SOIR · ÉCRAN CHAUD », « Dernière ligne droite. », « N idées à relire avant de dormir » (tirées de `resumes.json`), « Pause conseillée à HH:MM » (+25 min), sans barre de progression.
+- **Écarts assumés** : pas d'assombrissement derrière le bandeau économie (V02 : il ne doit pas interrompre) ; Pourquoi ? et Annuler restent dans les écrans hors ligne et soir (toute adaptation forte en a).
+
+## Écran PC (étape 16, `ui/ecran-bureau`, maquette `BureauBibliotheque.dc.html`)
+- Affiché quand `affichageBureau(configuration)` (`ui/presentation.ts`) : terminal PC (mise en page deux colonnes), mode standard, contexte fiable. Dans /demo avec S2 (le téléphone devient un cadre d'ordinateur), dans /app sur grand écran sans tactile. Le soir, le transport et le contexte incertain gardent leurs écrans.
+- **Colonne principale** : annales chronométrées jouables quand les annales sont recommandées (6 questions, version courte = premières questions qui tiennent), chronomètre, énoncé avec passages en `**gras**` (`annales.json`), zone de réponse ; sinon l'activité recommandée. Autres activités en dessous.
+- **Colonne de droite** : plan du temps disponible (`planDuTemps` : activité, pause 10 min si ≥ 20 min restent, correction), progression par chapitre (rouge sous 50 %), raccourcis.
+- **Brouillon** : `SessionAnnales`, localStorage `revision-contexte.annales` (question en cours, réponses non vides, heure d'enregistrement) ; automatique 1,5 s après la dernière frappe, Ctrl+S, et à la fermeture de l'écran. Le chronomètre repart à chaque session (scénario rejoué, profil enregistré) ; le brouillon reste.
+- **Clavier** : Alt+→ / Alt+← (questions) et Ctrl+S (ou Cmd+S) quand les annales sont affichées ; F bascule le mode concentration (colonne de droite et bandeau masqués), ignoré dans un champ de saisie.
 
 ## Git
 - Branche `main` toujours prête pour la démo, branches courtes `feat/...`, fusion chaque jour.

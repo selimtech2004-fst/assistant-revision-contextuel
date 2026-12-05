@@ -74,9 +74,21 @@ h1 {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--accent);
+  color: var(--encre-bleue);
   font-size: 14px;
   font-weight: 600;
+}
+
+.sauvegarde .pastille {
+  fill: var(--bleu-bic);
+}
+
+.sauvegarde .coche {
+  fill: none;
+  stroke: var(--papier);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .corps {
@@ -146,6 +158,41 @@ h1 {
   font-size: 12px;
 }
 
+.a-revoir-titre {
+  margin-top: 4px;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.a-revoir {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a-revoir li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  border-top: 1px solid var(--bordure-douce);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.a-revoir .mono {
+  flex: none;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 /* Frise « Votre trajet en N adaptations » : une ligne noire, l'heure et un badge par adaptation. */
 .trajet {
   display: flex;
@@ -165,7 +212,7 @@ h1 {
 
 .trajet ol {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -189,7 +236,9 @@ h1 {
   padding: 3px 6px;
   font-size: 11px;
   font-weight: 800;
+  font-stretch: 88%;
   letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .badge--transport {
@@ -222,13 +271,6 @@ h1 {
   color: var(--papier);
 }
 
-.message {
-  margin: 0;
-  color: var(--texte-secondaire);
-  font-size: 15px;
-  line-height: 1.5;
-}
-
 .boutons {
   display: flex;
   flex-direction: column;
@@ -237,6 +279,10 @@ h1 {
 }
 
 .principal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   min-height: 54px;
   border: 0;
   border-radius: 8px;
@@ -244,6 +290,14 @@ h1 {
   color: var(--sur-accent);
   font-size: 16px;
   font-weight: 700;
+}
+
+.principal svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .contour {

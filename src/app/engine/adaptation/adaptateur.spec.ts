@@ -79,7 +79,7 @@ describe('adaptation : proposition R2 (initiative mixte)', () => {
     expect(propose.configuration.proposition).toMatchObject({
       type: 'economie',
       titre: 'Activer le mode économie ?',
-      message: "Votre téléphone n'est pas en charge (19 %) et il vous reste environ 45 minutes. Animations coupées, audio et vidéo masqués.",
+      message: "Votre téléphone n'est pas en charge et il vous reste environ 45 minutes.",
       accepter: 'Activer',
       refuser: 'Plus tard',
     });
@@ -151,6 +151,13 @@ describe('adaptation : R6 et confirmations', () => {
     });
     expect(e.pause).toBeNull();
     expect(adaptateur.repondre('reprise', false).configuration.proposition).toBeNull();
+  });
+
+  it('« Où êtes-vous ? » nomme les deux sources en désaccord', () => {
+    const { traiter } = chaine();
+    expect(traiter(frise('08:53:00', desaccord)).configuration.proposition?.message).toBe(
+      'Le GPS indique le campus, mais le Wi-Fi indique la maison. Plutôt que de deviner, on vous demande.',
+    );
   });
 
   it('« Ignorer et garder l’affichage sûr » masque la question tant que le contexte reste incertain', () => {

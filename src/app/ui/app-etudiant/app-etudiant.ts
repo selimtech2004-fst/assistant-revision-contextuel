@@ -14,7 +14,7 @@ import { SourceNavigateur } from '../../context/sources/source-navigateur';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { EcranEtudiant } from '../ecran-etudiant/ecran-etudiant';
 import { PanneauContexte } from '../panneau-contexte/panneau-contexte';
-import { EtatReessai } from '../presentation';
+import { EtatReessai, affichageBureau } from '../presentation';
 
 export const SOURCE_NAVIGATEUR = 'navigateur';
 
@@ -38,6 +38,8 @@ export class AppEtudiant implements OnInit, OnDestroy {
   protected readonly erreur = signal<string | null>(null);
   /** Le fond autour de l'écran suit le mode (standard, transport, soir). */
   protected readonly mode = computed(() => this.assistant.configuration()?.mode ?? 'standard');
+  /** Écran PC (deux colonnes) : toute la largeur de la fenêtre. */
+  protected readonly large = computed(() => affichageBureau(this.assistant.configuration()));
 
   /** « Réessayer » n'a de sens que sur la vraie connexion (pas sur le réseau d'un scénario). */
   protected readonly reessai = computed<EtatReessai | null>(() => {
