@@ -29,50 +29,6 @@
   color: var(--texte-doux);
 }
 
-/* Activité dont le contenu n'est pas simulé */
-.activite {
-  gap: 12px;
-  padding: 20px;
-}
-
-.retour {
-  display: flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--cible-min);
-  padding: 0 14px;
-  border: 1.5px solid var(--bordure);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--texte);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.surtitre {
-  margin-top: 12px;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-
-.activite h1 {
-  margin: 0;
-  font-size: 30px;
-  font-weight: 800;
-  font-stretch: 88%;
-  line-height: 1.1;
-}
-
-.activite p {
-  margin: 0;
-  color: var(--texte-secondaire);
-  font-size: 15px;
-  line-height: 1.5;
-}
-
 /* Bandeau : feuille claire en bas de l'écran, après la question en cours (maquette EcranEconomie). */
 .bandeau {
   display: flex;

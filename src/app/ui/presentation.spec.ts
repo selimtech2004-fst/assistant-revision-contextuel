@@ -1,4 +1,5 @@
 import s1Json from '../../../public/data/scenarios/scenario_s1_trajet.json';
+import s4Json from '../../../public/data/scenarios/scenario_s4_erreurs.json';
 
 import { donneesCatalogue, donneesRegles } from '../../testing/fabriques';
 import { rejouerScenario } from '../engine/verification';
@@ -6,6 +7,7 @@ import { EtapeAssistant, Scenario } from '../modele';
 import {
   activitesEcran,
   confiance,
+  interdictionAudio,
   ligneTransport,
   progression,
   pucesContexte,
@@ -46,6 +48,17 @@ describe('données d’affichage des écrans de l’étudiant', () => {
     expect(x.alternative?.titreCourt).toBe('QCM rapide');
     expect(x.classement).toHaveLength(5);
     expect(x.autres.map((y) => y.id)).not.toContain(x.recommandee?.id);
+  });
+
+  it('son interdit (lecture à voix haute) : bruit fort, bruit inconnu, économie ; permis à la maison et dans la rue', () => {
+    expect(interdictionAudio(a('08:30'))).toBeNull();
+    expect(interdictionAudio(a('08:38'))).toBeNull();
+    expect(interdictionAudio(a('08:42'))).toBe('bruit trop fort (82 dB)');
+    const s4 = rejouerScenario(s4Json as unknown as Scenario, donneesRegles(), donneesCatalogue());
+    expect(interdictionAudio(s4[2].etape)).toBe("bruit inconnu : pas d'audio par sécurité");
+    expect(interdictionAudio(s4[4].etape)).toBeNull();
+    // Économie acceptée à 08:45, au calme à 08:58 : l'audio reste masqué tant que R2 dure.
+    expect(interdictionAudio(a('08:58'))).toBe('mode économie : audio masqué');
   });
 
   it('08:48 : les activités en ligne sont marquées « hors ligne » (hachurées)', () => {

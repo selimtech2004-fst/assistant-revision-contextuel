@@ -56,6 +56,16 @@ const copier = (e: EtatMoteur): EtatMoteur => ({ ...e, actives: new Map(e.active
 
 const PREFERENCES_PAR_DEFAUT: Preferences = { audio: true, animations: true };
 
+/**
+ * Début des raisons d'exclusion propres au son (bloc `if (a.audio)` de `exclusions`) : le lecteur audio
+ * de l'étudiant s'arrête pour les mêmes raisons (bruit fort ou inconnu, contexte incertain, économie).
+ */
+export const RAISONS_AUDIO = ['bruit trop fort', 'bruit inconnu', 'contexte incertain', 'audio désactivé', 'mode économie'] as const;
+
+export function estRaisonAudio(raison: string): boolean {
+  return RAISONS_AUDIO.some((debut) => raison.startsWith(debut));
+}
+
 export class MoteurRegles {
   private etat: EtatMoteur = etatInitial();
   /** État avant l'instant en cours : réévaluer le même instant (correction, Annuler) repart de là. */

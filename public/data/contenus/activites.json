@@ -29,7 +29,7 @@
       "titre": "QCM ciblé · points faibles",
       "chapitre": 11,
       "dureeMin": 15,
-      "detail": "12 questions",
+      "detail": "10 questions",
       "enLigne": false,
       "audio": false,
       "versionCourte": {
@@ -54,7 +54,7 @@
       "titre": "Résumé audio · le contexte",
       "chapitre": 8,
       "dureeMin": 12,
-      "detail": "streaming · casque conseillé",
+      "detail": "voix du navigateur · casque conseillé",
       "enLigne": true,
       "audio": true
     },

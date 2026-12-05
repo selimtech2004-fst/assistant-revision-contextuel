@@ -1,0 +1,106 @@
+{
+  "activite": "qcm-points-faibles",
+  "versionCourte": 5,
+  "questions": [
+    {
+      "id": "q01",
+      "chapitre": 11,
+      "question": "Dans une règle ECA, que désigne le « C » ?",
+      "choix": [
+        "Le contexte mesuré par les capteurs",
+        "La condition qui doit être vraie pour agir",
+        "La confiance minimale exigée",
+        "La correction faite par l'étudiant"
+      ],
+      "bonne": 1,
+      "explication": "Événement, Condition, Action : l'événement déclenche l'évaluation, la condition autorise, l'action change l'interface."
+    },
+    {
+      "id": "q02",
+      "chapitre": 8,
+      "question": "Le niveau de batterie appartient à quelle dimension du contexte ?",
+      "choix": ["Utilisateur", "Plateforme", "Environnement", "Tâche"],
+      "bonne": 1,
+      "explication": "La batterie, le réseau et l'écran décrivent la plateforme (P) ; le lieu et le bruit, l'environnement (E) ; le temps libre et l'examen, l'utilisateur (U)."
+    },
+    {
+      "id": "q03",
+      "chapitre": 11,
+      "question": "Le bus s'arrête 40 s à un feu rouge. Pourquoi le mode transport ne disparaît-il pas ?",
+      "choix": [
+        "La règle R1 a été désactivée",
+        "L'hystérésis : la sortie exige moins de 5 km/h pendant 2 min",
+        "Le GPS est perdu dans le tunnel",
+        "Le mode transport ne se quitte jamais"
+      ],
+      "bonne": 1,
+      "explication": "Deux seuils et une durée : on entre au-dessus de 15 km/h pendant 30 s, on sort sous 5 km/h pendant 2 min. L'interface n'oscille pas à chaque arrêt."
+    },
+    {
+      "id": "q04",
+      "chapitre": 10,
+      "question": "La confiance du lieu tombe à 0,42. Que fait l'interface ?",
+      "choix": [
+        "Elle applique quand même la règle la plus forte",
+        "Elle passe en affichage sûr et demande « Où êtes-vous ? »",
+        "Elle choisit le lieu le plus probable sans rien dire",
+        "Elle ferme la session de révision"
+      ],
+      "bonne": 1,
+      "explication": "Sous 0,60, aucune adaptation : affichage sûr, pas d'audio, et une question à l'étudiant. Mieux vaut demander que deviner."
+    },
+    {
+      "id": "q05",
+      "chapitre": 13,
+      "question": "Le mode transport s'active alors que l'étudiant est assis dans une bibliothèque calme. C'est…",
+      "choix": ["un faux positif", "un faux négatif", "un vrai positif", "un effet d'hystérésis"],
+      "bonne": 0,
+      "explication": "Faux positif : l'adaptation se déclenche alors qu'elle n'aurait pas dû. Elle gêne et fait perdre confiance dans le système."
+    },
+    {
+      "id": "q06",
+      "chapitre": 8,
+      "question": "« 22 minutes avant le prochain cours » décrit quelle dimension du contexte ?",
+      "choix": ["Plateforme", "Environnement", "Utilisateur", "Réseau"],
+      "bonne": 2,
+      "explication": "Le temps disponible vient de l'agenda de l'étudiant : c'est une variable de l'utilisateur (U)."
+    },
+    {
+      "id": "q07",
+      "chapitre": 11,
+      "question": "Sous 20 % de batterie, le système propose le mode économie et l'étudiant choisit « Activer » ou « Plus tard ». Quelle est l'initiative ?",
+      "choix": ["Système", "Utilisateur", "Mixte", "Aucune"],
+      "bonne": 2,
+      "explication": "Le système propose, l'étudiant décide : c'est l'initiative mixte (R2)."
+    },
+    {
+      "id": "q08",
+      "chapitre": 13,
+      "question": "Dans un bus bruyant à 30 km/h, l'interface reste en mode standard. C'est…",
+      "choix": ["un faux positif", "un faux négatif", "un vrai négatif", "un contexte incertain"],
+      "bonne": 1,
+      "explication": "Faux négatif : la situation demandait une adaptation qui n'a pas eu lieu. L'aide n'arrive pas quand on en a besoin."
+    },
+    {
+      "id": "q09",
+      "chapitre": 11,
+      "question": "Une séance courte de 10 cartes après un appui sur « J'ai peu de temps » est une adaptation de quel type ?",
+      "choix": ["Présentation", "Contenu", "Navigation", "Interaction"],
+      "bonne": 1,
+      "explication": "R4 change ce qui est proposé (moins de cartes), pas l'apparence : adaptation de contenu, à l'initiative de l'utilisateur."
+    },
+    {
+      "id": "q10",
+      "chapitre": 10,
+      "question": "Pourquoi traiter le contexte en local, dans le navigateur ?",
+      "choix": [
+        "Pour envoyer la position plus vite à un serveur",
+        "Réseau mobile instable, vie privée et réactivité",
+        "Parce que les règles ECA l'imposent",
+        "Pour économiser la mémoire du téléphone"
+      ],
+      "bonne": 1,
+      "explication": "Dans le bus ou le tunnel, le réseau manque ; la position et le bruit restent sur l'appareil ; et l'interface réagit sans attendre un serveur."
+    }
+  ]
+}

@@ -62,16 +62,33 @@
           <app-ecran-flashcard class="vue" [configuration]="c" [catalogue]="catalogue()" (fermer)="accueil()" />
         }
         @case ('activite') {
-          <section class="vue activite" aria-labelledby="activite-titre">
-            <button type="button" class="retour" (click)="accueil()">
-              <app-icone nom="fermer" [taille]="20" />Retour
-            </button>
-            @if (activite(); as a) {
-              <span class="mono surtitre">{{ a.dureeMin }} MIN · {{ a.detail }}</span>
-              <h1 id="activite-titre">{{ a.titre }}</h1>
+          @if (activiteOuverte(); as a) {
+            @switch (a.type) {
+              @case ('qcm') {
+                <app-ecran-qcm class="vue" [titre]="a.titre" [courte]="a.courte" [catalogue]="catalogue()" (fermer)="accueil()" />
+              }
+              @case ('annales') {
+                <app-ecran-annales
+                  class="vue"
+                  [etape]="e"
+                  [titre]="a.titre"
+                  [dureeCourteMin]="a.courte ? a.dureeMin : null"
+                  (fermer)="accueil()"
+                />
+              }
+              @default {
+                <app-ecran-resume
+                  class="vue"
+                  [configuration]="c"
+                  [catalogue]="catalogue()"
+                  [chapitre]="a.chapitre"
+                  [ecoute]="a.type === 'audio'"
+                  [interdiction]="interdictionAudio()"
+                  (fermer)="accueil()"
+                />
+              }
             }
-            <p>Contenu non simulé dans cette démonstration : seules les flashcards sont jouables.</p>
-          </section>
+          }
         }
         @default {
           @if (c.mode === 'transport') {

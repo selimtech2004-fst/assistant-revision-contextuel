@@ -1,5 +1,50 @@
 [
   {
+    "activite": "audio-ch8",
+    "titre": "Le contexte et sa modélisation",
+    "chapitre": 8,
+    "idees": [
+      "Le contexte, c'est ce qui caractérise la situation de l'utilisateur.",
+      "Trois dimensions : utilisateur, plateforme, environnement (U, P, E).",
+      "Chaque valeur a une source et une confiance."
+    ],
+    "paragraphes": [
+      "Le contexte regroupe les informations qui décrivent la situation d'interaction : qui est l'utilisateur, sur quel appareil il travaille et dans quel environnement il se trouve. Une application sensible au contexte s'en sert pour adapter son interface sans qu'on le lui demande.",
+      "On le modélise selon trois dimensions. L'utilisateur : temps disponible, échéance d'examen, préférences. La plateforme : terminal, taille d'écran, batterie, réseau. L'environnement : lieu, bruit, vitesse, heure.",
+      "Chaque variable vient d'une source, comme le GPS, le micro, le système ou l'agenda, avec une confiance entre 0 et 1. Une valeur hors plage est rejetée, une valeur ancienne perd de sa confiance, et deux sources en désaccord font baisser la confiance."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Tâches et scénarios",
+    "chapitre": 9,
+    "idees": [
+      "Partir des tâches de l'étudiant, pas des capteurs.",
+      "Un scénario raconte une situation réelle, minute par minute.",
+      "Chaque état du scénario a un résultat attendu."
+    ],
+    "paragraphes": [
+      "La conception commence par les tâches : réviser une notion, s'entraîner sur des annales, relire avant de dormir. Pour chacune, on se demande ce qui change selon la situation : le temps disponible, l'attention possible, les mains libres ou non.",
+      "Un scénario décrit une situation concrète dans le temps, comme le trajet du matin de la maison à la salle de cours. Il fait apparaître les moments où l'interface doit changer, et ceux où elle doit rester stable.",
+      "Chaque état du scénario précise le contexte mesuré et l'écran attendu. Ces attentes servent ensuite de tests : on rejoue le scénario et on compare."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Architecture d'un système sensible au contexte",
+    "chapitre": 10,
+    "idees": [
+      "Une chaîne : acquisition, contexte, règles, adaptation, interface.",
+      "Le contexte brut est interprété avant d'être utilisé.",
+      "Traitement local : réseau instable, vie privée, réactivité."
+    ],
+    "paragraphes": [
+      "Les capteurs fournissent des valeurs brutes. L'acquisition les normalise et rejette les valeurs impossibles. Le gestionnaire de contexte les interprète : 82 dB devient « bruyant », 25 km/h devient « en déplacement ».",
+      "Le moteur de règles décide à partir du contexte interprété, puis l'adaptation traduit la décision en configuration d'écran. L'étudiant peut corriger ce que le système a compris, et sa correction remonte dans la chaîne.",
+      "Tout se fait sur l'appareil. Dans le bus ou le tunnel, le réseau manque ; la position et le bruit sont des données personnelles ; et l'interface réagit sans attendre un serveur."
+    ]
+  },
+  {
     "activite": "resume-express-ch11",
     "titre": "Résumé express · adaptation dynamique",
     "chapitre": 11,
@@ -12,6 +57,36 @@
       "Une adaptation n'a de valeur que si l'étudiant la comprend et peut la défaire : chaque changement fort affiche « Pourquoi ? » et « Annuler ».",
       "Les règles ECA séparent ce qui déclenche (événement), ce qui autorise (condition) et ce qui change (action). Écrites dans un fichier, elles se modifient sans toucher au code.",
       "Un seuil unique fait clignoter l'interface quand la mesure hésite. L'hystérésis fixe un seuil d'entrée, un seuil de sortie et une durée minimale."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Simuler le contexte",
+    "chapitre": 12,
+    "idees": [
+      "Simuler les capteurs pour tester sans sortir.",
+      "Une frise d'états, avec des mesures cachées pour les durées.",
+      "Simuler aussi les pannes : hors plage, capteur muet, permission refusée."
+    ],
+    "paragraphes": [
+      "On ne peut pas monter dans un bus à chaque test. Les capteurs sont donc simulés : un fichier décrit, pour chaque instant, la batterie, le réseau, le lieu, le bruit et la vitesse, avec leur confiance.",
+      "Le scénario se rejoue comme une frise. Les durées des règles se mesurent sur l'horloge simulée, et quelques mesures cachées entre deux états vérifient qu'une condition tient bien 30 secondes.",
+      "Un bon jeu de scénarios contient aussi des cas d'erreur : bruit à 140 dB, GPS muet dans un tunnel, micro refusé, deux sources en désaccord. On vérifie que l'interface reste sûre et pose une question plutôt que de deviner."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Évaluer les adaptations",
+    "chapitre": 13,
+    "idees": [
+      "Faux positif : une adaptation qui n'aurait pas dû se déclencher.",
+      "Faux négatif : une adaptation attendue qui n'a pas eu lieu.",
+      "Mesurer aussi la compréhension : « Pourquoi ? » et « Annuler »."
+    ],
+    "paragraphes": [
+      "Une adaptation se juge sur la situation réelle. Le mode transport dans une bibliothèque calme est un faux positif : il gêne et fait perdre confiance. Le mode standard dans un bus bruyant est un faux négatif : l'aide n'arrive pas.",
+      "Le tableau de validation liste des situations, le résultat attendu, le problème observé et la correction apportée : une hystérésis contre l'oscillation, un seuil de confiance contre le GPS imprécis.",
+      "Auprès des étudiants, on mesure le taux d'annulation, le temps pour retrouver une activité et la compréhension de l'explication. Une adaptation souvent annulée est une adaptation à revoir."
     ]
   }
 ]

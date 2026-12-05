@@ -1,6 +1,8 @@
 /**
  * Écran de l'étudiant : choisit l'écran à afficher selon la configuration produite par la chaîne
- * (question, fin de session, Pourquoi ?, flashcards, transport, standard ou soir) et transmet ses gestes.
+ * (question, fin de session, Pourquoi ?, activités, transport, standard ou soir) et transmet ses gestes.
+ * Toutes les activités sont jouables : flashcards, QCM, résumé, écoute du résumé, annales (une question par
+ * écran sur téléphone ; sur PC, les annales sont dans l'écran bureau).
  *
  * Il ne dépend que d'AdaptationService : la console (/demo) l'affiche dans le téléphone, /app l'affiche seul
  * (`autonome` : écran « Mon profil » et bouton « Réessayer » sur la vraie connexion).
@@ -22,23 +24,39 @@ import {
 } from '@angular/core';
 
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
-import { Ambiance, Correction, ModeVisuel, TypeProposition } from '../../modele';
+import { Ambiance, Correction, ModeVisuel, TypeActivite, TypeProposition } from '../../modele';
 import { SessionAnnales } from '../annales/session-annales';
+import { EcranAnnales } from '../ecran-annales/ecran-annales';
 import { EcranBureau } from '../ecran-bureau/ecran-bureau';
 import { EcranFinSession } from '../ecran-fin-session/ecran-fin-session';
 import { EcranFlashcard } from '../ecran-flashcard/ecran-flashcard';
 import { EcranProfil } from '../ecran-profil/ecran-profil';
 import { EcranPourquoi } from '../ecran-pourquoi/ecran-pourquoi';
+import { EcranQcm } from '../ecran-qcm/ecran-qcm';
 import { EcranQuestion } from '../ecran-question/ecran-question';
+import { EcranResume } from '../ecran-resume/ecran-resume';
 import { EcranStandard } from '../ecran-standard/ecran-standard';
 import { EcranTransport } from '../ecran-transport/ecran-transport';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
-import { Icone } from '../icone/icone';
-import { Annulation, EtatReessai, LIBELLES_ANNULER, activitesEcran, affichageBureau } from '../presentation';
+import { Annulation, EtatReessai, LIBELLES_ANNULER, affichageBureau, interdictionAudio } from '../presentation';
 import { adaptationsDuTrajet } from '../trajet';
 
 /** Écran ouvert par l'étudiant ; l'accueil suit le mode (standard, transport, soir). */
 type Vue = 'accueil' | 'flashcards' | 'pourquoi' | 'contexte' | 'activite' | 'profil';
+
+/**
+ * Activité ouverte (hors flashcards), figée à l'ouverture : un QCM rapide ouvert dans le bus reste à 5 questions
+ * même si le mode transport s'arrête pendant la séance.
+ */
+interface ActiviteOuverte {
+  id: string;
+  type: Exclude<TypeActivite, 'flashcards'>;
+  titre: string;
+  chapitre: number | null;
+  /** Version courte (QCM rapide, annales partie 1) ; sa durée en minutes. */
+  courte: boolean;
+  dureeMin: number;
+}
 
 /** Écrans d'information : ils décrivent le contexte d'avant et se referment quand le mode change. */
 const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'profil'];
@@ -54,7 +72,9 @@ const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'profil'];
     EcranQuestion,
     EcranFinSession,
     EcranProfil,
-    Icone,
+    EcranQcm,
+    EcranResume,
+    EcranAnnales,
   ],
   templateUrl: './ecran-etudiant.html',
   styleUrl: './ecran-etudiant.css',
@@ -90,8 +110,13 @@ export class EcranEtudiant {
   });
   /** Frise de la fin de session : les adaptations vécues depuis le début (calculée seulement si l'écran s'affiche). */
   protected readonly trajet = computed(() => adaptationsDuTrajet(this.assistant.deroulement()));
-  /** Activité ouverte hors flashcards (contenu non simulé). */
-  protected readonly activiteOuverte = signal<string | null>(null);
+  /** Activité ouverte hors flashcards : QCM, résumé, écoute, annales sur téléphone. */
+  protected readonly activiteOuverte = signal<ActiviteOuverte | null>(null);
+  /** Son interdit maintenant (bruit fort ou inconnu, contexte incertain, économie) : l'écoute s'arrête. */
+  protected readonly interdictionAudio = computed(() => {
+    const e = this.etape();
+    return e ? interdictionAudio(e) : null;
+  });
 
   protected readonly proposition = computed(() => this.configuration()?.proposition ?? null);
   /** « Où êtes-vous ? » et la fin de session remplacent l'écran. */
@@ -118,12 +143,6 @@ export class EcranEtudiant {
   protected readonly actionPourquoi = computed(() => {
     const regle = this.configuration()?.pourquoi.regle;
     return regle ? (this.assistant.regle(regle)?.action ?? null) : null;
-  });
-  protected readonly activite = computed(() => {
-    const id = this.activiteOuverte();
-    const e = this.etape();
-    if (!id || !e) return null;
-    return activitesEcran(e, this.catalogue()).classement.find((a) => a.id === id) ?? null;
   });
   /** Bandeau économie (maquette EcranEconomie) : niveau de la batterie et ce que le mode change. */
   protected readonly batterie = computed(() => {
@@ -160,15 +179,24 @@ export class EcranEtudiant {
   }
 
   protected commencer(id: string): void {
-    const type = this.catalogue()?.activites.find((a) => a.id === id)?.type;
-    if (type === 'flashcards') {
+    const activite = this.catalogue()?.activites.find((a) => a.id === id);
+    if (!activite) return;
+    if (activite.type === 'flashcards') {
       void this.seance.preparer();
       if (this.seance.terminee()) this.seance.recommencer();
       this.vue.set('flashcards');
-    } else {
-      this.activiteOuverte.set(id);
-      this.vue.set('activite');
+      return;
     }
+    const score = this.etape()?.decision.classement.find((s) => s.activiteId === id);
+    this.activiteOuverte.set({
+      id,
+      type: activite.type,
+      titre: score?.titre ?? activite.titre,
+      chapitre: activite.chapitre,
+      courte: score?.version === 'courte',
+      dureeMin: score?.dureeMin ?? activite.dureeMin,
+    });
+    this.vue.set('activite');
   }
 
   protected annuler(regle: string): void {

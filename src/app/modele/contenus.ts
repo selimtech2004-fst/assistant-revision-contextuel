@@ -65,10 +65,30 @@ export interface SujetAnnales {
   questions: QuestionAnnale[];
 }
 
+/** Une page de lecture par chapitre ; `activite` : l'activité qui l'ouvre (résumé express, résumé audio), sinon null. */
 export interface Resume {
-  activite: string;
+  activite: string | null;
   titre: string;
   chapitre: number;
   idees: string[];
   paragraphes: string[];
+}
+
+export interface QuestionQcm {
+  id: string;
+  chapitre: number;
+  question: string;
+  /** Quatre réponses possibles. */
+  choix: string[];
+  /** Indice de la bonne réponse dans `choix`. */
+  bonne: number;
+  /** Affichée juste après la réponse (correction immédiate). */
+  explication: string;
+}
+
+export interface PaquetQcm {
+  activite: string;
+  /** Nombre de questions du « QCM rapide » (version courte) : les premières. */
+  versionCourte: number;
+  questions: QuestionQcm[];
 }

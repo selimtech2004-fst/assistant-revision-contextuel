@@ -196,7 +196,7 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 
 ## Écrans à produire
 1. Console de démo : console à gauche, téléphone (390×844) à droite, lecture de la frise, journal ECA. **Fait (étape 12)**.
-2. Étudiant : standard, transport, flashcards (retourner, je sais / à revoir), pourquoi (score), économie, hors ligne, incertain, fin de session, soir. **Fait (étape 13)** : économie en bandeau, hors ligne dans l'écran transport (panneau hachuré, « Indisponible sans réseau ») et dans l'accueil, soir = accueil aux couleurs du soir. Seules les flashcards sont jouables ; les autres activités ouvrent « contenu non simulé ».
+2. Étudiant : standard, transport, flashcards (retourner, je sais / à revoir), pourquoi (score), économie, hors ligne, incertain, fin de session, soir. **Fait (étape 13)** : économie en bandeau, hors ligne dans l'écran transport (panneau hachuré, « Indisponible sans réseau ») et dans l'accueil, soir = accueil aux couleurs du soir. Toutes les activités sont jouables (plus de « contenu non simulé ») : voir « Activités jouables ».
    **Étape 13 bis** : /app (écran seul, source navigateur, panneau Contexte, Mon profil, Réessayer, frise du trajet).
 3. PC bibliothèque (deux colonnes, raccourcis clavier). **Fait (étape 16)**, voir plus bas.
 4. Administration des règles (activer/désactiver, ajouter, exporter rules.json). **Fait (étape 17)**, voir plus bas.
@@ -246,3 +246,10 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 3. Console de démo fonctionnelle (même sans beau design).
 4. Écrans étudiant et 6 modes.
 5. Éditeur de règles, cas d'erreur, finitions, déploiement (GitHub Pages).
+
+## Activités jouables (`ui/ecran-qcm`, `ui/ecran-resume`, `ui/ecran-annales`, `ui/audio`)
+- **QCM** (`qcm.json`, 10 questions du cours ; QCM rapide = 5) : correction immédiate avec explication, score final, liste « À revoir ». Clavier : 1–6 ou A–F, flèche droite.
+- **Résumé** (`resumes.json`, une page par chapitre 8 à 13) : suit le mode (gros texte en transport, couleurs du soir), pages précédente / suivante.
+- **Écoute** : même page lue par `speechSynthesis` (`SyntheseNavigateur`, `LecteurVocal`) : une phrase par énoncé, paragraphe lu surligné, lecture, pause (= coupe et redit la phrase), vitesses 0,75–1,5×. Interdite d'après les raisons d'exclusion du moteur (`estRaisonAudio`, `interdictionAudio`) : bruit fort ou inconnu, contexte incertain, mode économie ; une lecture en cours s'arrête avec la raison.
+- **Annales sur téléphone** : mêmes sujets que sur PC, une question par écran, chronomètre, brouillon partagé avec le PC (`SessionAnnales`), version courte si proposée, bilan.
+- `ui/activite-commune.css` : styles partagés des trois écrans.

@@ -8,6 +8,7 @@ import {
   CatalogueActivites,
   FichierRegles,
   PaquetFlashcards,
+  PaquetQcm,
   ReferenceScenario,
   Resume,
   Scenario,
@@ -56,6 +57,10 @@ export class ChargeurDonnees {
 
   resumes(): Promise<Resume[]> {
     return this.lire('contenus/resumes.json');
+  }
+
+  qcm(): Promise<PaquetQcm> {
+    return this.lire('contenus/qcm.json');
   }
 
   private lire<T>(chemin: string): Promise<T> {

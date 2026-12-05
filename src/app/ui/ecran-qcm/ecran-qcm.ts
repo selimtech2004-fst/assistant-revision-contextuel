@@ -1,0 +1,130 @@
+/**
+ * QCM (qcm.json) : une question par fiche, quatre réponses, correction immédiate avec l'explication,
+ * puis le score et les questions à revoir. Le « QCM rapide » (version courte, transport ou temps court)
+ * garde les premières questions.
+ */
+
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+
+import { CatalogueActivites } from '../../modele';
+import { ContenusRevision } from '../contenus-revision';
+import { Icone } from '../icone/icone';
+
+export const LETTRES = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+@Component({
+  selector: 'app-ecran-qcm',
+  imports: [Icone],
+  templateUrl: './ecran-qcm.html',
+  styleUrls: ['../activite-commune.css', './ecran-qcm.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(keydown)': 'clavier($event)' },
+})
+export class EcranQcm {
+  private readonly contenus = inject(ContenusRevision);
+  private readonly injector = inject(Injector);
+
+  readonly titre = input('QCM');
+  /** QCM rapide : les premières questions seulement. */
+  readonly courte = input(false);
+  readonly catalogue = input<CatalogueActivites | null>(null);
+  readonly fermer = output<void>();
+
+  private readonly enonce = viewChild<ElementRef<HTMLElement>>('enonce');
+  private readonly bilan = viewChild<ElementRef<HTMLElement>>('bilan');
+
+  protected readonly lettres = LETTRES;
+  protected readonly questions = computed(() => {
+    const p = this.contenus.qcm();
+    if (!p) return [];
+    return this.courte() ? p.questions.slice(0, p.versionCourte) : p.questions;
+  });
+  protected readonly index = signal(0);
+  /** Réponse choisie (indice) pour chaque question déjà jouée. */
+  protected readonly reponses = signal<number[]>([]);
+  protected readonly question = computed(() => this.questions()[this.index()] ?? null);
+  protected readonly choisie = computed(() => this.reponses()[this.index()] ?? null);
+  protected readonly bonnes = computed(() => this.reponses().filter((r, i) => r === this.questions()[i]?.bonne).length);
+  protected readonly terminee = computed(() => this.questions().length > 0 && this.index() >= this.questions().length);
+  protected readonly derniere = computed(() => this.index() === this.questions().length - 1);
+  protected readonly segments = computed(() =>
+    this.questions().map((q, i) => {
+      const r = this.reponses()[i];
+      if (r !== undefined) return r === q.bonne ? 'faite' : 'fausse';
+      return i === this.index() ? 'courante' : 'a-venir';
+    }),
+  );
+  protected readonly aRevoir = computed(() =>
+    this.questions().flatMap((q, i) => {
+      const r = this.reponses()[i];
+      return r !== undefined && r !== q.bonne ? [{ question: q, bonne: `${LETTRES[q.bonne]} · ${q.choix[q.bonne]}` }] : [];
+    }),
+  );
+  /** « CH. 11 · ADAPTATION DYNAMIQUE » */
+  protected readonly chapitre = computed(() => {
+    const q = this.question();
+    if (!q) return '';
+    const titre = this.catalogue()?.chapitres.find((c) => c.numero === q.chapitre)?.titre;
+    return `CH. ${q.chapitre}${titre ? ' · ' + titre : ''}`.toUpperCase();
+  });
+  protected readonly appreciation = computed(() => {
+    const part = this.bonnes() / Math.max(1, this.questions().length);
+    if (part === 1) return 'Sans faute.';
+    if (part >= 0.7) return 'Bien : quelques points à revoir.';
+    if (part >= 0.5) return 'À consolider : relisez les explications.';
+    return 'À retravailler : relisez le résumé des chapitres.';
+  });
+
+  constructor() {
+    this.contenus.chargerQcm();
+  }
+
+  protected choisir(choix: number): void {
+    const q = this.question();
+    if (!q || this.choisie() !== null || choix >= q.choix.length) return;
+    this.reponses.update((r) => {
+      const suite = [...r];
+      suite[this.index()] = choix;
+      return suite;
+    });
+  }
+
+  /** Question suivante, ou le score après la dernière ; le focus suit (lecteur d'écran, clavier). */
+  protected suivante(): void {
+    if (this.choisie() === null) return;
+    this.index.update((i) => i + 1);
+    afterNextRender(() => (this.enonce() ?? this.bilan())?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected recommencer(): void {
+    this.index.set(0);
+    this.reponses.set([]);
+    afterNextRender(() => this.enonce()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  /** 1 à 4 ou A à D choisissent ; flèche droite passe à la suite une fois la réponse donnée. */
+  protected clavier(e: KeyboardEvent): void {
+    if (e.ctrlKey || e.metaKey || e.altKey || !this.question()) return;
+    const touche = e.key.toUpperCase();
+    const choix = /^[1-6]$/.test(touche) ? Number(touche) - 1 : LETTRES.indexOf(touche);
+    if (choix >= 0 && this.choisie() === null) {
+      e.preventDefault();
+      this.choisir(choix);
+    } else if (e.key === 'ArrowRight' && this.choisie() !== null) {
+      e.preventDefault();
+      this.suivante();
+    }
+  }
+}

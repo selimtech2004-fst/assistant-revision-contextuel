@@ -14,6 +14,7 @@ import {
   TypeActivite,
   nombre,
 } from '../modele';
+import { estRaisonAudio } from '../engine/rules-engine/moteur-regles';
 
 export interface ActiviteAffichee {
   id: string;
@@ -74,6 +75,15 @@ function afficher(s: ScoreActivite, catalogue: CatalogueActivites | null): Activ
     raisons: s.raisonsExclusion.join(' · '),
     horsLigne: s.raisonsExclusion.includes('hors ligne'),
   };
+}
+
+/**
+ * Pourquoi le son est interdit maintenant (bruit fort ou inconnu, contexte incertain, mode économie) : la raison
+ * d'exclusion de l'activité audio donnée par le moteur ; null : la lecture à voix haute est permise.
+ */
+export function interdictionAudio(etape: EtapeAssistant): string | null {
+  const audio = etape.decision.classement.find((s) => s.type === 'audio');
+  return audio?.raisonsExclusion.find(estRaisonAudio) ?? null;
 }
 
 /** « QCM ciblé · points faibles » → « QCM ciblé » ; « Annales 2025 — partie 1 » → « Annales 2025 ». */

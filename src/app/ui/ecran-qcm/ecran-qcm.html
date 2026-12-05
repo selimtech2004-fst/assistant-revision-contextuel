@@ -1,0 +1,96 @@
+<div class="haut">
+  <button type="button" class="fermer" aria-label="Quitter le QCM" (click)="fermer.emit()">
+    <app-icone nom="fermer" [taille]="22" />
+  </button>
+  @if (terminee()) {
+    <span class="mono compteur">QCM TERMINÉ</span>
+  } @else if (question()) {
+    <span class="mono compteur">QUESTION <span class="accent">{{ index() + 1 }}</span> / {{ questions().length }}</span>
+  } @else {
+    <span></span>
+  }
+  <span class="mono droite">{{ bonnes() }} bonne{{ bonnes() > 1 ? 's' : '' }}</span>
+</div>
+
+<div class="segments" aria-hidden="true">
+  @for (s of segments(); track $index) {
+    <span [class]="s"></span>
+  }
+</div>
+
+@if (terminee()) {
+  <article class="fiche" aria-labelledby="qcm-score">
+    <span class="fiche-haut"><span class="chapitre">{{ titre().toUpperCase() }}</span><span class="mono cote">SCORE</span></span>
+    <div class="fiche-corps">
+      <p class="score" id="qcm-score" tabindex="-1" #bilan>
+        <span class="mono">{{ bonnes() }}/{{ questions().length }}</span>&ngsp;<span>bonnes réponses</span>
+      </p>
+      <p class="fin-texte">{{ appreciation() }}</p>
+      @if (aRevoir().length) {
+        <span class="fin-titre">À revoir</span>
+        <ul class="liste-fin">
+          @for (r of aRevoir(); track r.question.id) {
+            <li>
+              <span>{{ r.question.question }}</span>&ngsp;
+              <span class="mono">Réponse : {{ r.bonne }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </article>
+  <div class="paire">
+    <button type="button" class="contour" (click)="recommencer()">RECOMMENCER</button>
+    <button type="button" class="plein" (click)="fermer.emit()">TERMINER</button>
+  </div>
+} @else if (question(); as q) {
+  @for (x of [q]; track x.id) {
+    <article class="fiche" aria-labelledby="qcm-enonce">
+      <span class="fiche-haut"><span class="chapitre">{{ chapitre() }}</span><span class="mono cote">QCM</span></span>
+      <div class="fiche-corps">
+        <h2 class="enonce" id="qcm-enonce" tabindex="-1" #enonce>{{ x.question }}</h2>
+        <ul class="choix">
+          @for (c of x.choix; track $index) {
+            @let juste = choisie() !== null && $index === x.bonne;
+            @let faux = choisie() === $index && $index !== x.bonne;
+            <li>
+              <button
+                type="button"
+                class="choix-bouton"
+                [class.juste]="juste"
+                [class.faux]="faux"
+                [class.repondu]="choisie() !== null"
+                [attr.aria-pressed]="choisie() === $index"
+                [attr.aria-disabled]="choisie() !== null"
+                (click)="choisir($index)"
+              >
+                <span class="mono lettre" aria-hidden="true">{{ lettres[$index] }}</span>&ngsp;
+                <span class="texte-choix">{{ c }}</span>
+                @if (juste) {
+                  <svg class="marque" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                  <span class="visuellement-cache">(bonne réponse)</span>
+                } @else if (faux) {
+                  <svg class="marque" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  <span class="visuellement-cache">(votre réponse, fausse)</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+        <div class="correction" role="status">
+          @if (choisie() !== null) {
+            <p class="verdict" [class.juste]="choisie() === x.bonne">
+              {{ choisie() === x.bonne ? 'Bonne réponse.' : 'Pas tout à fait : la bonne réponse est ' + lettres[x.bonne] + '.' }}
+            </p>
+            <p class="explication">{{ x.explication }}</p>
+          }
+        </div>
+      </div>
+    </article>
+  }
+  <button type="button" class="plein suivante" [disabled]="choisie() === null" (click)="suivante()">
+    {{ choisie() === null ? 'CHOISISSEZ UNE RÉPONSE' : derniere() ? 'VOIR LE SCORE' : 'QUESTION SUIVANTE' }}
+  </button>
+} @else {
+  <p class="chargement">Chargement des questions…</p>
+}

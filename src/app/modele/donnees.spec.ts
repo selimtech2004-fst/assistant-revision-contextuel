@@ -14,6 +14,7 @@ import activitesJson from '../../../public/data/contenus/activites.json';
 import flashcardsJson from '../../../public/data/contenus/flashcards.json';
 import annalesJson from '../../../public/data/contenus/annales.json';
 import resumesJson from '../../../public/data/contenus/resumes.json';
+import qcmJson from '../../../public/data/contenus/qcm.json';
 
 import {
   ACTIONS,
@@ -28,6 +29,7 @@ import {
   OPERATEURS,
   PLAGES,
   PaquetFlashcards,
+  PaquetQcm,
   STYLES_APPRENTISSAGE,
   RESEAUX,
   ReferenceScenario,
@@ -51,6 +53,7 @@ const catalogue = activitesJson as unknown as CatalogueActivites;
 const paquet = flashcardsJson as unknown as PaquetFlashcards;
 const annales = annalesJson as unknown as SujetAnnales;
 const resumes = resumesJson as unknown as Resume[];
+const qcm = qcmJson as unknown as PaquetQcm;
 
 const secondes = (heure: string): number => {
   const [h, m, s = 0] = heure.split(':').map(Number);
@@ -267,15 +270,40 @@ describe('contenus', () => {
     expect(activite.versionCourte?.dureeMin).toBe(20);
   });
 
-  it('a un résumé express de 3 idées', () => {
-    expect(resumes.map((r) => r.activite)).toContain('resume-express-ch11');
-    expect(resumes[0].idees.length).toBe(3);
+  it('a une page de résumé par chapitre (3 idées, des paragraphes), ouverte par le résumé express et le résumé audio', () => {
+    expect(resumes.map((r) => r.chapitre)).toEqual(catalogue.chapitres.map((c) => c.numero));
+    for (const r of resumes) {
+      expect(r.idees.length).toBe(3);
+      expect(r.paragraphes.length).toBeGreaterThan(0);
+    }
+    for (const a of catalogue.activites.filter((x) => x.type === 'resume' || x.type === 'audio')) {
+      expect(resumes.find((r) => r.activite === a.id)?.chapitre).toBe(a.chapitre);
+    }
+  });
+
+  it('a un QCM de 10 questions à 4 réponses, une bonne réponse et une explication chacune ; QCM rapide = 5', () => {
+    const chapitres = catalogue.chapitres.map((c) => c.numero);
+    const activite = catalogue.activites.find((a) => a.id === qcm.activite)!;
+    expect(activite.type).toBe('qcm');
+    expect(qcm.questions.length).toBe(10);
+    expect(activite.detail).toBe('10 questions');
+    expect(qcm.versionCourte).toBe(5);
+    expect(activite.versionCourte?.detail).toBe('5 questions');
+    expect(new Set(qcm.questions.map((q) => q.id)).size).toBe(10);
+    for (const q of qcm.questions) {
+      expect(q.choix.length).toBe(4);
+      expect(new Set(q.choix).size).toBe(4);
+      expect(q.bonne).toBeGreaterThanOrEqual(0);
+      expect(q.bonne).toBeLessThan(4);
+      expect(q.explication.length).toBeGreaterThan(20);
+      expect(chapitres).toContain(q.chapitre);
+    }
   });
 });
 
 describe('textes', () => {
   it('ne contiennent aucun émoji', () => {
-    const tout = JSON.stringify([regles, index, scenarios, catalogue, paquet, annales, resumes]);
+    const tout = JSON.stringify([regles, index, scenarios, catalogue, paquet, annales, resumes, qcm]);
     expect(tout).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 });

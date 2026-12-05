@@ -1,0 +1,123 @@
+/* QCM : réponses sur la fiche, correction immédiate (couleur + coche ou croix + texte). */
+.enonce {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  font-stretch: 90%;
+  line-height: 1.2;
+}
+
+.enonce:focus {
+  outline: none;
+}
+
+.choix {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choix-bouton {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--papier-bleu-bord);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--encre);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.lettre {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  color: var(--bleu-bic);
+  font-size: 14px;
+}
+
+.texte-choix {
+  flex: 1;
+}
+
+.marque {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.choix-bouton.repondu {
+  cursor: default;
+}
+
+.choix-bouton.juste {
+  border-width: 2px;
+  border-color: var(--bleu-bic);
+  background: var(--papier-bleu);
+  color: var(--encre-bleue);
+}
+
+.choix-bouton.faux {
+  border-width: 2px;
+  border-color: var(--encre-rouge);
+  color: var(--encre-rouge);
+}
+
+.choix-bouton.faux .lettre {
+  color: var(--encre-rouge);
+}
+
+.correction:empty {
+  display: none;
+}
+
+.verdict {
+  margin: 0;
+  color: var(--encre-rouge);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.verdict.juste {
+  color: var(--bleu-bic);
+}
+
+.explication {
+  margin: 4px 0 0;
+  color: var(--encre-secondaire);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.suivante {
+  flex: none;
+}
+
+.score:focus {
+  outline: none;
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

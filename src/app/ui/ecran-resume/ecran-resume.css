@@ -1,0 +1,160 @@
+/* Résumé et écoute : page de lecture aux couleurs du mode ; gros texte en transport (:host(.grand)). */
+.lecteur {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 10px;
+}
+
+.lire {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+}
+
+.lire svg {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.vitesses {
+  display: flex;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.vitesses button {
+  min-width: 46px;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--texte);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vitesses button + button {
+  border-left: 1.5px solid var(--bordure);
+}
+
+.vitesses button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.etat-lecture {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--texte-doux);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.etat-lecture.alerte {
+  color: var(--texte);
+  font-weight: 600;
+}
+
+.page {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+  animation: apparition-ecran var(--duree-apparition) ease-out;
+}
+
+.page:focus {
+  outline: none;
+}
+
+.surtitre {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  font-stretch: 88%;
+  line-height: 1.1;
+}
+
+.essentiel {
+  padding: 12px 14px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface-accent);
+}
+
+.essentiel h2 {
+  margin: 0 0 6px;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.essentiel ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.paragraphe {
+  margin: 0;
+  border-radius: 4px;
+  font-size: 17px;
+  line-height: 1.55;
+  transition:
+    background-color var(--duree-mode) ease,
+    box-shadow var(--duree-mode) ease;
+}
+
+/* Paragraphe lu à voix haute : surligné comme au feutre. */
+.paragraphe.lu {
+  background: var(--surface-accent);
+  box-shadow: 0 0 0 6px var(--surface-accent);
+}
+
+/* Transport : une colonne de gros texte, lisible bras tendu dans un bus qui bouge. */
+:host(.grand) h1 {
+  font-size: 34px;
+}
+
+:host(.grand) .essentiel ol {
+  font-size: 22px;
+}
+
+:host(.grand) .paragraphe {
+  font-size: 23px;
+  line-height: 1.5;
+}
+
+:host(.grand) .paire .contour {
+  min-height: 76px;
+  font-size: 22px;
+}
