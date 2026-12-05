@@ -41,7 +41,17 @@
 
 <div class="corps">
   @for (n of notes(); track n.texte) {
-    <p class="note"><app-icone [nom]="n.icone" [taille]="18" />{{ n.texte }}</p>
+    @if (n.icone === 'hors-ligne' && reessai(); as r) {
+      <div class="note note--action">
+        <app-icone [nom]="n.icone" [taille]="18" /><span class="note-texte">{{ n.texte }}</span>
+        <button type="button" class="reessayer" [disabled]="r.enCours" (click)="reessayer.emit()">
+          {{ r.enCours ? 'Vérification…' : 'Réessayer' }}
+        </button>
+      </div>
+      <p class="mono verification" role="status">{{ r.message }}</p>
+    } @else {
+      <p class="note"><app-icone [nom]="n.icone" [taille]="18" />{{ n.texte }}</p>
+    }
   }
 
   @if (activites().recommandee; as r) {
@@ -122,4 +132,7 @@
     <app-icone nom="progres" [taille]="22" [trait]="1.8" />Progrès
   </button>
   <button type="button" (click)="contexte.emit()"><app-icone nom="contexte" [taille]="22" [trait]="1.8" />Contexte</button>
+  @if (avecProfil()) {
+    <button type="button" (click)="profil.emit()"><app-icone nom="profil" [taille]="22" [trait]="1.8" />Profil</button>
+  }
 </nav>

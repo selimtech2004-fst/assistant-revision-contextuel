@@ -20,7 +20,15 @@
           {{ horsLigneDepuis() ? 'Depuis ' + horsLigneDepuis() + ' · ' : '' }}contenus téléchargés seuls
         </span>
       </span>
+      @if (reessai(); as r) {
+        <button type="button" class="reessayer" [disabled]="r.enCours" (click)="reessayer.emit()">
+          {{ r.enCours ? 'Vérification…' : 'Réessayer' }}
+        </button>
+      }
     </div>
+    @if (reessai()?.message; as message) {
+      <span class="mono note" role="status">{{ message }}</span>
+    }
     @if (lieuEstime(); as note) {
       <span class="mono note">{{ note }}</span>
     }

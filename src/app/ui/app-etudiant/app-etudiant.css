@@ -1,0 +1,41 @@
+/*
+ * /app : l'écran de l'étudiant occupe toute la hauteur de la fenêtre.
+ * Téléphone : toute la largeur. Écran plus large : une colonne de lecture centrée, le fond suit le mode.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--fond);
+  color: var(--texte);
+}
+
+.principal {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+}
+
+.colonne {
+  width: 100%;
+  max-width: 640px;
+  height: 100%;
+}
+
+@media (min-width: 700px) {
+  .colonne {
+    border-right: 1px solid var(--bordure-douce);
+    border-left: 1px solid var(--bordure-douce);
+  }
+}
+
+.erreur {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--alerte-fond);
+  color: var(--alerte-texte);
+  font-weight: 600;
+}

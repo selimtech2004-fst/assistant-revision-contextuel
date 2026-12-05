@@ -146,6 +146,82 @@ h1 {
   font-size: 12px;
 }
 
+/* Frise « Votre trajet en N adaptations » : une ligne noire, l'heure et un badge par adaptation. */
+.trajet {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trajet h2 {
+  margin: 0;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.trajet ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trajet li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0 6px;
+  border-top: 2px solid var(--texte);
+}
+
+.trajet li .mono {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge {
+  align-self: flex-start;
+  padding: 3px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.badge--transport {
+  background: var(--jaune-transport);
+  color: var(--encre);
+}
+
+.badge--economie {
+  background: var(--gris-papier);
+  color: var(--encre);
+}
+
+.badge--hors-ligne {
+  background: var(--encre);
+  color: var(--papier);
+}
+
+.badge--standard {
+  background: var(--papier-bleu);
+  color: var(--encre-bleue);
+}
+
+.badge--soir {
+  background: var(--ambre-soir);
+  color: var(--encre);
+}
+
+.badge--courte {
+  background: var(--bleu-bic);
+  color: var(--papier);
+}
+
 .message {
   margin: 0;
   color: var(--texte-secondaire);

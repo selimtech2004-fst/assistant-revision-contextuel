@@ -28,6 +28,14 @@ export interface Publication {
   geste: GesteEtudiant | null;
 }
 
+/**
+ * Entrées gardées dans l'historique et le déroulement : une source en temps réel (/app, un relevé toutes les 5 s)
+ * ne doit pas faire grossir la mémoire sans fin. 2 000 relevés ≈ 2 h 45 ; un scénario en compte une quinzaine.
+ */
+export const MEMOIRE_MAX = 2000;
+
+const garder = <T>(liste: T[]): T[] => (liste.length > MEMOIRE_MAX ? liste.slice(-MEMOIRE_MAX) : liste);
+
 @Injectable({ providedIn: 'root' })
 export class AdaptationService {
   private readonly contexte = inject(ContexteService);
@@ -96,7 +104,13 @@ export class AdaptationService {
   corriger(correction: Correction): void {
     const adaptateur = this.exiger();
     this.contexte.corriger(correction);
-    this.publier(adaptateur.retraiter(this.contexte.courant()!), { type: 'corriger', correction });
+    const ctx = this.contexte.courant()!;
+    this.publier(adaptateur.retraiter(ctx), { type: 'corriger', correction });
+    const bruit = ctx.valeurs.bruitDb;
+    this.source?.retenirCorrection?.({
+      ...(correction.lieu ? { lieu: correction.lieu } : {}),
+      ...(correction.ambiance && typeof bruit === 'number' ? { bruitDb: bruit } : {}),
+    });
   }
 
   /** Geste de l'étudiant, ex. « appui-peu-de-temps ». */
@@ -116,8 +130,8 @@ export class AdaptationService {
   private publier(etape: EtapeAssistant, geste: GesteEtudiant | null): void {
     const remplacer = geste !== null;
     this._etape.set(etape);
-    this._historique.update((h) => (remplacer && h.length ? [...h.slice(0, -1), etape] : [...h, etape]));
-    if (this.echantillon) this._deroulement.update((d) => [...d, { echantillon: this.echantillon!, etape, geste }]);
+    this._historique.update((h) => garder(remplacer && h.length ? [...h.slice(0, -1), etape] : [...h, etape]));
+    if (this.echantillon) this._deroulement.update((d) => garder([...d, { echantillon: this.echantillon!, etape, geste }]));
     if (etape.pause) this.source?.mettreEnAttente?.(etape.pause);
     if (etape.reprendre) this.source?.reprendre?.();
   }

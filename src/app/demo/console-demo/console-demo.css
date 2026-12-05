@@ -160,6 +160,16 @@ button:disabled {
   font-weight: 700;
 }
 
+.lien-app {
+  display: flex;
+  align-items: center;
+  min-height: var(--cible-min);
+  padding: 0 4px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .erreur {
   margin: 0;
   padding: 12px 16px;

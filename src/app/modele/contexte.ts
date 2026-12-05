@@ -80,9 +80,24 @@ export interface Appareil {
   hauteur: number;
 }
 
+/** Préférence déclarée dans « Mon profil » : visuel (cartes, schémas) ou texte (résumés à lire). */
+export const STYLES_APPRENTISSAGE = ['visuel', 'texte'] as const;
+export type StyleApprentissage = (typeof STYLES_APPRENTISSAGE)[number];
+
 export interface Preferences {
   audio: boolean;
   animations: boolean;
+  /** Absente des scénarios : aucun bonus de préférence. */
+  style?: StyleApprentissage;
+}
+
+/** Profil de l'étudiant (/app), enregistré dans le navigateur : ce que l'agenda simulé donne dans les scénarios. */
+export interface Profil {
+  /** Heure du prochain cours aujourd'hui, « HH:MM » ; null : pas de cours prévu. */
+  prochainCours: string | null;
+  /** Date de l'examen, « AAAA-MM-JJ » ; null : pas encore saisie. */
+  dateExamen: string | null;
+  style: StyleApprentissage;
 }
 
 /** Contexte brut à un instant : ce que renvoient les capteurs simulés. */

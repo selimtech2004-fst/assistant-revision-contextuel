@@ -20,6 +20,10 @@
     { "terminal": "mobile", "type": "flashcards", "points": 20 },
     { "terminal": "pc", "type": "annales", "points": 20 }
   ],
+  "bonusPreference": [
+    { "style": "visuel", "type": "flashcards", "points": 10 },
+    { "style": "texte", "type": "resume", "points": 10 }
+  ],
   "regles": [
     {
       "id": "R1",

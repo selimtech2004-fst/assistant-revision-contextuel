@@ -68,7 +68,11 @@ export class ContexteService {
 
   private publier(contexte: ContexteInterprete, remplacer: boolean): void {
     this._courant.set(contexte);
-    this._historique.update((h) => (remplacer ? [...h.slice(0, -1), contexte] : [...h, contexte]));
+    this._historique.update((h) => {
+      const suite = remplacer ? [...h.slice(0, -1), contexte] : [...h, contexte];
+      // Source en temps réel (/app) : on ne garde que les 2 000 derniers contextes.
+      return suite.length > 2000 ? suite.slice(-2000) : suite;
+    });
   }
 
   private vider(): void {

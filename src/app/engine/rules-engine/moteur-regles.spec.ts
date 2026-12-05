@@ -248,6 +248,22 @@ describe('moteur de règles : scores et exclusions', () => {
     expect(d.alternative).toBeNull();
   });
 
+  it('ajoute le bonus de la préférence du profil (/app) : visuel aux flashcards, texte aux résumés', () => {
+    const regles = donneesRegles();
+    const ctx = chaine(regles).contexte(calme('12:10:00'));
+    const score = (style: 'visuel' | 'texte' | undefined, id: string) =>
+      new MoteurRegles(regles, donneesCatalogue(), { audio: true, animations: true, style })
+        .evaluer(ctx)
+        .classement.find((s) => s.activiteId === id)!;
+    expect(score('visuel', 'flashcards-ch11').details).toEqual([
+      { origine: 'mobile', libelle: 'mobile', nature: 'terminal', points: 20 },
+      { origine: 'visuel', libelle: 'préférence visuel', nature: 'preference', points: 10 },
+    ]);
+    expect(score('texte', 'resume-express-ch11')).toMatchObject({ score: 10, soutenue: false });
+    expect(score('texte', 'flashcards-ch11').score).toBe(20);
+    expect(score(undefined, 'resume-express-ch11').score).toBe(0);
+  });
+
   it('sur PC, le bonus va aux annales', () => {
     const pc: Appareil = { terminal: 'pc', largeur: 1440, hauteur: 900 };
     const d = chaine(donneesRegles(), pc).evaluer(calme('14:00:00', { tempsDisponibleMin: 120, prochainCours: '16:00' }));

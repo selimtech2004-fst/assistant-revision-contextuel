@@ -30,6 +30,19 @@
       }
     </div>
   </article>
+  @if (trajet().length) {
+    <section class="trajet" aria-labelledby="trajet-titre">
+      <h2 id="trajet-titre">{{ titreTrajet() }}</h2>
+      <ol>
+        @for (a of trajet(); track $index) {
+          <li>
+            <span class="mono">{{ a.heure }}</span>&ngsp;
+            <span [class]="'badge badge--' + a.ton">{{ a.texte }}</span>
+          </li>
+        }
+      </ol>
+    </section>
+  }
   @if (message()) {
     <p class="message">{{ message() }}</p>
   }

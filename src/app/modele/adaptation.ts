@@ -14,11 +14,11 @@ import { TypeActivite } from './contenus';
 import { Evenement, Initiative, TypeAdaptation } from './regles';
 
 export interface DetailScore {
-  /** « R1 », « R5 »… ou le terminal (« mobile », « pc »). */
+  /** « R1 », « R5 »…, le terminal (« mobile », « pc ») ou la préférence du profil (« visuel », « texte »). */
   origine: string;
-  /** « Mode transport », « Examen proche », « mobile »… */
+  /** « Mode transport », « Examen proche », « mobile », « préférence visuel »… */
   libelle: string;
-  nature: 'regle' | 'terminal';
+  nature: 'regle' | 'terminal' | 'preference';
   points: number;
 }
 

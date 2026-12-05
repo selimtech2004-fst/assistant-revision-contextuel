@@ -1,6 +1,6 @@
 /** Ce que toute source de contexte (scénario ou curseurs manuels) envoie à la chaîne de traitement. */
 
-import { Appareil, Echantillon, Preferences } from '../../modele';
+import { Appareil, Echantillon, Lieu, Preferences } from '../../modele';
 
 export type EvenementSource =
   /** Nouveau départ : oublier l'historique et les états maintenus. */
@@ -17,6 +17,11 @@ export interface SourceContexte {
   mettreEnAttente?(message: string): void;
   /** L'étudiant a répondu : la lecture reprend si elle était en cours. */
   reprendre?(): void;
+  /**
+   * L'étudiant a corrigé le contexte (« Où êtes-vous ? », « Lieu bruyant ? ») : une source réglée à la main
+   * (panneau de /app) garde ses réponses. Un scénario, lui, suit sa frise.
+   */
+  retenirCorrection?(valeurs: { lieu?: Lieu; bruitDb?: number }): void;
 }
 
 /** Liste d'auditeurs, partagée par les sources. */

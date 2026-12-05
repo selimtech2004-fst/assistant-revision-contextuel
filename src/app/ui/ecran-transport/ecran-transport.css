@@ -95,6 +95,25 @@
   font-size: 13px;
 }
 
+/* /app : « Réessayer » revérifie la vraie connexion (maquette EcranHorsLigne). */
+.reessayer {
+  flex: none;
+  min-height: var(--cible-min);
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1.5px solid var(--texte);
+  border-radius: 8px;
+  background: var(--fond);
+  color: var(--texte);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.reessayer:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
 .note {
   margin-top: -6px;
   color: var(--texte-doux);

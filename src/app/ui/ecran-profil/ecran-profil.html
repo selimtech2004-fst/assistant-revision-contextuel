@@ -1,0 +1,52 @@
+<header class="entete" [class.seyes]="papier()" [class.sans-papier]="!papier()">
+  <span class="mono date">MON PROFIL</span>
+  <h1>Ce que les capteurs<br />ne devinent pas</h1>
+  <p class="chapeau">Votre agenda de révision : il remplace l'agenda simulé des scénarios.</p>
+</header>
+
+<form class="corps" (submit)="$event.preventDefault(); enregistrer()">
+  <article class="carte" [class.bristol]="papier()">
+    <div class="carte-haut">
+      <span class="rouge">Agenda</span>
+      <span class="mono">utilisateur (U)</span>
+    </div>
+    <div class="carte-corps">
+      <label class="champ">
+        <span class="libelle">Prochain cours aujourd'hui</span>
+        <input class="mono" type="time" name="cours" [value]="cours()" (input)="cours.set($any($event.target).value)" />
+        <span class="mono aide">temps disponible · fin de session 3 min avant (R6)</span>
+      </label>
+      <label class="champ">
+        <span class="libelle">Date de l'examen</span>
+        <input
+          class="mono"
+          type="date"
+          name="examen"
+          [min]="aujourdhui"
+          [value]="examen()"
+          (input)="examen.set($any($event.target).value)"
+        />
+        <span class="mono aide">{{ echeance() ? echeance() + ' · ' : '' }}annales en tête à J-3 (R5)</span>
+      </label>
+    </div>
+  </article>
+
+  <fieldset>
+    <legend>Je révise plutôt</legend>
+    <div class="segments">
+      @for (s of styles; track s.valeur) {
+        <button type="button" [attr.aria-pressed]="style() === s.valeur" (click)="style.set(s.valeur)">
+          <span class="segment-titre">{{ s.titre }}</span>
+          <span class="mono segment-detail">{{ s.detail }}</span>
+        </button>
+      }
+    </div>
+  </fieldset>
+
+  <p class="note"><app-icone nom="info" [taille]="16" />Enregistré dans ce navigateur : rien n'est envoyé.</p>
+
+  <div class="boutons">
+    <button type="submit" class="principal">Enregistrer</button>
+    <button type="button" class="contour" (click)="fermer.emit()">Retour</button>
+  </div>
+</form>

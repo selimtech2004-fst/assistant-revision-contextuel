@@ -13,6 +13,7 @@
           [attr.data-mode]="modeFeuille()"
           [etape]="e"
           [proposition]="p"
+          [trajet]="trajet()"
           (accepter)="repondre(p.type, true)"
           (refuser)="repondre(p.type, false)"
         />
@@ -48,6 +49,15 @@
             (annuler)="annulerDepuisPourquoi($event)"
           />
         }
+        @case ('profil') {
+          <app-ecran-profil
+            class="vue"
+            [attr.data-mode]="modeFeuille()"
+            [papier]="modeFeuille() === 'standard'"
+            (fermer)="accueil()"
+            (enregistre)="profilEnregistreFerme()"
+          />
+        }
         @case ('flashcards') {
           <app-ecran-flashcard class="vue" [configuration]="c" [catalogue]="catalogue()" (fermer)="accueil()" />
         }
@@ -70,10 +80,12 @@
               [etape]="e"
               [catalogue]="catalogue()"
               [annulations]="annulations()"
+              [reessai]="reessai()"
               (pourquoi)="ouvrir('pourquoi')"
               (annuler)="annuler($event)"
               (commencer)="commencer($event)"
               (peuDeTemps)="peuDeTemps()"
+              (reessayer)="reessayer.emit()"
             />
           } @else {
             <app-ecran-standard
@@ -81,11 +93,15 @@
               [etape]="e"
               [catalogue]="catalogue()"
               [annulations]="annulations()"
+              [avecProfil]="autonome()"
+              [reessai]="reessai()"
               (pourquoi)="ouvrir('pourquoi')"
               (annuler)="annuler($event)"
               (commencer)="commencer($event)"
               (peuDeTemps)="peuDeTemps()"
               (contexte)="ouvrir('contexte')"
+              (profil)="ouvrir('profil')"
+              (reessayer)="reessayer.emit()"
             />
           }
         }

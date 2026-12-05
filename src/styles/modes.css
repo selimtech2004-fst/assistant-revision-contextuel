@@ -55,6 +55,8 @@
   --papier-bleu: #eef3fc;
   --papier-bleu-bord: #c9d6f2;
   --encre-bleue: #1f3c8f;
+  /* Badge « ÉCONOMIE » de la frise de fin de session. */
+  --gris-papier: #e3e5ea;
   --ombre-fiche: 0 18px 40px rgba(0, 0, 0, 0.55);
   --ombre-carte: 0 1px 0 #e3e5ea, 0 10px 24px rgba(22, 24, 29, 0.07);
   /* Voile posé sur l'écran derrière une feuille (« Pourquoi ? »). */

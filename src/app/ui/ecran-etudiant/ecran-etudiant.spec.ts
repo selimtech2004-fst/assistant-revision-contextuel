@@ -7,7 +7,11 @@ import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
 import s4Json from '../../../../public/data/scenarios/scenario_s4_erreurs.json';
 
 import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
+import { FauxNavigateur } from '../../../testing/faux-navigateur';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
+import { NAVIGATEUR } from '../../context/sources/navigateur';
+import { ProfilEtudiant } from '../../context/sources/profil-etudiant';
+import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { Scenario } from '../../modele';
 import { EcranEtudiant } from './ecran-etudiant';
@@ -40,7 +44,14 @@ describe('écran de l’étudiant', () => {
   };
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: NAVIGATEUR, useValue: new FauxNavigateur() },
+        { provide: STOCKAGE, useValue: stockageMemoire() },
+      ],
+    });
     http = TestBed.inject(HttpTestingController);
     service = TestBed.inject(AdaptationService);
     service.configurer(donneesRegles(), donneesCatalogue());
@@ -221,6 +232,86 @@ describe('écran de l’étudiant', () => {
     expect(texte('.message')).toBe('On reprend plus tard ?');
     await cliquer('Me le rappeler plus tard');
     expect(ecran.querySelector('app-ecran-fin-session')).toBeNull();
+  });
+
+  it('08:58 après « Activer » : la fin de session montre « Votre trajet en 4 adaptations »', async () => {
+    await ouvrir(s1Json, 3);
+    await cliquer('Activer');
+    while (lecteur.suivant());
+    await fixture.whenStable();
+    expect(vue()).toBe('app-ecran-fin-session');
+    expect(texte('.trajet h2')).toBe('Votre trajet en 4 adaptations');
+    expect(textes('.trajet li')).toEqual(['08:42 TRANSPORT', '08:45 ÉCONOMIE', '08:48 HORS LIGNE', '08:55 STANDARD']);
+    expect(ecran.querySelector('.trajet .badge')!.classList).toContain('badge--transport');
+  });
+
+  it.each([
+    ['Pourquoi ?', 'app-ecran-pourquoi'],
+    ['Modifier le contexte détecté', 'app-ecran-question'],
+  ])('le mode passe en transport avec « %s » ouvert : l’écran transport s’affiche', async (bouton, ouverte) => {
+    await ouvrir(s1Json, 1);
+    await cliquer(bouton);
+    expect(vue()).toBe(ouverte);
+    lecteur.suivant();
+    await fixture.whenStable();
+    expect(racine().dataset['mode']).toBe('transport');
+    expect(vue()).toBe('app-ecran-transport');
+  });
+
+  it('une séance de flashcards en cours continue quand le mode change, aux couleurs du transport', async () => {
+    await ouvrir(s1Json, 1);
+    await cliquer('Flashcards');
+    http.expectOne('data/contenus/flashcards.json').flush(flashcardsJson);
+    lecteur.suivant();
+    await fixture.whenStable();
+    expect(racine().dataset['mode']).toBe('transport');
+    expect(vue()).toBe('app-ecran-flashcard');
+  });
+
+  it('/demo : ni « Profil » ni « Réessayer » (réseau simulé)', async () => {
+    await ouvrir(s1Json, 0);
+    expect(bouton('Profil')).toBeUndefined();
+    await ouvrir(s1Json, 4);
+    expect(bouton('Réessayer')).toBeUndefined();
+  });
+
+  it('/app : « Mon profil » s’ouvre depuis la navigation, s’enregistre et revient à l’accueil', async () => {
+    fixture.componentRef.setInput('autonome', true);
+    const enregistre = vi.fn();
+    fixture.componentRef.instance.profilEnregistre.subscribe(enregistre);
+    await ouvrir(s1Json, 0);
+    await cliquer('Profil');
+    expect(vue()).toBe('app-ecran-profil');
+    const champ = (nom: string, valeur: string) => {
+      const i = ecran.querySelector<HTMLInputElement>(`input[name="${nom}"]`)!;
+      i.value = valeur;
+      i.dispatchEvent(new Event('input'));
+    };
+    champ('cours', '10:15');
+    champ('examen', '2026-12-10');
+    await fixture.whenStable();
+    expect(texte('.champ:nth-of-type(2) .aide')).toBe('J-3 · annales en tête à J-3 (R5)');
+    await cliquer('Texte');
+    expect(bouton('Texte')!.getAttribute('aria-pressed')).toBe('true');
+    await cliquer('Enregistrer');
+    expect(TestBed.inject(ProfilEtudiant).profil()).toEqual({ prochainCours: '10:15', dateExamen: '2026-12-10', style: 'texte' });
+    expect(enregistre).toHaveBeenCalledTimes(1);
+    expect(vue()).toBe('app-ecran-standard');
+  });
+
+  it('/app : « Réessayer » dans le panneau HORS LIGNE, désactivé pendant la vérification, puis le résultat', async () => {
+    const reessayer = vi.fn();
+    fixture.componentRef.instance.reessayer.subscribe(reessayer);
+    fixture.componentRef.setInput('reessai', { enCours: false, message: null });
+    await ouvrir(s1Json, 4);
+    await cliquer('Réessayer');
+    expect(reessayer).toHaveBeenCalledTimes(1);
+    fixture.componentRef.setInput('reessai', { enCours: true, message: null });
+    await fixture.whenStable();
+    expect(bouton('Vérification…')!.disabled).toBe(true);
+    fixture.componentRef.setInput('reessai', { enCours: false, message: 'Toujours hors ligne · vérifié à 08:48' });
+    await fixture.whenStable();
+    expect(texte('[role="status"]')).toBe('Toujours hors ligne · vérifié à 08:48');
   });
 
   it('un scénario rejoué depuis le début ramène à l’accueil', async () => {

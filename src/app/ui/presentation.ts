@@ -109,6 +109,13 @@ export function libelleType(type: TypeActivite): string {
   return TYPES[type];
 }
 
+/** Bouton « Réessayer » de l'écran hors ligne (/app seulement) : vérification en cours, puis son résultat. */
+export interface EtatReessai {
+  enCours: boolean;
+  /** « Toujours hors ligne · vérifié à 14:32 » */
+  message: string | null;
+}
+
 /** Bouton Annuler d'une adaptation forte : la règle et son libellé. */
 export interface Annulation {
   regle: string;

@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 
 import { CatalogueActivites, EtapeAssistant } from '../../modele';
 import { Icone } from '../icone/icone';
-import { Annulation, activitesEcran, libelleCommencer, progression, pucesContexte } from '../presentation';
+import { Annulation, EtatReessai, activitesEcran, libelleCommencer, progression, pucesContexte } from '../presentation';
 
 @Component({
   selector: 'app-ecran-standard',
@@ -17,12 +17,18 @@ export class EcranStandard {
   readonly etape = input.required<EtapeAssistant>();
   readonly catalogue = input<CatalogueActivites | null>(null);
   readonly annulations = input<Annulation[]>([]);
+  /** /app : bouton « Profil » dans la navigation. */
+  readonly avecProfil = input(false);
+  /** /app : « Réessayer » sous la note hors ligne (null : pas de bouton, réseau simulé). */
+  readonly reessai = input<EtatReessai | null>(null);
 
   readonly pourquoi = output<void>();
   readonly annuler = output<string>();
   readonly commencer = output<string>();
   readonly peuDeTemps = output<void>();
   readonly contexte = output<void>();
+  readonly profil = output<void>();
+  readonly reessayer = output<void>();
 
   protected readonly libelleCommencer = libelleCommencer;
   protected readonly configuration = computed(() => this.etape().configuration);

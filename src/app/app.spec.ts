@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { App } from './app';
 import { routes } from './app.routes';
 import { ConsoleDemo } from './demo/console-demo/console-demo';
+import { AppEtudiant } from './ui/app-etudiant/app-etudiant';
 
 describe('routes de l’application', () => {
   beforeEach(() => {
@@ -20,6 +21,14 @@ describe('routes de l’application', () => {
   it('la coquille ne contient que le routeur', () => {
     const fixture = TestBed.createComponent(App);
     expect(fixture.nativeElement.querySelector('router-outlet')).not.toBeNull();
+  });
+
+  it('/app affiche l’écran de l’étudiant seul', async () => {
+    const harness = await RouterTestingHarness.create();
+    const composant = await harness.navigateByUrl('/app', AppEtudiant);
+    expect(composant).toBeInstanceOf(AppEtudiant);
+    expect(harness.routeNativeElement?.querySelector('app-ecran-etudiant')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('app-panneau-contexte')).not.toBeNull();
   });
 
   it.each(['/', '/inconnue'])('%s mène à la console de démonstration (/demo)', async (url) => {

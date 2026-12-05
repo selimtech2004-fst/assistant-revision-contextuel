@@ -1,6 +1,6 @@
 /** Règles ECA (public/data/rules.json), modifiables sans toucher au code. */
 
-import { Terminal, Variable } from './contexte';
+import { StyleApprentissage, Terminal, Variable } from './contexte';
 import { TypeActivite } from './contenus';
 
 export const EVENEMENTS = [
@@ -94,6 +94,13 @@ export interface BonusTerminal {
   points: number;
 }
 
+/** Bonus donné par la préférence de « Mon profil » (ex. visuel : +10 aux flashcards). */
+export interface BonusPreference {
+  style: StyleApprentissage;
+  type: TypeActivite;
+  points: number;
+}
+
 export interface FichierRegles {
   version: number;
   seuilConfiance: number;
@@ -101,5 +108,7 @@ export interface FichierRegles {
   seuils: Seuils;
   exclusions: Exclusions;
   bonusTerminal: BonusTerminal[];
+  /** Absent d'un ancien rules.json : pas de bonus de préférence. */
+  bonusPreference?: BonusPreference[];
   regles: RegleEca[];
 }

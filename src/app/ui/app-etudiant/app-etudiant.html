@@ -1,0 +1,16 @@
+<app-panneau-contexte [references]="references()" [source]="source()" (choisir)="choisirSource($event)" />
+
+@if (erreur(); as message) {
+  <p class="erreur" role="alert">{{ message }}</p>
+}
+
+<main class="principal">
+  <div class="colonne">
+    <app-ecran-etudiant
+      [autonome]="true"
+      [reessai]="reessai()"
+      (reessayer)="reessayer()"
+      (profilEnregistre)="profilEnregistre()"
+    />
+  </div>
+</main>

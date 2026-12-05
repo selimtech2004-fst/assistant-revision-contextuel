@@ -9,7 +9,7 @@
  * - Ouverture de l'accueil : l'application s'ouvre en affichage sûr si le contexte est incertain ; l'accueil
  *   n'est adapté (événement « ouverture-accueil ») qu'au premier contexte fiable.
  * - Annuler : l'effet d'une règle est retiré jusqu'à ce qu'elle s'arrête d'elle-même.
- * - Score : poids des règles appliquées + bonus du terminal ; égalité : une activité soutenue par une règle
+ * - Score : poids des règles appliquées + bonus du terminal + bonus de la préférence du profil (/app) ; égalité : une activité soutenue par une règle
  *   passe devant un simple bonus de terminal, puis l'ordre de activites.json départage.
  */
 
@@ -258,6 +258,12 @@ export class MoteurRegles {
     for (const b of this.regles.bonusTerminal) {
       if (b.terminal === ctx.terminal && b.type === a.type) {
         details.push({ origine: b.terminal, libelle: b.terminal, nature: 'terminal', points: b.points });
+      }
+    }
+    const style = this.preferences.style;
+    for (const b of this.regles.bonusPreference ?? []) {
+      if (style && b.style === style && b.type === a.type) {
+        details.push({ origine: b.style, libelle: `préférence ${b.style}`, nature: 'preference', points: b.points });
       }
     }
 

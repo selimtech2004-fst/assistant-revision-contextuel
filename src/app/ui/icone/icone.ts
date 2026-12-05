@@ -24,7 +24,8 @@ export type NomIcone =
   | 'fermer'
   | 'accueil'
   | 'progres'
-  | 'contexte';
+  | 'contexte'
+  | 'profil';
 
 @Component({
   selector: 'app-icone',
@@ -113,6 +114,9 @@ export type NomIcone =
         }
         @case ('progres') {
           <path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M22 20H2" />
+        }
+        @case ('profil') {
+          <circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" />
         }
         @case ('contexte') {
           <circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" />

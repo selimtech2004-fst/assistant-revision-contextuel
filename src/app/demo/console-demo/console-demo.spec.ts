@@ -69,6 +69,37 @@ describe('console de démonstration (/demo)', () => {
     expect(texte('.legende-texte')).toContain('les annales passent en tête');
   });
 
+  it('un clic direct sur 08:42, sans Lecture : le téléphone passe en mode transport', async () => {
+    const telephone = () => page.querySelector<HTMLElement>('app-ecran-etudiant .ecran')!;
+    const vue = () => page.querySelector('app-ecran-etudiant .vue')!.tagName.toLowerCase();
+    expect(telephone().dataset['mode']).toBe('standard');
+    await cliquer(noeuds()[2]);
+    expect(lecteur.enLecture()).toBe(false);
+    expect(texte('.heure')).toBe('08:42');
+    expect(noeuds()[2].getAttribute('aria-current')).toBe('step');
+    expect(telephone().dataset['mode']).toBe('transport');
+    expect(vue()).toBe('app-ecran-transport');
+    expect(texte('app-ecran-etudiant .titre')).toBe('MODE TRANSPORT');
+    expect(texte('.pastille')).toBe('Transport');
+    expect(texte('.decision .code')).toBe('R1');
+    // La mesure cachée de 08:41:30 a été rejouée : R1 a bien tenu 30 s.
+    expect(texte('.journal')).toContain('08:41:30');
+    expect(texte('.decision-condition')).toContain('stable 30 s');
+  });
+
+  it('… même si « Pourquoi ? » était ouvert sur le téléphone, et en revenant de 08:58', async () => {
+    const vue = () => page.querySelector('app-ecran-etudiant .vue')!.tagName.toLowerCase();
+    await cliquer(bouton('Pourquoi ?'));
+    expect(vue()).toBe('app-ecran-pourquoi');
+    await cliquer(noeuds()[2]);
+    expect(vue()).toBe('app-ecran-transport');
+
+    await cliquer(noeuds()[7]);
+    expect(vue()).toBe('app-ecran-fin-session');
+    await cliquer(noeuds()[2]);
+    expect(vue()).toBe('app-ecran-transport');
+  });
+
   it('un clic sur la frise saute à l’état ; R2 affiche le message de pause, « Activer » sur le téléphone l’efface', async () => {
     await cliquer(noeuds()[3]);
     expect(texte('.heure')).toBe('08:45');

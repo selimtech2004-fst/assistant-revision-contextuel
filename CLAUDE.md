@@ -29,17 +29,17 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 | Couche | Rôle |
 |---|---|
 | `modele/` | Types partagés (contexte P/U/E, règles, scénarios, contenus, décision) et listes fermées (`as const`) ; `donnees.spec.ts` vérifie les JSON |
-| `context/sources` | Lit un scénario JSON (frise temporelle) ou les curseurs manuels de la console : `LecteurScenario`, `SourceManuelle`, `ChargeurDonnees` |
+| `context/sources` | Lit un scénario JSON (frise temporelle), les curseurs manuels de la console ou le navigateur réel (/app) : `LecteurScenario`, `SourceManuelle`, `SourceNavigateur` (+ `releve-navigateur.ts`, `navigateur.ts`), `ProfilEtudiant`, `ChargeurDonnees` ; `stockage.ts` : localStorage |
 | `context/acquisition` | Normalise, rejette les valeurs hors plage (bruit 30–110 dB), calcule une confiance 0–1 |
 | `context/context-manager` | Brut → interprété (« bruyant », « en déplacement »), état courant, hystérésis, dernier état fiable |
 | `context/contexte.service.ts` | Branche une source sur acquisition + gestionnaire, expose le contexte en signaux. `context/rejeu.ts` rejoue un scénario sans minuterie (tests, « Tester sur S1 ») |
 | `engine/rules-engine` | `MoteurRegles` : règles ECA lues depuis `rules.json` (événement, conditions, fronts), score et exclusions par activité, trace par règle (journal ECA, Pourquoi) |
 | `engine/adaptation` | `configurer()` : décision → configuration d'écran et « Pourquoi ? ». `Adaptateur` : propositions, réponses de l'étudiant, Annuler, pause sur R2. `AdaptationService` : toute la chaîne en signaux pour l'application |
 | `engine/verification.ts` | Rejoue un scénario dans toute la chaîne et compare chaque état à `attendu` (« 8 / 8 états conformes », tests et « Tester sur S1 ») ; `td6-validation.spec.ts` : tableau du TD 6 |
-| `ui/` | Écrans étudiant + 6 modes visuels. `ui/ecran-etudiant` (coque) ne dépend que d'`AdaptationService` et choisit l'écran : question (`ecran-question`, aussi « Modifier le contexte détecté »), fin de session, « Pourquoi ? », flashcards, transport, standard (sert aussi au soir) ; propositions en bandeau en bas. Affiché dans le téléphone de /demo, puis seul sur /app. `ui/presentation.ts` : textes d'affichage ; `ui/icone` : icônes SVG ; `ui/flashcards` : séance de 10 cartes |
+| `ui/` | Écrans étudiant + 6 modes visuels. `ui/ecran-etudiant` (coque) ne dépend que d'`AdaptationService` et choisit l'écran : question (`ecran-question`, aussi « Modifier le contexte détecté »), fin de session, « Pourquoi ? », flashcards, transport, standard (sert aussi au soir) ; propositions en bandeau en bas. Affiché dans le téléphone de /demo, et seul sur /app (`ui/app-etudiant`, avec `ui/panneau-contexte` et `ui/ecran-profil`). `ui/presentation.ts` : textes d'affichage ; `ui/trajet.ts` : frise de fin de session ; `ui/icone` : icônes SVG ; `ui/flashcards` : séance de 10 cartes |
 | `demo/` | Console de simulation (`console-demo`), journal ECA (`journal-eca.ts`), carte Décision et codes de la frise (`decision-resumee.ts`), cartes P/U/E (`valeurs-pue.ts`) ; plus tard l'éditeur de règles |
 
-**Routes** (`app.routes.ts`) : `/demo` = console + téléphone (route par défaut, `/` et les adresses inconnues y mènent) ; `/app` (à venir) = écran de l'étudiant seul, sans console, branché sur la même chaîne.
+**Routes** (`app.routes.ts`) : `/demo` = console + téléphone (route par défaut, `/` et les adresses inconnues y mènent) ; `/app` = écran de l'étudiant seul, plein écran et responsive, sans console, branché sur la même chaîne avec la source « navigateur » (voir plus bas).
 
 Dossiers de données (dans `public/`, servis tels quels par Angular sous `data/...`) : `public/data/scenarios/*.json` (liste dans `index.json`), `public/data/rules.json`, `public/data/contenus/*.json` (activités, flashcards, annales, résumés).
 
@@ -86,6 +86,7 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 - **Hystérésis R1** : sortie seulement si vitesse < 5 km/h pendant 2 min.
 - **Score** : chaque règle déclenchée ajoute son poids à une activité ; la plus haute est recommandée, la 2e est l'alternative. Une activité peut être **exclue** (durée > temps disponible, audio si bruit fort, en ligne si hors ligne).
 - **Bonus de terminal** : `rules.json` contient aussi un bonus de base par terminal (ex. mobile : +20 flashcards), affiché dans le détail du score de l'écran Pourquoi.
+- **Bonus de préférence** : `bonusPreference` dans `rules.json` (visuel : +10 flashcards, texte : +10 résumé), selon la préférence de « Mon profil ».
 - **Égalité** : une activité soutenue par une règle passe devant un simple bonus de terminal, puis l'ordre de `activites.json` départage.
 - **Versions courtes** : une activité peut avoir une version courte (annales partie 1 : 20 min, QCM rapide : 5 min). L'exclusion « durée > temps disponible » se base sur la version la plus courte ; le mode transport propose la version courte.
 - Toute adaptation forte a **Pourquoi ?** (règle + valeurs + score) et **Annuler**.
@@ -167,9 +168,29 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 - Valeurs P/U/E : jaune si la valeur a changé depuis l'état précédent de la frise, orange sous le seuil de confiance, « ≈ » pour une valeur estimée.
 - Pause sur R2 : message dans la carte de lecture, bouton « En attente » ; la réponse sur le téléphone relance la lecture.
 
+## Écran seul /app (étape 13 bis)
+- **Source « navigateur »** (`SourceNavigateur`), un relevé toutes les 5 s et aussitôt à chaque changement :
+
+| Valeur | Vient de | Confiance |
+|---|---|---|
+| Terminal | largeur < 768 px ou écran tactile → mobile, sinon PC ; un redimensionnement ne rouvre la session que si le terminal change | — |
+| Heure | horloge réelle (les durées de R1 se comptent donc en vraies secondes) | 1 |
+| Réseau | `navigator.onLine`, type de connexion (cellular → 4g, wifi/ethernet → wifi, inconnu → wifi à 0,8) | 1 |
+| Batterie | API Battery si disponible (Chrome, Edge), sinon inconnue | 1 / 0 |
+| Lieu, bruit, vitesse | panneau « Contexte » repliable (en haut de /app) | 0,9 |
+| Temps disponible, échéance | « Mon profil » : minutes jusqu'au prochain cours (sinon jusqu'à minuit), jours jusqu'à l'examen | 1 |
+
+- Le panneau sert aussi à rejouer un scénario (S1 à S4) à la place du navigateur, puis à revenir au navigateur. La réponse à « Où êtes-vous ? » y est reprise.
+- **Mon profil** (bouton Profil de l'accueil) : prochain cours, date d'examen, préférence visuel ou texte. Enregistré dans localStorage (`revision-contexte.profil` ; capteurs du panneau : `revision-contexte.capteurs`), rien n'est envoyé ; l'enregistrement rouvre la session.
+- **Réessayer** (accueil et transport hors ligne, /app seulement) : si le navigateur se dit en ligne, requête HEAD sans cache vers `data/rules.json` (4 s max) ; message « Toujours hors ligne · vérifié à HH:MM » ou retour en ligne.
+- **Fin de session** : frise « Votre trajet en N adaptations » construite depuis `AdaptationService.deroulement` (changements de mode, économie, hors ligne, séance courte), dans /app comme dans /demo.
+- Quand le mode change (transport, soir…), un écran d'information ouvert (Pourquoi, contexte, profil) se referme sur l'accueil ; les flashcards en cours restent.
+- Mémoire bornée (`MEMOIRE_MAX` = 2000 relevés) pour une session longue ; minutes avant le cours arrondies au-dessus.
+
 ## Écrans à produire
 1. Console de démo : console à gauche, téléphone (390×844) à droite, lecture de la frise, journal ECA. **Fait (étape 12)**.
 2. Étudiant : standard, transport, flashcards (retourner, je sais / à revoir), pourquoi (score), économie, hors ligne, incertain, fin de session, soir. **Fait (étape 13)** : économie en bandeau, hors ligne dans l'écran transport (panneau hachuré, « Indisponible sans réseau ») et dans l'accueil, soir = accueil aux couleurs du soir. Seules les flashcards sont jouables ; les autres activités ouvrent « contenu non simulé ».
+   **Étape 13 bis** : /app (écran seul, source navigateur, panneau Contexte, Mon profil, Réessayer, frise du trajet).
 3. PC bibliothèque (deux colonnes, raccourcis clavier).
 4. Administration des règles (activer/désactiver, ajouter, exporter rules.json).
 

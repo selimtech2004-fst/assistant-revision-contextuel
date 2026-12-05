@@ -1,0 +1,229 @@
+/* Panneau « Contexte » de /app : bandeau replié en haut, réglages en surimpression. Couleurs de la console. */
+:host {
+  position: relative;
+  z-index: 10;
+  display: block;
+  flex: none;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: var(--police-texte);
+}
+
+.bascule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--cible-min);
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--bordure);
+  background: var(--fond);
+  color: var(--texte);
+  text-align: left;
+}
+
+.titre {
+  flex: none;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.resume {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--texte-doux);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
+}
+
+.chevron {
+  flex: none;
+  transition: transform var(--duree-animation) ease;
+}
+
+.chevron.ouvert {
+  transform: rotate(180deg);
+}
+
+.contenu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100dvh - 60px);
+  padding: 16px;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--bordure);
+  background: var(--surface);
+  box-shadow: var(--ombre-fiche);
+  animation: montee-feuille var(--duree-apparition) ease-out;
+}
+
+@media (min-width: 720px) {
+  .contenu {
+    left: auto;
+    width: 380px;
+    border-left: 1px solid var(--bordure);
+    border-radius: 0 0 0 10px;
+  }
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+h2 {
+  margin: 0;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.ligne {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.libelle {
+  flex: none;
+  width: 64px;
+  color: var(--texte-secondaire);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+select {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--cible-min);
+  padding: 0 10px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface-accent);
+  color: var(--texte);
+  font: inherit;
+  font-size: 14px;
+}
+
+input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  height: var(--cible-min);
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.valeur {
+  flex: none;
+  width: 64px;
+  font-size: 13px;
+  text-align: right;
+}
+
+.lectures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.lectures div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface-accent);
+}
+
+dt {
+  color: var(--texte-doux);
+  font-size: 11px;
+}
+
+dd {
+  margin: 0;
+  font-size: 12px;
+}
+
+.aide,
+.profil {
+  margin: 0;
+  color: var(--texte-doux);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.etat {
+  margin: 0;
+  font-size: 14px;
+}
+
+.commandes {
+  display: flex;
+  gap: 8px;
+}
+
+.commandes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--cible-min);
+  min-height: var(--cible-min);
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface-accent);
+  color: var(--texte);
+  font-weight: 700;
+}
+
+.commandes .lecture {
+  flex: 1;
+  border: 0;
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.commandes button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.attente {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--alerte-fond);
+  color: var(--alerte-texte);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lien {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--cible-min);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}

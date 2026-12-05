@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 
 import { CatalogueActivites, EtapeAssistant, LIBELLES_LIEUX, Lieu } from '../../modele';
 import { Icone, NomIcone } from '../icone/icone';
-import { Annulation, activitesEcran, confiance, libelleType, ligneTransport, sousTitre } from '../presentation';
+import { Annulation, EtatReessai, activitesEcran, confiance, libelleType, ligneTransport, sousTitre } from '../presentation';
 
 @Component({
   selector: 'app-ecran-transport',
@@ -17,11 +17,14 @@ export class EcranTransport {
   readonly etape = input.required<EtapeAssistant>();
   readonly catalogue = input<CatalogueActivites | null>(null);
   readonly annulations = input<Annulation[]>([]);
+  /** /app : « Réessayer » dans le panneau HORS LIGNE (null : pas de bouton, réseau simulé). */
+  readonly reessai = input<EtatReessai | null>(null);
 
   readonly pourquoi = output<void>();
   readonly annuler = output<string>();
   readonly commencer = output<string>();
   readonly peuDeTemps = output<void>();
+  readonly reessayer = output<void>();
 
   protected readonly configuration = computed(() => this.etape().configuration);
   /** Seul le mode lui-même s'annule depuis cet écran (les autres adaptations restent dans « Pourquoi ? »). */

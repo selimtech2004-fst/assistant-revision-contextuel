@@ -28,6 +28,7 @@ import {
   OPERATEURS,
   PLAGES,
   PaquetFlashcards,
+  STYLES_APPRENTISSAGE,
   RESEAUX,
   ReferenceScenario,
   Resume,
@@ -92,6 +93,14 @@ describe('rules.json', () => {
   it('a des bonus de terminal qui visent des activités du catalogue', () => {
     for (const b of regles.bonusTerminal) {
       expect(TERMINAUX).toContain(b.terminal);
+      expect(typesCatalogue.has(b.type)).toBe(true);
+    }
+  });
+
+  it('a des bonus de préférence (visuel, texte) qui visent des activités du catalogue', () => {
+    expect(regles.bonusPreference?.map((b) => b.style)).toEqual(['visuel', 'texte']);
+    for (const b of regles.bonusPreference ?? []) {
+      expect(STYLES_APPRENTISSAGE).toContain(b.style);
       expect(typesCatalogue.has(b.type)).toBe(true);
     }
   });

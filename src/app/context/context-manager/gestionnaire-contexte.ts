@@ -224,11 +224,15 @@ export class GestionnaireContexte {
     }
   }
 
+  /**
+   * Minutes entières avant le cours, arrondies au-dessus comme sur un téléphone (2 min 57 s → « dans 3 min ») :
+   * avec l'heure réelle de /app, l'écart tombe rarement sur une minute ronde. « ≤ 3 » reste vrai au même instant.
+   */
   private minutesAvantCours(cours: ValeurInterpretee, s: number): ValeurInterpretee {
     let valeur: number | null = null;
     if (typeof cours.valeur === 'string') {
       const ecart = (enSecondes(cours.valeur) - s) / 60;
-      valeur = Number.isNaN(ecart) || ecart < 0 ? null : arrondir(ecart);
+      valeur = Number.isNaN(ecart) || ecart < 0 ? null : Math.ceil(ecart);
     }
     return { ...cours, valeur };
   }

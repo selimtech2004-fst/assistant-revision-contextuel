@@ -2,31 +2,57 @@
  * Écran de l'étudiant : choisit l'écran à afficher selon la configuration produite par la chaîne
  * (question, fin de session, Pourquoi ?, flashcards, transport, standard ou soir) et transmet ses gestes.
  *
- * Il ne dépend que d'AdaptationService : la console (/demo) l'affiche dans le téléphone, la future route /app l'affichera seul.
+ * Il ne dépend que d'AdaptationService : la console (/demo) l'affiche dans le téléphone, /app l'affiche seul
+ * (`autonome` : écran « Mon profil » et bouton « Réessayer » sur la vraie connexion).
  * Le changement de mode fond les couleurs (.transition-mode) et chaque nouvel écran apparaît en douceur ;
  * en mode économie, les durées passent à 0 (styles/modes.css).
  */
 
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
-import { Ambiance, Correction, TypeProposition } from '../../modele';
+import { Ambiance, Correction, ModeVisuel, TypeProposition } from '../../modele';
 import { EcranFinSession } from '../ecran-fin-session/ecran-fin-session';
 import { EcranFlashcard } from '../ecran-flashcard/ecran-flashcard';
+import { EcranProfil } from '../ecran-profil/ecran-profil';
 import { EcranPourquoi } from '../ecran-pourquoi/ecran-pourquoi';
 import { EcranQuestion } from '../ecran-question/ecran-question';
 import { EcranStandard } from '../ecran-standard/ecran-standard';
 import { EcranTransport } from '../ecran-transport/ecran-transport';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
 import { Icone } from '../icone/icone';
-import { Annulation, LIBELLES_ANNULER, activitesEcran } from '../presentation';
+import { Annulation, EtatReessai, LIBELLES_ANNULER, activitesEcran } from '../presentation';
+import { adaptationsDuTrajet } from '../trajet';
 
 /** Écran ouvert par l'étudiant ; l'accueil suit le mode (standard, transport, soir). */
-type Vue = 'accueil' | 'flashcards' | 'pourquoi' | 'contexte' | 'activite';
+type Vue = 'accueil' | 'flashcards' | 'pourquoi' | 'contexte' | 'activite' | 'profil';
+
+/** Écrans d'information : ils décrivent le contexte d'avant et se referment quand le mode change. */
+const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'profil'];
 
 @Component({
   selector: 'app-ecran-etudiant',
-  imports: [EcranStandard, EcranTransport, EcranFlashcard, EcranPourquoi, EcranQuestion, EcranFinSession, Icone],
+  imports: [
+    EcranStandard,
+    EcranTransport,
+    EcranFlashcard,
+    EcranPourquoi,
+    EcranQuestion,
+    EcranFinSession,
+    EcranProfil,
+    Icone,
+  ],
   templateUrl: './ecran-etudiant.html',
   styleUrl: './ecran-etudiant.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,10 +61,31 @@ export class EcranEtudiant {
   private readonly assistant = inject(AdaptationService);
   private readonly seance = inject(SeanceFlashcards);
 
+  /** /app : écran seul, branché sur le vrai navigateur (« Mon profil », « Réessayer »). */
+  readonly autonome = input(false);
+  /** État du bouton « Réessayer » de l'écran hors ligne ; null : pas de bouton (réseau simulé). */
+  readonly reessai = input<EtatReessai | null>(null);
+  readonly reessayer = output<void>();
+  readonly profilEnregistre = output<void>();
+
   protected readonly etape = this.assistant.etape;
   protected readonly configuration = this.assistant.configuration;
   protected readonly catalogue = this.assistant.catalogue;
-  protected readonly vue = signal<Vue>('accueil');
+  /**
+   * Retour à l'accueil quand le scénario repart du début, et quand le mode change pendant qu'un écran
+   * d'information est ouvert : un clic sur 08:42 avec « Pourquoi ? » ouvert montre bien l'écran transport.
+   * Une activité en cours (flashcards) continue, aux couleurs du nouveau mode.
+   */
+  protected readonly vue = linkedSignal<{ session: number; mode: ModeVisuel | null }, Vue>({
+    source: () => ({ session: this.assistant.session(), mode: this.configuration()?.mode ?? null }),
+    computation: (s, avant) => {
+      if (!avant || s.session !== avant.source.session) return 'accueil';
+      const modeChange = s.mode !== null && avant.source.mode !== null && s.mode !== avant.source.mode;
+      return modeChange && VUES_INFORMATION.includes(avant.value) ? 'accueil' : avant.value;
+    },
+  });
+  /** Frise de la fin de session : les adaptations vécues depuis le début (calculée seulement si l'écran s'affiche). */
+  protected readonly trajet = computed(() => adaptationsDuTrajet(this.assistant.deroulement()));
   /** Activité ouverte hors flashcards (contenu non simulé). */
   protected readonly activiteOuverte = signal<string | null>(null);
 
@@ -78,11 +125,10 @@ export class EcranEtudiant {
   ];
 
   constructor() {
-    // Scénario rejoué depuis le début : retour à l'accueil, séance de cartes remise à zéro.
+    // Scénario rejoué depuis le début : activité fermée, séance de cartes remise à zéro (la vue suit `vue`).
     effect(() => {
       this.assistant.session();
       untracked(() => {
-        this.vue.set('accueil');
         this.activiteOuverte.set(null);
         this.seance.recommencer();
       });
@@ -134,5 +180,10 @@ export class EcranEtudiant {
 
   protected declarerAmbiance(ambiance: Ambiance): void {
     this.assistant.corriger({ ambiance });
+  }
+
+  protected profilEnregistreFerme(): void {
+    this.accueil();
+    this.profilEnregistre.emit();
   }
 }

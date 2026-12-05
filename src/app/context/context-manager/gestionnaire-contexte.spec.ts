@@ -141,6 +141,15 @@ describe('gestionnaire de contexte : S1 « Trajet du matin »', () => {
     expect(ctx.valeurs.minutesAvantCours).toBe(2);
     expect(ctx.etiquettes).toContain('Cours imminent');
   });
+
+  it('heure réelle (/app) : les minutes avant le cours sont entières, arrondies au-dessus', () => {
+    const g = new GestionnaireContexte(regles, s1.appareil);
+    const minutes = (heure: string) => g.traiter(acquerir(releve(heure, (r) => (r.utilisateur.prochainCours.valeur = '09:00')))).valeurs.minutesAvantCours;
+    expect(minutes('08:57:03')).toBe(3);
+    expect(minutes('08:57:59')).toBe(3);
+    expect(minutes('08:59:30')).toBe(1);
+    expect(minutes('09:00:00')).toBe(0);
+  });
 });
 
 describe('gestionnaire de contexte : S4 « Capteurs défaillants »', () => {
