@@ -60,6 +60,17 @@
   /* Écran PC (maquette BureauBibliotheque) : fond de page et touches du clavier. */
   --fond-bureau: #f4f4f0;
   --bordure-touche: #c8cdd5;
+  /* Administration des règles (maquette AdminRegles) : bandeau sombre, pastilles d'initiative, champs. */
+  --admin-entete: #16181d;
+  --admin-entete-texte: #c9ced6;
+  --admin-entete-actif: #2a2e36;
+  --admin-entete-bord: #4a4f58;
+  --admin-entete-badge: #d4d7dd;
+  --admin-champ: #fbfbf8;
+  --admin-code: #e9ecf1;
+  --pastille-systeme: #e9ecf1;
+  --pastille-utilisateur: #fff1c2;
+  --encre-utilisateur: #5c4400;
   --ombre-fiche: 0 18px 40px rgba(0, 0, 0, 0.55);
   --ombre-carte: 0 1px 0 #e3e5ea, 0 10px 24px rgba(22, 24, 29, 0.07);
   /* Voile posé sur l'écran derrière une feuille (« Pourquoi ? »). */

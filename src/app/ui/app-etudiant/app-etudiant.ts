@@ -5,11 +5,12 @@
  * prochain cours, examen et préférence dans « Mon profil ». Le panneau permet aussi de rejouer un scénario.
  */
 
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 
-import { ReferenceScenario } from '../../modele';
+import { CatalogueActivites, FichierRegles, ReferenceScenario } from '../../modele';
 import { ChargeurDonnees } from '../../context/sources/chargeur-donnees';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
+import { ReglesLocales } from '../../context/sources/regles-locales';
 import { SourceNavigateur } from '../../context/sources/source-navigateur';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { EcranEtudiant } from '../ecran-etudiant/ecran-etudiant';
@@ -31,6 +32,10 @@ export class AppEtudiant implements OnInit, OnDestroy {
   private readonly assistant = inject(AdaptationService);
   private readonly navigateur = inject(SourceNavigateur);
   private readonly lecteur = inject(LecteurScenario);
+  /** Règles en vigueur : rules.json, ou la version modifiée dans /admin. */
+  private readonly reglesLocales = inject(ReglesLocales);
+  private regles: FichierRegles | null = null;
+  private catalogue: CatalogueActivites | null = null;
 
   protected readonly references = signal<ReferenceScenario[]>([]);
   /** « navigateur » ou l'identifiant du scénario rejoué. */
@@ -54,13 +59,23 @@ export class AppEtudiant implements OnInit, OnDestroy {
     return { enCours: v.enCours, message };
   });
 
+  constructor() {
+    // Règles modifiées dans /admin (autre onglet) : la session repart avec les nouvelles règles.
+    effect(() => {
+      const regles = this.reglesLocales.regles();
+      untracked(() => this.appliquerRegles(regles));
+    });
+  }
+
   async ngOnInit(): Promise<void> {
     try {
       const [regles, catalogue, references] = await Promise.all([
-        this.chargeur.regles(),
+        this.reglesLocales.charger(),
         this.chargeur.catalogue(),
         this.chargeur.listeScenarios(),
       ]);
+      this.regles = regles;
+      this.catalogue = catalogue;
       this.assistant.configurer(regles, catalogue);
       this.references.set(references);
       this.brancherNavigateur();
@@ -103,6 +118,14 @@ export class AppEtudiant implements OnInit, OnDestroy {
   /** Profil enregistré : l'accueil est rouvert avec la nouvelle échéance, le nouveau cours et la préférence. */
   protected profilEnregistre(): void {
     if (this.source() === SOURCE_NAVIGATEUR) this.navigateur.reinitialiser();
+  }
+
+  private appliquerRegles(regles: FichierRegles | null): void {
+    if (!regles || !this.catalogue || regles === this.regles) return;
+    this.regles = regles;
+    this.assistant.configurer(regles, this.catalogue);
+    if (this.source() === SOURCE_NAVIGATEUR) this.navigateur.reinitialiser();
+    else if (this.lecteur.scenario()) this.lecteur.allerA(Math.max(0, this.lecteur.etat()));
   }
 
   private brancherNavigateur(): void {

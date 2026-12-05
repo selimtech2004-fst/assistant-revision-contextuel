@@ -29,17 +29,19 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 | Couche | Rôle |
 |---|---|
 | `modele/` | Types partagés (contexte P/U/E, règles, scénarios, contenus, décision) et listes fermées (`as const`) ; `donnees.spec.ts` vérifie les JSON |
-| `context/sources` | Lit un scénario JSON (frise temporelle), les curseurs manuels de la console ou le navigateur réel (/app) : `LecteurScenario`, `SourceManuelle`, `SourceNavigateur` (+ `releve-navigateur.ts`, `navigateur.ts`), `ProfilEtudiant`, `ChargeurDonnees` ; `stockage.ts` : localStorage |
+| `context/sources` | Lit un scénario JSON (frise temporelle), les curseurs manuels de la console ou le navigateur réel (/app) : `LecteurScenario`, `SourceManuelle`, `SourceNavigateur` (+ `releve-navigateur.ts`, `navigateur.ts`), `ProfilEtudiant`, `ChargeurDonnees` ; `stockage.ts` : localStorage ; `ReglesLocales` (`regles-locales.ts`) : règles en vigueur (rules.json ou version modifiée dans /admin) |
 | `context/acquisition` | Normalise, rejette les valeurs hors plage (bruit 30–110 dB), calcule une confiance 0–1 |
 | `context/context-manager` | Brut → interprété (« bruyant », « en déplacement »), état courant, hystérésis, dernier état fiable |
 | `context/contexte.service.ts` | Branche une source sur acquisition + gestionnaire, expose le contexte en signaux. `context/rejeu.ts` rejoue un scénario sans minuterie (tests, « Tester sur S1 ») |
 | `engine/rules-engine` | `MoteurRegles` : règles ECA lues depuis `rules.json` (événement, conditions, fronts), score et exclusions par activité, trace par règle (journal ECA, Pourquoi) |
+| `engine/regles-edition.ts` | Fonctions pures de l'éditeur : validation stricte d'un rules.json (message qui dit où), activer, ajouter, supprimer, textes du tableau et « SI … ALORS … », `analyserRegle` (déclenchements et conflits d'une règle sur un scénario) |
 | `engine/adaptation` | `configurer()` : décision → configuration d'écran et « Pourquoi ? ». `Adaptateur` : propositions, réponses de l'étudiant, Annuler, pause sur R2. `AdaptationService` : toute la chaîne en signaux pour l'application |
-| `engine/verification.ts` | Rejoue un scénario dans toute la chaîne et compare chaque état à `attendu` (« 8 / 8 états conformes », tests et « Tester sur S1 ») ; `td6-validation.spec.ts` : tableau du TD 6 |
+| `engine/verification.ts` | Rejoue un scénario dans toute la chaîne et compare chaque état à `attendu` (« 8 / 8 états conformes », tests et « Tester sur S1 ») ; option `reglesNonPrevues` : les déclenchements de règles ajoutées sont signalés à part (`nouvelles`), pas comptés comme écarts ; `td6-validation.spec.ts` : tableau du TD 6 |
 | `ui/` | Écrans étudiant + 6 modes visuels. `ui/ecran-etudiant` (coque) ne dépend que d'`AdaptationService` et choisit l'écran : question (`ecran-question`, aussi « Modifier le contexte détecté »), fin de session, « Pourquoi ? », flashcards, transport, bureau (PC, `ecran-bureau`), standard (sert aussi au soir) ; propositions en bandeau en bas. Affiché dans le téléphone de /demo, et seul sur /app (`ui/app-etudiant`, avec `ui/panneau-contexte` et `ui/ecran-profil`). `ui/presentation.ts` : textes d'affichage ; `ui/trajet.ts` : frise de fin de session ; `ui/icone` : icônes SVG ; `ui/flashcards` : séance de 10 cartes ; `ui/annales` : annales chronométrées (`annales.ts` fonctions pures, `SessionAnnales` brouillon) ; `ui/contenus-revision.ts` : résumés et annales lus à la demande |
-| `demo/` | Console de simulation (`console-demo`), journal ECA (`journal-eca.ts`), carte Décision et codes de la frise (`decision-resumee.ts`), cartes P/U/E (`valeurs-pue.ts`) ; plus tard l'éditeur de règles |
+| `demo/` | Console de simulation (`console-demo`), journal ECA (`journal-eca.ts`), carte Décision et codes de la frise (`decision-resumee.ts`), cartes P/U/E (`valeurs-pue.ts`) |
+| `admin/` | Administration des règles (`admin-regles`, route /admin) ; `formulaire-regle.ts` : brouillon du formulaire « Nouvelle règle » → `RegleEca` |
 
-**Routes** (`app.routes.ts`) : `/demo` = console + téléphone (route par défaut, `/` et les adresses inconnues y mènent) ; `/app` = écran de l'étudiant seul, plein écran et responsive, sans console, branché sur la même chaîne avec la source « navigateur » (voir plus bas).
+**Routes** (`app.routes.ts`) : `/demo` = console + téléphone (route par défaut, `/` et les adresses inconnues y mènent) ; `/app` = écran de l'étudiant seul, plein écran et responsive, sans console, branché sur la même chaîne avec la source « navigateur » (voir plus bas) ; `/admin` = administration des règles (étape 17).
 
 Dossiers de données (dans `public/`, servis tels quels par Angular sous `data/...`) : `public/data/scenarios/*.json` (liste dans `index.json`), `public/data/rules.json`, `public/data/contenus/*.json` (activités, flashcards, annales, résumés).
 
@@ -192,7 +194,7 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 2. Étudiant : standard, transport, flashcards (retourner, je sais / à revoir), pourquoi (score), économie, hors ligne, incertain, fin de session, soir. **Fait (étape 13)** : économie en bandeau, hors ligne dans l'écran transport (panneau hachuré, « Indisponible sans réseau ») et dans l'accueil, soir = accueil aux couleurs du soir. Seules les flashcards sont jouables ; les autres activités ouvrent « contenu non simulé ».
    **Étape 13 bis** : /app (écran seul, source navigateur, panneau Contexte, Mon profil, Réessayer, frise du trajet).
 3. PC bibliothèque (deux colonnes, raccourcis clavier). **Fait (étape 16)**, voir plus bas.
-4. Administration des règles (activer/désactiver, ajouter, exporter rules.json).
+4. Administration des règles (activer/désactiver, ajouter, exporter rules.json). **Fait (étape 17)**, voir plus bas.
 
 ## Fidélité aux maquettes (étape 15)
 Économie, hors ligne, incertain, fin de session et soir repris des maquettes (`EcranEconomie`, `EcranHorsLigne`, `EcranIncertain`, `EcranFinSession`, `EcranSoir`) :
@@ -209,6 +211,16 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 - **Colonne de droite** : plan du temps disponible (`planDuTemps` : activité, pause 10 min si ≥ 20 min restent, correction), progression par chapitre (rouge sous 50 %), raccourcis.
 - **Brouillon** : `SessionAnnales`, localStorage `revision-contexte.annales` (question en cours, réponses non vides, heure d'enregistrement) ; automatique 1,5 s après la dernière frappe, Ctrl+S, et à la fermeture de l'écran. Le chronomètre repart à chaque session (scénario rejoué, profil enregistré) ; le brouillon reste.
 - **Clavier** : Alt+→ / Alt+← (questions) et Ctrl+S (ou Cmd+S) quand les annales sont affichées ; F bascule le mode concentration (colonne de droite et bandeau masqués), ignoré dans un champ de saisie.
+
+## Administration des règles (étape 17, `admin/admin-regles`, maquette `AdminRegles.dc.html`)
+- **Tableau** : R1 à R7 (rules.json n'a pas de R0), plus les règles ajoutées (étiquette « ajoutée », bouton Supprimer). Interrupteur `role="switch"` par règle ; une règle coupée est grisée avec l'étiquette « désactivée ». Barre de chiffres : règles, actives, dernier test, seuil, modifications.
+- **Nouvelle règle** : nom, événement, conditions (variable, opérateur, valeur ; lieu, réseau, oui/non : seulement = et ≠), action, types d'adaptation, initiative, poids et activité visée ; aperçu « SI … ALORS … » ; erreurs listées sous le formulaire. Prérempli avec l'exemple R8 « Mode bibliothèque » (lieu mis à jour : lieu = bibliothèque ∧ bruit ≤ 45 dB → affichage complet, présentation, système, +20 annales) tant qu'aucune règle ne porte ce nom.
+- **Tester sur S1 / S2** : `verifierScenario` avec les règles en vigueur et le brouillon s'il est valide ; les règles ajoutées et le brouillon sont des `reglesNonPrevues`. Affiche « N / 8 états conformes », les écarts par heure, et pour le brouillon `analyserRegle` : « R8 (brouillon) : déclenchée 1 fois (14:00), aucun conflit avec R1–R7 ». Conflit = action identique ou incompatible (transport, soir, affichage complet), ou règle qui exclut l'activité visée. Le dernier test est refait à chaque changement de règles. R1 désactivée : S1 tombe à 4 / 8 (08:42, 08:45, 08:48, 08:50).
+- **Importer** : fichier validé par `validerFichierRegles` ; refusé = règles inchangées, avec la raison. **Exporter** : télécharge le rules.json en vigueur (pour le rendre définitif, remplacer `public/data/rules.json`). **Revenir aux règles d'origine** : confirmation dans la page, puis efface la version locale.
+- **Enregistrement** : localStorage `revision-contexte.regles`, seulement si les règles diffèrent de rules.json (revenir à l'état d'origine efface la clé). Une version enregistrée invalide est ignorée.
+- **Application immédiate** : /demo et /app lisent `ReglesLocales` ; dans le même onglet à l'ouverture de la page, dans un autre onglet par l'événement `storage`. /demo reconfigure et rejoue le scénario jusqu'à l'état courant ; /app reconfigure et rouvre la session (navigateur ou scénario).
+- **Console /demo** : liens « Écran seul (/app) » et « Règles (/admin) » ; pastille « Règles modifiées · R1 désactivée » (lien vers /admin) quand les règles diffèrent de rules.json.
+- **Écarts assumés** : navigation Règles / Console de démo / Écran étudiant (pas de pages Scénarios ni Contenus) ; ligne désactivée en couleur atténuée plutôt qu'en opacité (contraste) ; en plus de la maquette : « Tester sur S2 », « Revenir aux règles d'origine », Supprimer pour une règle ajoutée, champs « Type d'adaptation » et « Activité visée ».
 
 ## Git
 - Branche `main` toujours prête pour la démo, branches courtes `feat/...`, fusion chaque jour.

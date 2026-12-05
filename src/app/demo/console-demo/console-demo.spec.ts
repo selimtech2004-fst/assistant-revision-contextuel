@@ -8,6 +8,8 @@ import s4Json from '../../../../public/data/scenarios/scenario_s4_erreurs.json';
 
 import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
+import { ReglesLocales } from '../../context/sources/regles-locales';
+import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { ConsoleDemo } from './console-demo';
 
 const PAUSE_R2 = 'Pause sur R2 : en attente de la réponse de l’étudiant (Activer ou Plus tard).';
@@ -32,7 +34,9 @@ describe('console de démonstration (/demo)', () => {
   };
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: STOCKAGE, useValue: stockageMemoire() }],
+    });
     http = TestBed.inject(HttpTestingController);
     lecteur = TestBed.inject(LecteurScenario);
     fixture = TestBed.createComponent(ConsoleDemo);
@@ -173,6 +177,26 @@ describe('console de démonstration (/demo)', () => {
     expect(texte('.pastille')).toBe('Standard');
     expect(texte('.decision .code')).toBe('R1↓');
     expect(texte('.journal li')).toContain('Sortie du mode transport');
+  });
+
+  it('lien vers /admin ; des règles modifiées (autre onglet) s’appliquent aussitôt : frise, téléphone et pastille', async () => {
+    expect(page.querySelector('a[href="admin"]')!.textContent).toBe('Règles (/admin)');
+    expect(page.querySelector('.pilule-regles')).toBeNull();
+    await cliquer(noeuds()[2]);
+    const telephone = () => page.querySelector<HTMLElement>('app-ecran-etudiant .ecran')!;
+    expect(telephone().dataset['mode']).toBe('transport');
+    TestBed.inject(ReglesLocales).basculer('R1');
+    await fixture.whenStable();
+    expect(texte('.heure')).toBe('08:42');
+    expect(telephone().dataset['mode']).toBe('standard');
+    expect(noeuds().map((n) => n.querySelector('.noeud-code')!.textContent)).toEqual([
+      'R5', 'stable', 'stable', 'R2', 'R3', 'R3↓', 'CONF', 'R6',
+    ]);
+    expect(texte('.pilule-regles')).toBe('Règles modifiées · R1 désactivée');
+    TestBed.inject(ReglesLocales).revenirAOrigine();
+    await fixture.whenStable();
+    expect(telephone().dataset['mode']).toBe('transport');
+    expect(page.querySelector('.pilule-regles')).toBeNull();
   });
 
   it('change de scénario depuis l’en-tête', async () => {

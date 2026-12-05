@@ -26,6 +26,15 @@ export interface OptionsRejeu {
   reponses?: Partial<Record<'economie' | 'reprise', boolean>>;
 }
 
+export interface OptionsVerification extends OptionsRejeu {
+  /**
+   * Règles absentes du rules.json d'origine (ex. R8 créée dans /admin) : les attentes des scénarios ont été écrites sans
+   * elles. Leurs déclenchements et leurs fins sont signalés à part (`nouvelles`) au lieu de compter comme écarts ;
+   * leurs effets visibles (mode, mise en page, activité recommandée…) restent vérifiés.
+   */
+  reglesNonPrevues?: readonly string[];
+}
+
 export interface PasAssistant {
   echantillon: Echantillon;
   etape: EtapeAssistant;
@@ -43,6 +52,8 @@ export interface ResultatEtat {
   visible: boolean;
   conforme: boolean;
   ecarts: Ecart[];
+  /** Règles non prévues par le scénario déclenchées à cet instant. */
+  nouvelles: string[];
 }
 
 export interface BilanScenario {
@@ -81,16 +92,18 @@ export function verifierScenario(
   scenario: Scenario,
   regles: FichierRegles,
   catalogue: CatalogueActivites,
-  options: OptionsRejeu = {},
+  options: OptionsVerification = {},
 ): BilanScenario {
+  const nonPrevues = options.reglesNonPrevues ?? [];
   const resultats = rejouerScenario(scenario, regles, catalogue, options).map(({ echantillon, etape }) => {
-    const ecarts = echantillon.attendu ? verifierEtape(echantillon.attendu, etape) : [];
+    const ecarts = echantillon.attendu ? verifierEtape(echantillon.attendu, etape, nonPrevues) : [];
     return {
       heure: echantillon.heure,
       libelle: echantillon.libelle,
       visible: !echantillon.cachee,
       conforme: ecarts.length === 0,
       ecarts,
+      nouvelles: etape.decision.declenchees.filter((id) => nonPrevues.includes(id)),
     };
   });
   const visibles = resultats.filter((r) => r.visible);
@@ -105,8 +118,8 @@ export function verifierScenario(
   };
 }
 
-/** Écarts entre une étape et ses attentes ; vide si l'étape est conforme. */
-export function verifierEtape(attendu: Attendu, etape: EtapeAssistant): Ecart[] {
+/** Écarts entre une étape et ses attentes ; vide si l'étape est conforme. `nonPrevues` : voir OptionsVerification. */
+export function verifierEtape(attendu: Attendu, etape: EtapeAssistant, nonPrevues: readonly string[] = []): Ecart[] {
   const { decision: d, configuration: c } = etape;
   const ecarts: Ecart[] = [];
   const comparer = (champ: string, a: unknown, o: unknown) => {
@@ -114,8 +127,9 @@ export function verifierEtape(attendu: Attendu, etape: EtapeAssistant): Ecart[] 
   };
   const score = (id: string) => d.classement.find((s) => s.activiteId === id);
 
-  comparer('declenchees', trie(attendu.declenchees), trie(d.declenchees));
-  comparer('terminees', trie(attendu.terminees ?? []), trie(d.terminees));
+  const prevues = (ids: readonly string[]) => ids.filter((id) => !nonPrevues.includes(id));
+  comparer('declenchees', trie(attendu.declenchees), trie(prevues(d.declenchees)));
+  comparer('terminees', trie(attendu.terminees ?? []), trie(prevues(d.terminees)));
   comparer('affichageSur', attendu.affichageSur ?? false, c.affichageSur);
   comparer('proposition', attendu.proposition ?? null, c.proposition?.type ?? null);
   if (attendu.affichageProposition !== undefined) {

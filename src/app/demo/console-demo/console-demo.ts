@@ -6,7 +6,7 @@
  * Avancer garde les réponses de l'étudiant ; revenir en arrière rejoue le scénario depuis le début.
  */
 
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import {
   CatalogueActivites,
@@ -16,6 +16,7 @@ import {
 } from '../../modele';
 import { ChargeurDonnees } from '../../context/sources/chargeur-donnees';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
+import { ReglesLocales } from '../../context/sources/regles-locales';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { rejouerScenario } from '../../engine/verification';
 import { EcranEtudiant } from '../../ui/ecran-etudiant/ecran-etudiant';
@@ -45,6 +46,8 @@ export class ConsoleDemo implements OnInit, OnDestroy {
   private readonly chargeur = inject(ChargeurDonnees);
   protected readonly lecteur = inject(LecteurScenario);
   private readonly assistant = inject(AdaptationService);
+  /** Règles en vigueur : rules.json, ou la version modifiée dans /admin. */
+  protected readonly reglesLocales = inject(ReglesLocales);
 
   protected readonly regles = signal<FichierRegles | null>(null);
   private readonly catalogue = signal<CatalogueActivites | null>(null);
@@ -133,10 +136,18 @@ export class ConsoleDemo implements OnInit, OnDestroy {
     return pastilleEcran(e.configuration, regleMaintenueEnSortie(e, regles) !== null);
   });
 
+  constructor() {
+    // Règles modifiées dans /admin (autre onglet) : le scénario est rejoué jusqu'à l'état affiché avec les nouvelles règles.
+    effect(() => {
+      const regles = this.reglesLocales.regles();
+      untracked(() => this.appliquerRegles(regles));
+    });
+  }
+
   async ngOnInit(): Promise<void> {
     try {
       const [regles, catalogue, references] = await Promise.all([
-        this.chargeur.regles(),
+        this.reglesLocales.charger(),
         this.chargeur.catalogue(),
         this.chargeur.listeScenarios(),
       ]);
@@ -186,6 +197,14 @@ export class ConsoleDemo implements OnInit, OnDestroy {
     } else if (cible !== this.indice()) {
       this.lecteur.allerA(cible);
     }
+  }
+
+  private appliquerRegles(regles: FichierRegles | null): void {
+    const catalogue = this.catalogue();
+    if (!regles || !catalogue || regles === this.regles()) return;
+    this.regles.set(regles);
+    this.assistant.configurer(regles, catalogue);
+    if (this.lecteur.scenario()) this.lecteur.allerA(Math.max(0, this.indice()));
   }
 
   private async ouvrir(ref: ReferenceScenario): Promise<void> {

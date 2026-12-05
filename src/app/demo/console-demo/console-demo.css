@@ -160,6 +160,21 @@ button:disabled {
   font-weight: 700;
 }
 
+/* Règles modifiées dans /admin : orange comme les alertes, pour ne pas les oublier pendant la démo. */
+.pilule-regles {
+  display: flex;
+  align-items: center;
+  min-height: var(--cible-min);
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: var(--rayon-pilule);
+  background: var(--alerte-fond);
+  color: var(--alerte-texte);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .lien-app {
   display: flex;
   align-items: center;

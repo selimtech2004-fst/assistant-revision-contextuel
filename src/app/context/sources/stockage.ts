@@ -6,7 +6,7 @@
 import { InjectionToken } from '@angular/core';
 
 /** Ce dont l'application a besoin de localStorage. null : stockage indisponible (navigation privée stricte). */
-export type Stockage = Pick<Storage, 'getItem' | 'setItem'>;
+export type Stockage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export const STOCKAGE = new InjectionToken<Stockage | null>('stockage local', {
   providedIn: 'root',
@@ -38,6 +38,15 @@ export function ecrireJson(stockage: Stockage | null, cle: string, valeur: unkno
   }
 }
 
+/** Efface une valeur ; ignore un stockage refusé. */
+export function effacer(stockage: Stockage | null, cle: string): void {
+  try {
+    stockage?.removeItem(cle);
+  } catch {
+    // Stockage refusé : rien à effacer.
+  }
+}
+
 /** Stockage en mémoire, pour les tests. */
 export function stockageMemoire(initial: Record<string, string> = {}): Stockage & { contenu: Map<string, string> } {
   const contenu = new Map(Object.entries(initial));
@@ -45,5 +54,6 @@ export function stockageMemoire(initial: Record<string, string> = {}): Stockage 
     contenu,
     getItem: (cle) => contenu.get(cle) ?? null,
     setItem: (cle, valeur) => void contenu.set(cle, valeur),
+    removeItem: (cle) => void contenu.delete(cle),
   };
 }

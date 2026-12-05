@@ -1,0 +1,371 @@
+<header class="entete">
+  <div class="identite">
+    <svg class="logo" width="34" height="34" viewBox="0 0 42 42" aria-hidden="true">
+      <rect class="logo-fiche" x="3" y="11" width="28" height="24" rx="2" />
+      <line class="logo-marge" x1="3" y1="16.5" x2="31" y2="16.5" />
+      <line class="logo-ligne" x1="7" y1="22" x2="27" y2="22" />
+      <line class="logo-ligne" x1="7" y1="26.5" x2="27" y2="26.5" />
+      <path class="logo-signal" d="M31 6.5a7 7 0 0 1 7 7" />
+    </svg>
+    <span class="nom">Révision·Contexte</span>
+    <span class="mono badge-admin">ADMINISTRATION</span>
+  </div>
+  <nav class="navigation" aria-label="Administration">
+    <a href="admin" aria-current="page">Règles</a>
+    <a href="demo">Console de démo</a>
+    <a href="app">Écran étudiant</a>
+  </nav>
+</header>
+
+<main class="page" id="regles">
+  <div class="titre-ligne">
+    <div class="titres">
+      <h1>Règles d'adaptation</h1>
+      <p>
+        Changez le comportement de l'assistant sans toucher au code : chaque règle est une ligne de
+        <span class="mono code">rules.json</span>, relue à chaque changement de contexte. Les modifications sont enregistrées
+        dans ce navigateur et s'appliquent tout de suite dans la console (/demo) et l'écran de l'étudiant (/app).
+      </p>
+    </div>
+    <div class="actions">
+      <button type="button" class="contour" (click)="fichier.click()">Importer un JSON</button>
+      <input #fichier class="cache" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true" (change)="importer($event)" />
+      <button type="button" class="contour" (click)="exporter()" [disabled]="!total()">Exporter rules.json</button>
+      <button type="button" class="contour" [disabled]="!locales.modifiees()" (click)="confirmationRetour.set(true)">
+        Revenir aux règles d'origine
+      </button>
+      <button type="button" class="plein" (click)="nouvelle()">+ Nouvelle règle</button>
+    </div>
+  </div>
+
+  @if (erreurChargement(); as e) {
+    <p class="message message--erreur" role="alert">{{ e }}</p>
+  }
+
+  @if (confirmationRetour()) {
+    <div class="confirmation" role="alertdialog" aria-labelledby="retour-titre" aria-describedby="retour-texte">
+      <p id="retour-titre" class="confirmation-titre">Revenir aux règles d'origine ?</p>
+      <p id="retour-texte">
+        rules.json s'applique de nouveau ; ces changements seront perdus : {{ locales.differences().join(' · ') }}.
+        Exportez d'abord si vous voulez les garder.
+      </p>
+      <div class="confirmation-boutons">
+        <button type="button" class="plein" (click)="revenirAOrigine()">Revenir à rules.json</button>
+        <button type="button" class="contour" (click)="confirmationRetour.set(false)">Garder mes règles</button>
+      </div>
+    </div>
+  }
+
+  @if (message(); as m) {
+    <p class="message" [class.message--erreur]="m.erreur" role="status">{{ m.texte }}</p>
+  }
+
+  <div class="mono bilan">
+    <span><strong>{{ total() }}</strong> règles</span>&ngsp;
+    <span><strong class="bleu">{{ actives() }}</strong> actives</span>&ngsp;
+    <span>
+      dernier test :
+      @if (dernierTest(); as d) {
+        scénario {{ d.scenario }} · <strong [class.rouge]="!d.conforme">{{ d.resume }}</strong> états conformes
+      } @else {
+        aucun
+      }
+    </span>&ngsp;
+    <span>seuil de confiance : {{ seuil() }}</span>&ngsp;
+    @if (locales.modifiees()) {
+      <span class="etat-modifie">modifiées dans ce navigateur : {{ locales.differences().join(' · ') }}</span>
+    } @else {
+      <span>règles d'origine (rules.json)</span>
+    }
+  </div>
+
+  <div class="colonnes">
+    <section class="liste" aria-label="Liste des règles">
+      <div class="tableau-boite">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Actif</th>
+              <th scope="col">ID</th>
+              <th scope="col">Nom</th>
+              <th scope="col">Événement</th>
+              <th scope="col">Condition</th>
+              <th scope="col">Action</th>
+              <th scope="col">Type · initiative</th>
+              <th scope="col">Poids</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lignes(); track l.id) {
+              <tr [class.inactive]="!l.active">
+                <td>
+                  <button
+                    type="button"
+                    role="switch"
+                    class="interrupteur"
+                    [attr.aria-checked]="l.active"
+                    [attr.aria-label]="(l.active ? 'Désactiver ' : 'Activer ') + l.id + ' ' + l.nom"
+                    (click)="basculer(l.id)"
+                  >
+                    <span class="piste"><span class="bouton-rond"></span></span>
+                  </button>
+                </td>
+                <td class="mono identifiant">{{ l.id }}</td>
+                <td class="nom-regle">
+                  <span>{{ l.nom }}</span>
+                  @if (l.ajoutee) {
+                    <span class="sous-ligne">
+                      <span class="mono etiquette-ajoutee">ajoutée</span>
+                      <button type="button" class="lien supprimer" [attr.aria-label]="'Supprimer ' + l.id + ' ' + l.nom" (click)="supprimer(l.regle)">
+                        Supprimer
+                      </button>
+                    </span>
+                  }
+                  @if (!l.active) {
+                    <span class="mono etat-inactif">désactivée</span>
+                  }
+                </td>
+                <td class="evenement">{{ l.evenement }}</td>
+                <td class="mono condition">{{ l.condition }}</td>
+                <td>{{ l.action }}</td>
+                <td>
+                  <span class="type-initiative">
+                    <span class="type">{{ l.type }}</span>&ngsp;
+                    <span [class]="'initiative initiative--' + l.initiative">{{ l.initiativeTexte }}</span>
+                  </span>
+                </td>
+                <td class="mono poids">
+                  <span>{{ l.poids }}</span>
+                  @if (l.cible) {
+                    &ngsp;<span class="cible">{{ l.cible }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="mono note">
+        Poids : points ajoutés au score de l'activité visée, l'activité au plus haut score est recommandée.
+        @for (h of hysteresis(); track h) {
+          {{ h }}
+        }
+        Une règle désactivée reste dans rules.json avec « active » : false.
+      </p>
+    </section>
+
+    <aside class="formulaire" aria-labelledby="nouvelle-titre">
+      <form (submit)="enregistrer($event)" novalidate>
+        <div class="formulaire-haut">
+          <h2 id="nouvelle-titre">Nouvelle règle</h2>&ngsp;
+          <span class="mono discret">{{ idBrouillon() }} · brouillon</span>
+        </div>
+
+        <div class="champ">
+          <label for="nom-regle">Nom</label>
+          <input
+            #champNom
+            id="nom-regle"
+            type="text"
+            autocomplete="off"
+            placeholder="Ex. Mode bibliothèque"
+            [value]="brouillon().nom"
+            (input)="modifier({ nom: $any($event.target).value })"
+          />
+        </div>
+
+        <div class="champ">
+          <label for="evenement-regle">Événement</label>
+          <select id="evenement-regle" (change)="modifier({ evenement: $any($event.target).value })">
+            @for (e of evenements; track e) {
+              <option [value]="e" [selected]="e === brouillon().evenement">{{ libelles.evenement(e) }}</option>
+            }
+          </select>
+        </div>
+
+        <fieldset class="conditions">
+          <legend>Conditions (toutes vraies)</legend>
+          @for (c of brouillon().conditions; track c.cle; let i = $index) {
+            <div class="condition-ligne" [class.avec-retrait]="brouillon().conditions.length > 1">
+              <select
+                class="mono"
+                [attr.aria-label]="'Variable de la condition ' + (i + 1)"
+                (change)="modifierCondition(c.cle, { variable: $any($event.target).value })"
+              >
+                @for (v of variables; track v) {
+                  <option [value]="v" [selected]="v === c.variable">{{ libelles.variable(v) }}</option>
+                }
+              </select>
+              <select
+                class="mono operateur"
+                [attr.aria-label]="'Opérateur de la condition ' + (i + 1)"
+                (change)="modifierCondition(c.cle, { operateur: $any($event.target).value })"
+              >
+                @for (o of operateursPour(c.variable); track o) {
+                  <option [value]="o" [selected]="o === c.operateur">{{ libelles.operateur(o) }}</option>
+                }
+              </select>
+              @switch (genreValeur(c.variable)) {
+                @case ('lieu') {
+                  <select class="mono" [attr.aria-label]="'Valeur de la condition ' + (i + 1)" (change)="modifierCondition(c.cle, { valeur: $any($event.target).value })">
+                    @for (l of lieux; track l) {
+                      <option [value]="l" [selected]="l === c.valeur">{{ libelles.lieu(l) }}</option>
+                    }
+                  </select>
+                }
+                @case ('reseau') {
+                  <select class="mono" [attr.aria-label]="'Valeur de la condition ' + (i + 1)" (change)="modifierCondition(c.cle, { valeur: $any($event.target).value })">
+                    @for (r of reseaux; track r) {
+                      <option [value]="r" [selected]="r === c.valeur">{{ libelles.reseau(r) }}</option>
+                    }
+                  </select>
+                }
+                @case ('oui-non') {
+                  <select class="mono" [attr.aria-label]="'Valeur de la condition ' + (i + 1)" (change)="modifierCondition(c.cle, { valeur: $any($event.target).value })">
+                    <option value="true" [selected]="c.valeur === 'true'">oui</option>
+                    <option value="false" [selected]="c.valeur === 'false'">non</option>
+                  </select>
+                }
+                @case ('heure') {
+                  <input
+                    class="mono"
+                    type="time"
+                    [attr.aria-label]="'Valeur de la condition ' + (i + 1)"
+                    [value]="c.valeur"
+                    (input)="modifierCondition(c.cle, { valeur: $any($event.target).value })"
+                  />
+                }
+                @default {
+                  <span class="valeur-unite">
+                    <input
+                      class="mono"
+                      type="number"
+                      inputmode="decimal"
+                      [attr.aria-label]="'Valeur de la condition ' + (i + 1) + (libelles.unite(c.variable) ? ' en ' + libelles.unite(c.variable) : '')"
+                      [value]="c.valeur"
+                      (input)="modifierCondition(c.cle, { valeur: $any($event.target).value })"
+                    />
+                    @if (libelles.unite(c.variable); as u) {
+                      <span class="mono unite" aria-hidden="true">{{ u }}</span>
+                    }
+                  </span>
+                }
+              }
+              @if (brouillon().conditions.length > 1) {
+                <button type="button" class="retirer" [attr.aria-label]="'Retirer la condition ' + (i + 1)" (click)="retirerCondition(c.cle)">
+                  <app-icone nom="fermer" [taille]="16" />
+                </button>
+              }
+            </div>
+          }
+          <button type="button" class="lien ajouter" (click)="ajouterCondition()">+ Ajouter une condition</button>
+        </fieldset>
+
+        <div class="champ">
+          <label for="action-regle">Action</label>
+          <select id="action-regle" (change)="modifier({ action: $any($event.target).value })">
+            @for (a of actions; track a) {
+              <option [value]="a" [selected]="a === brouillon().action">{{ libelles.action(a) }}</option>
+            }
+          </select>
+        </div>
+
+        <fieldset class="champ">
+          <legend>Type d'adaptation</legend>
+          <div class="puces-types">
+            @for (t of typesAdaptation; track t) {
+              <button type="button" class="puce-type" [attr.aria-pressed]="brouillon().types.includes(t)" (click)="basculerType(t)">
+                {{ libelles.type(t) }}
+              </button>
+            }
+          </div>
+        </fieldset>
+
+        <div class="ligne-champs">
+          <div class="champ initiative-champ">
+            <span id="initiative-titre" class="titre-champ">Initiative</span>
+            <div class="segments" role="group" aria-labelledby="initiative-titre">
+              @for (i of initiatives; track i) {
+                <button type="button" [attr.aria-pressed]="brouillon().initiative === i" (click)="modifier({ initiative: i })">
+                  {{ libelles.initiative(i) }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="champ poids-champ">
+            <label for="poids-regle">Poids</label>
+            <input
+              id="poids-regle"
+              class="mono"
+              type="number"
+              min="0"
+              max="100"
+              step="5"
+              [value]="brouillon().poids"
+              (input)="modifier({ poids: $any($event.target).value })"
+            />
+          </div>
+          <div class="champ cible-champ">
+            <label for="cible-regle">Activité visée</label>
+            <select id="cible-regle" (change)="modifier({ cible: $any($event.target).value })">
+              @for (t of typesActivite; track t) {
+                <option [value]="t" [selected]="t === brouillon().cible">{{ libelles.activite(t) }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <p class="mono apercu" aria-live="polite">{{ apercu() }}</p>
+
+        @if (erreursVisibles().length) {
+          <ul class="erreurs" role="alert">
+            @for (e of erreursVisibles(); track e) {
+              <li>{{ e }}</li>
+            }
+          </ul>
+        }
+
+        @if (test(); as t) {
+          <div class="mono resultat-test" role="status" [class.resultat-test--ecart]="t.bilan.conformes < t.bilan.total">
+            <p>
+              Test sur {{ t.scenario }} · {{ t.nom }} :
+              @if (t.brouillon; as b) {
+                {{ phraseAnalyse(b, t.scenario) }}
+              } @else {
+                règles en vigueur, sans brouillon.
+              }
+            </p>
+            <p class="resultat-bilan">
+              <strong>{{ t.bilan.conformes }} / {{ t.bilan.total }}</strong> états conformes
+              @if (t.bilan.cacheesNonConformes) {
+                · {{ t.bilan.cacheesNonConformes }} mesure{{ t.bilan.cacheesNonConformes > 1 ? 's' : '' }} cachée{{ t.bilan.cacheesNonConformes > 1 ? 's' : '' }} non conforme{{ t.bilan.cacheesNonConformes > 1 ? 's' : '' }}
+              }
+            </p>
+            @if (ecartsTest().length) {
+              <ul class="ecarts">
+                @for (x of ecartsTest(); track x.heure) {
+                  <li>
+                    <span class="ecart-heure">{{ x.heure }} {{ x.libelle }}</span>
+                    @for (e of x.ecarts; track $index) {
+                      <span class="ecart">{{ e }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            @if (brouillonChangeDepuisTest()) {
+              <p class="discret">Brouillon modifié depuis ce test.</p>
+            }
+          </div>
+        }
+
+        <div class="boutons-test">
+          @for (s of scenariosTest; track s) {
+            <button type="button" class="contour" [disabled]="testEnCours()" (click)="tester(s)">Tester sur {{ s }}</button>
+          }
+          <button type="submit" class="plein enregistrer">Enregistrer</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+</main>

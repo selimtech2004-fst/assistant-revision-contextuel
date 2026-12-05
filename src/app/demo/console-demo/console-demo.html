@@ -28,7 +28,13 @@
         <span class="fichier mono">{{ r.fichier }} · {{ etats().length }} états</span>
       }
       <span class="pilule-capteurs">Capteurs simulés</span>
+      @if (reglesLocales.modifiees()) {
+        <a class="pilule-regles" href="admin" [attr.title]="'Règles modifiées : ' + reglesLocales.differences().join(' · ')">
+          Règles modifiées · {{ reglesLocales.differences().join(' · ') }}
+        </a>
+      }
       <a class="lien-app" href="app">Écran seul (/app)</a>
+      <a class="lien-app" href="admin">Règles (/admin)</a>
     </div>
   </header>
 

@@ -10,6 +10,7 @@ import {
   FichierRegles,
   GROUPE_VARIABLE,
   Mesure,
+  RegleEca,
   Scenario,
   Terminal,
   ValeurVariable,
@@ -19,6 +20,23 @@ import {
 /** Copies neuves des données réelles (rules.json, activites.json), modifiables sans effet sur les autres tests. */
 export const donneesRegles = (): FichierRegles => structuredClone(reglesJson) as unknown as FichierRegles;
 export const donneesCatalogue = (): CatalogueActivites => structuredClone(catalogueJson) as unknown as CatalogueActivites;
+
+/** R8 « Mode bibliothèque » de la maquette AdminRegles. */
+export const R8: Readonly<RegleEca> = {
+  id: 'R8',
+  nom: 'Mode bibliothèque',
+  active: true,
+  evenement: 'lieu-mis-a-jour',
+  conditions: [
+    { variable: 'lieu', operateur: '=', valeur: 'bibliotheque' },
+    { variable: 'bruitDb', operateur: '<=', valeur: 45 },
+  ],
+  action: 'affichage-complet',
+  typesAdaptation: ['presentation'],
+  initiative: 'systeme',
+  poids: [{ type: 'annales', points: 20 }],
+  explication: 'Lieu = bibliothèque et bruit ≤ 45 dB : affichage complet (deux colonnes).',
+};
 
 /** Relevé de référence : cafétéria à 12:10, tout fonctionne. Les modifications écrasent les mesures données. */
 export function releve(heure = '12:10:00', modifs: (r: ContexteBrut) => void = () => undefined): ContexteBrut {
