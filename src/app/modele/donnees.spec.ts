@@ -9,6 +9,7 @@ import indexJson from '../../../public/data/scenarios/index.json';
 import s1Json from '../../../public/data/scenarios/scenario_s1_trajet.json';
 import s2Json from '../../../public/data/scenarios/scenario_s2_bibliotheque.json';
 import s3Json from '../../../public/data/scenarios/scenario_s3_soir.json';
+import s4Json from '../../../public/data/scenarios/scenario_s4_erreurs.json';
 import activitesJson from '../../../public/data/contenus/activites.json';
 import flashcardsJson from '../../../public/data/contenus/flashcards.json';
 import annalesJson from '../../../public/data/contenus/annales.json';
@@ -42,8 +43,9 @@ import {
 
 const regles = reglesJson as unknown as FichierRegles;
 const index = indexJson as unknown as ReferenceScenario[];
-const scenarios = [s1Json, s2Json, s3Json] as unknown as Scenario[];
+const scenarios = [s1Json, s2Json, s3Json, s4Json] as unknown as Scenario[];
 const s1 = s1Json as unknown as Scenario;
+const s4 = s4Json as unknown as Scenario;
 const catalogue = activitesJson as unknown as CatalogueActivites;
 const paquet = flashcardsJson as unknown as PaquetFlashcards;
 const annales = annalesJson as unknown as SujetAnnales;
@@ -114,7 +116,7 @@ describe('rules.json', () => {
 });
 
 describe('scénarios', () => {
-  it('index.json référence S1, S2 et S3', () => {
+  it('index.json référence S1, S2, S3 et S4', () => {
     expect(index.map((r) => r.id)).toEqual(scenarios.map((s) => s.id));
   });
 
@@ -134,13 +136,14 @@ describe('scénarios', () => {
       }
     });
 
-    it('n’a que des valeurs dans les plages et les listes connues', () => {
+    it('n’a que des valeurs dans les plages et les listes connues, sauf les erreurs annoncées', () => {
       for (const e of s.echantillons) {
         for (const [, m] of mesures(e)) {
           expect(SOURCES).toContain(m.source);
           expect(m.confiance).toBeGreaterThanOrEqual(0);
           expect(m.confiance).toBeLessThanOrEqual(1);
         }
+        const annoncees = e.attendu?.contexte?.anomalies ?? [];
         const { bruitDb, vitesseKmh, lieu } = e.environnement;
         const { batterie, reseau } = e.plateforme;
         for (const [nom, m] of [
@@ -148,7 +151,7 @@ describe('scénarios', () => {
           ['vitesseKmh', vitesseKmh],
           ['batterie', batterie],
         ] as const) {
-          if (m.valeur !== null) {
+          if (m.valeur !== null && !annoncees.includes(`${nom}:hors-plage`)) {
             expect(m.valeur).toBeGreaterThanOrEqual(PLAGES[nom].min);
             expect(m.valeur).toBeLessThanOrEqual(PLAGES[nom].max);
           }
@@ -194,15 +197,34 @@ describe('S1 « Trajet du matin »', () => {
     expect(avant.environnement.bruitDb.valeur).toBeGreaterThanOrEqual(70);
   });
 
-  it('n’a qu’une mesure sous le seuil de 0,60 : le lieu contradictoire de 08:53', () => {
-    const faibles = s1.echantillons.flatMap((e) =>
+  it('n’a qu’un désaccord entre capteurs : à 08:53, GPS « campus » (0,70) contre Wi-Fi « maison »', () => {
+    const conflits = s1.echantillons.flatMap((e) =>
       mesures(e)
-        .filter(([, m]) => m.valeur !== null && m.confiance < regles.seuilConfiance)
-        .map(([nom]) => `${e.heure} ${nom}`),
+        .filter(([, m]) => m.conflit)
+        .map(([nom, m]) => `${e.heure} ${nom} ${m.confiance}`),
     );
-    expect(faibles).toEqual(['08:53:00 lieu']);
+    expect(conflits).toEqual(['08:53:00 lieu 0.7']);
     const lieu = s1.echantillons.find((e) => e.heure === '08:53:00')!.environnement.lieu;
     expect(lieu.conflit).toEqual({ source: 'wifi', valeur: 'maison' });
+  });
+});
+
+describe('S4 « Capteurs défaillants »', () => {
+  it('a 5 états visibles, sans mesure cachée, chacun avec ses attentes de contexte', () => {
+    expect(s4.echantillons.length).toBe(5);
+    expect(s4.echantillons.every((e) => !e.cachee && e.attendu?.contexte)).toBe(true);
+  });
+
+  it('enchaîne les pannes prévues : hors plage, micro refusé, GPS contradictoire, puis correction', () => {
+    const [e1, e2, e3, e4, e5] = s4.echantillons;
+    expect(e1.environnement.bruitDb.valeur).toBe(75);
+    expect(e1.plateforme.reseau.valeur).toBe('wifi');
+    expect(e2.environnement.bruitDb.valeur).toBe(140);
+    expect(e3.environnement.bruitDb.refus).toBe(true);
+    expect(e4.environnement.lieu.valeur).toBe('bus');
+    expect(e4.environnement.vitesseKmh.valeur).toBe(0);
+    expect(e5.correction).toEqual({ lieu: 'cafeteria', ambiance: 'calme' });
+    expect(s4.echantillons.filter((e) => e.correction).length).toBe(1);
   });
 });
 

@@ -1,0 +1,174 @@
+{
+  "id": "S4",
+  "nom": "Capteurs défaillants",
+  "description": "À la cafétéria, les capteurs se trompent l'un après l'autre : valeur hors plage, micro refusé, GPS contradictoire, puis correction par l'étudiant.",
+  "appareil": { "terminal": "mobile", "largeur": 390, "hauteur": 844 },
+  "preferences": { "audio": true, "animations": true },
+  "intervalleS": 5,
+  "echantillons": [
+    {
+      "t": 0,
+      "heure": "12:10:00",
+      "libelle": "Cafétéria",
+      "plateforme": {
+        "batterie": { "valeur": 70, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "wifi", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 45, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 5, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "14:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "cafeteria", "source": "wifi", "confiance": 0.95 },
+        "bruitDb": { "valeur": 75, "source": "micro", "confiance": 0.9 },
+        "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.9 }
+      },
+      "legende": "Tout fonctionne : cafétéria bruyante (75 dB), Wi-Fi.",
+      "attendu": {
+        "declenchees": [],
+        "mode": "standard",
+        "contexte": {
+          "fiable": true,
+          "anomalies": [],
+          "questions": [],
+          "audioInterdit": false,
+          "valeurs": { "lieu": "cafeteria", "bruitDb": 75 }
+        }
+      }
+    },
+    {
+      "t": 5,
+      "heure": "12:11:00",
+      "libelle": "Cafétéria, pic de bruit",
+      "plateforme": {
+        "batterie": { "valeur": 70, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "wifi", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 44, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 5, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "14:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "cafeteria", "source": "wifi", "confiance": 0.95 },
+        "bruitDb": { "valeur": 140, "source": "micro", "confiance": 0.9 },
+        "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.9 }
+      },
+      "legende": "140 dB : valeur hors plage rejetée, le dernier bruit valide (75 dB) est conservé.",
+      "attendu": {
+        "declenchees": [],
+        "mode": "standard",
+        "contexte": {
+          "fiable": true,
+          "anomalies": ["bruitDb:hors-plage"],
+          "estimees": ["bruitDb"],
+          "questions": [],
+          "valeurs": { "bruitDb": 75 },
+          "confiances": { "bruitDb": 0.81 }
+        }
+      }
+    },
+    {
+      "t": 10,
+      "heure": "12:12:00",
+      "libelle": "Cafétéria, micro refusé",
+      "plateforme": {
+        "batterie": { "valeur": 69, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "wifi", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 43, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 5, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "14:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "cafeteria", "source": "wifi", "confiance": 0.95 },
+        "bruitDb": { "valeur": null, "source": "micro", "confiance": 0, "refus": true },
+        "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.9 }
+      },
+      "legende": "Micro refusé : bruit inconnu, pas d'audio par sécurité, question « Lieu bruyant ? ».",
+      "attendu": {
+        "declenchees": [],
+        "mode": "standard",
+        "contexte": {
+          "fiable": true,
+          "anomalies": ["bruitDb:refus"],
+          "inconnues": ["bruitDb"],
+          "questions": ["ambiance"],
+          "audioInterdit": true
+        }
+      }
+    },
+    {
+      "t": 15,
+      "heure": "12:13:00",
+      "libelle": "Cafétéria, GPS « bus » ?",
+      "plateforme": {
+        "batterie": { "valeur": 69, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "wifi", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 42, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 5, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "14:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "bus", "source": "gps", "confiance": 0.9 },
+        "bruitDb": { "valeur": null, "source": "micro", "confiance": 0, "refus": true },
+        "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.9 }
+      },
+      "legende": "Le GPS indique « bus » mais la vitesse est nulle : contradiction, affichage sûr.",
+      "attendu": {
+        "declenchees": [],
+        "affichageSur": true,
+        "proposition": "confirmation-lieu",
+        "contexte": {
+          "fiable": false,
+          "anomalies": ["bruitDb:refus", "lieu:contradiction"],
+          "questions": ["lieu", "ambiance"],
+          "audioInterdit": true,
+          "confiances": { "lieu": 0.54 }
+        }
+      }
+    },
+    {
+      "t": 20,
+      "heure": "12:14:00",
+      "libelle": "Cafétéria, corrigé",
+      "plateforme": {
+        "batterie": { "valeur": 69, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "wifi", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 41, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 5, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "14:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "bus", "source": "gps", "confiance": 0.9 },
+        "bruitDb": { "valeur": null, "source": "micro", "confiance": 0, "refus": true },
+        "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.9 }
+      },
+      "correction": { "lieu": "cafeteria", "ambiance": "calme" },
+      "legende": "L'étudiant répond « Calme, cafétéria » : confiance 1 sur ces valeurs, adaptation normale.",
+      "attendu": {
+        "declenchees": [],
+        "mode": "standard",
+        "contexte": {
+          "fiable": true,
+          "anomalies": ["bruitDb:refus"],
+          "questions": [],
+          "audioInterdit": false,
+          "valeurs": { "lieu": "cafeteria", "bruitDb": 45 },
+          "confiances": { "lieu": 1, "bruitDb": 1 }
+        }
+      }
+    }
+  ]
+}

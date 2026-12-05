@@ -1,7 +1,28 @@
 /** Scénarios de démonstration (public/data/scenarios/*.json). */
 
 import { TypeProposition, ModeVisuel } from './adaptation';
-import { Appareil, ContexteBrut, Preferences } from './contexte';
+import {
+  Appareil,
+  ContexteBrut,
+  Correction,
+  Preferences,
+  Question,
+  ValeurVariable,
+  Variable,
+} from './contexte';
+
+/** Ce que le gestionnaire de contexte doit produire à cet instant. */
+export interface AttenduContexte {
+  fiable?: boolean;
+  /** « variable:code », ex. « bruitDb:hors-plage ». */
+  anomalies?: string[];
+  estimees?: Variable[];
+  inconnues?: Variable[];
+  questions?: Question[];
+  audioInterdit?: boolean;
+  valeurs?: Partial<Record<Variable, ValeurVariable>>;
+  confiances?: Partial<Record<Variable, number>>;
+}
 
 /** Résultat attendu à un instant, vérifié par les tests et par « Tester sur S1 ». */
 export interface Attendu {
@@ -11,6 +32,7 @@ export interface Attendu {
   horsLigne?: boolean;
   affichageSur?: boolean;
   proposition?: TypeProposition;
+  contexte?: AttenduContexte;
 }
 
 /**
@@ -28,6 +50,8 @@ export interface Echantillon extends ContexteBrut {
   note?: string;
   /** Phrase affichée sous le téléphone pendant la démo. */
   legende?: string;
+  /** Réponse de l'étudiant à cet instant, appliquée avant le traitement du relevé. */
+  correction?: Correction;
   attendu?: Attendu;
 }
 

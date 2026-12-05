@@ -8,7 +8,8 @@
     "vitesseArretKmh": 5,
     "tempsCourtMin": 20,
     "examenProcheJours": 3,
-    "batterieFaible": 20
+    "batterieFaible": 20,
+    "coursImminentMin": 3
   },
   "exclusions": {
     "dureeSuperieureAuTemps": true,

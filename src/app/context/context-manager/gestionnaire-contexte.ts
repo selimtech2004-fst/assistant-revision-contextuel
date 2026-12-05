@@ -1,0 +1,293 @@
+/**
+ * Gestionnaire de contexte : transforme les mesures acquises en contexte interprété.
+ *
+ * - Dernier état fiable : une valeur rejetée ou un capteur muet est remplacé par la dernière valeur fiable,
+ *   dont la confiance baisse de 10 % par minute. Un capteur refusé n'est jamais remplacé.
+ * - Corrections de l'étudiant : confiance 1 pendant 10 minutes d'horloge simulée.
+ * - Durées : mesurées sur l'historique de l'horloge simulée (« pendant 30 s », « pendant 2 min »).
+ * - États maintenus : les règles à durée ou à hystérésis (R1) n'entrent et ne sortent que si le contexte est fiable.
+ * - Sécurité : sous le seuil de confiance, affichage sûr ; bruit inconnu, pas d'audio ; questions à l'étudiant.
+ */
+
+import {
+  Appareil,
+  Conflit,
+  ContexteInterprete,
+  Correction,
+  EtatMaintenu,
+  FichierRegles,
+  PARAMETRES_CONTEXTE,
+  Question,
+  RegleEca,
+  Securite,
+  Source,
+  Transition,
+  ValeurInterpretee,
+  ValeurVariable,
+  Variable,
+  VARIABLES_BRUTES,
+  VariableBrute,
+  Anomalie,
+  Condition,
+} from '../../modele';
+import { ContexteAcquis, MesureAcquise, nomSource } from '../acquisition/acquisition';
+import { arrondir, enSecondes } from '../horloge';
+import { evaluerConditions } from './conditions';
+import { etiqueter } from './interpretation';
+
+interface Retenue {
+  valeur: ValeurVariable;
+  source: Source;
+  confiance: number;
+  secondes: number;
+  heure: string;
+}
+
+interface PointHistorique {
+  secondes: number;
+  valeurs: Record<Variable, ValeurVariable>;
+}
+
+const fr = (x: number) => x.toFixed(2).replace('.', ',');
+
+export class GestionnaireContexte {
+  private historique: PointHistorique[] = [];
+  private readonly fiables = new Map<VariableBrute, Retenue>();
+  private readonly corrections = new Map<VariableBrute, Retenue>();
+  private readonly maintenus = new Map<string, EtatMaintenu>();
+  private readonly reglesMaintenues: RegleEca[];
+  private dernierFiable: string | null = null;
+
+  constructor(
+    private readonly regles: FichierRegles,
+    private readonly appareil: Appareil,
+  ) {
+    this.reglesMaintenues = regles.regles.filter(
+      (r) => r.active && (r.pendantS !== undefined || r.sortie !== undefined),
+    );
+    this.reinitialiser();
+  }
+
+  /** Oublie tout : historique, derniers états fiables, corrections, états maintenus. */
+  reinitialiser(): void {
+    this.historique = [];
+    this.fiables.clear();
+    this.corrections.clear();
+    this.dernierFiable = null;
+    this.maintenus.clear();
+    for (const r of this.reglesMaintenues) {
+      this.maintenus.set(r.id, { regle: r.id, actif: false, depuis: null, dureeEntreeS: null, dureeSortieS: null });
+    }
+  }
+
+  /** Enregistre la réponse de l'étudiant ; elle s'applique au prochain traitement. */
+  corriger(correction: Correction, heure: string): void {
+    const secondes = enSecondes(heure);
+    if (Number.isNaN(secondes)) throw new Error(`Heure invalide : « ${heure} »`);
+    if (correction.lieu) {
+      this.corrections.set('lieu', { valeur: correction.lieu, source: 'etudiant', confiance: 1, secondes, heure });
+    }
+    if (correction.ambiance) {
+      const s = this.regles.seuils;
+      const bruit = correction.ambiance === 'calme' ? s.bruitCalmeDb : s.bruitBruyantDb;
+      this.corrections.set('bruitDb', { valeur: bruit, source: 'etudiant', confiance: 1, secondes, heure });
+    }
+  }
+
+  traiter(acquis: ContexteAcquis): ContexteInterprete {
+    const s = acquis.secondes;
+    const precedent = this.historique.at(-1);
+    if (precedent && s < precedent.secondes) this.reinitialiser();
+    else if (precedent && s === precedent.secondes) this.historique.pop();
+    this.expirerCorrections(s);
+
+    const seuil = this.regles.seuilConfiance;
+    const anomalies: Anomalie[] = [...acquis.anomalies];
+    const conflits: Conflit[] = [];
+    const details = {} as Record<Variable, ValeurInterpretee>;
+
+    for (const v of VARIABLES_BRUTES) {
+      details[v] = this.interpreter(v, acquis.mesures[v], acquis.heure, s);
+      const m = acquis.mesures[v];
+      if (m.conflit && details[v].statut === 'mesuree') {
+        conflits.push({
+          variable: v,
+          motif: `${nomSource(m.source)} et ${nomSource(m.conflit.source)} ne sont pas d'accord`,
+          lectures: [{ variable: v, source: m.source, valeur: m.valeur }, m.conflit],
+        });
+      }
+    }
+    this.verifierCoherence(details, conflits, anomalies);
+
+    details.heure = { valeur: acquis.heure, source: 'systeme', confiance: 1, statut: 'mesuree', mesureeA: acquis.heure };
+    details.minutesAvantCours = this.minutesAvantCours(details.prochainCours, s);
+
+    const valeurs = Object.fromEntries(
+      Object.entries(details).map(([v, d]) => [v, d.valeur]),
+    ) as Record<Variable, ValeurVariable>;
+
+    const connues = Object.values(details).filter((d) => d.statut !== 'inconnue');
+    const confianceGlobale = connues.length ? arrondir(Math.min(...connues.map((d) => d.confiance))) : 0;
+    const fiable = confianceGlobale >= seuil;
+
+    for (const v of VARIABLES_BRUTES) {
+      const d = details[v];
+      if ((d.statut === 'mesuree' || d.statut === 'corrigee') && d.valeur !== null && d.confiance >= seuil) {
+        this.fiables.set(v, { valeur: d.valeur, source: d.source, confiance: d.confiance, secondes: s, heure: acquis.heure });
+      }
+    }
+    if (fiable) this.dernierFiable = acquis.heure;
+
+    this.historique.push({ secondes: s, valeurs });
+    this.historique = this.historique.filter((p) => s - p.secondes <= PARAMETRES_CONTEXTE.historiqueMaxS);
+    const transitions = this.mettreAJourMaintenus(fiable, acquis.heure);
+
+    const enTransport = this.reglesMaintenues.some(
+      (r) => r.action === 'mode-transport' && this.maintenus.get(r.id)?.actif,
+    );
+
+    return {
+      heure: acquis.heure,
+      terminal: this.appareil.terminal,
+      details,
+      valeurs,
+      confianceGlobale,
+      fiable,
+      dernierFiable: this.dernierFiable,
+      etiquettes: etiqueter({ details, conflits, fiable, enTransport }, this.regles.seuils),
+      anomalies,
+      conflits,
+      securite: this.securite(details, conflits, fiable, confianceGlobale),
+      maintenus: Object.fromEntries([...this.maintenus].map(([id, e]) => [id, { ...e }])),
+      transitions,
+    };
+  }
+
+  /** Depuis combien de secondes (horloge simulée) les conditions sont vraies sans interruption ; null si fausses. */
+  dureeVraie(conditions: Condition[]): number | null {
+    let debut: number | null = null;
+    for (let i = this.historique.length - 1; i >= 0; i--) {
+      if (!evaluerConditions(conditions, this.historique[i].valeurs)) break;
+      debut = this.historique[i].secondes;
+    }
+    const dernier = this.historique.at(-1);
+    return debut === null || !dernier ? null : dernier.secondes - debut;
+  }
+
+  private interpreter(v: VariableBrute, m: MesureAcquise, heure: string, s: number): ValeurInterpretee {
+    const correction = this.corrections.get(v);
+    if (correction) {
+      return { valeur: correction.valeur, source: 'etudiant', confiance: 1, statut: 'corrigee', mesureeA: correction.heure };
+    }
+    if (m.statut === 'valide') {
+      return { valeur: m.valeur, source: m.source, confiance: m.confiance, statut: 'mesuree', mesureeA: heure };
+    }
+    if (m.statut !== 'refusee') {
+      const retenue = this.fiables.get(v);
+      if (retenue) {
+        const ageMin = (s - retenue.secondes) / 60;
+        const facteur = Math.max(0, 1 - PARAMETRES_CONTEXTE.decroissanceParMinute * ageMin);
+        const confiance = arrondir(retenue.confiance * facteur);
+        if (confiance > 0) {
+          return { valeur: retenue.valeur, source: retenue.source, confiance, statut: 'estimee', mesureeA: retenue.heure };
+        }
+      }
+    }
+    return { valeur: null, source: m.source, confiance: 0, statut: 'inconnue', mesureeA: null };
+  }
+
+  /** Le GPS déduit « bus » d'un déplacement : avec une vitesse nulle, sans être déjà dans le bus, ce n'est pas crédible. */
+  private verifierCoherence(
+    details: Record<Variable, ValeurInterpretee>,
+    conflits: Conflit[],
+    anomalies: Anomalie[],
+  ): void {
+    const lieu = details.lieu;
+    const vitesse = details.vitesseKmh;
+    if (
+      lieu.statut === 'mesuree' &&
+      lieu.source === 'gps' &&
+      lieu.valeur === 'bus' &&
+      vitesse.valeur === 0 &&
+      this.fiables.get('lieu')?.valeur !== 'bus'
+    ) {
+      details.lieu = { ...lieu, confiance: arrondir(lieu.confiance * PARAMETRES_CONTEXTE.penaliteConflit) };
+      conflits.push({
+        variable: 'lieu',
+        motif: 'le GPS indique « bus » alors que la vitesse est nulle',
+        lectures: [
+          { variable: 'lieu', source: lieu.source, valeur: 'bus' },
+          { variable: 'vitesseKmh', source: vitesse.source, valeur: 0 },
+        ],
+      });
+      anomalies.push({ variable: 'lieu', code: 'contradiction', detail: 'le GPS indique « bus » mais la vitesse est nulle' });
+    }
+  }
+
+  private minutesAvantCours(cours: ValeurInterpretee, s: number): ValeurInterpretee {
+    let valeur: number | null = null;
+    if (typeof cours.valeur === 'string') {
+      const ecart = (enSecondes(cours.valeur) - s) / 60;
+      valeur = Number.isNaN(ecart) || ecart < 0 ? null : arrondir(ecart);
+    }
+    return { ...cours, valeur };
+  }
+
+  private expirerCorrections(s: number): void {
+    for (const [v, c] of this.corrections) {
+      if (s - c.secondes > PARAMETRES_CONTEXTE.dureeCorrectionMin * 60 || s < c.secondes) this.corrections.delete(v);
+    }
+  }
+
+  private mettreAJourMaintenus(fiable: boolean, heure: string): Transition[] {
+    const transitions: Transition[] = [];
+    for (const r of this.reglesMaintenues) {
+      const etat = this.maintenus.get(r.id)!;
+      const dureeEntreeS = this.dureeVraie(r.conditions);
+      const dureeSortieS = r.sortie ? this.dureeVraie(r.sortie.conditions) : null;
+      let { actif, depuis } = etat;
+
+      if (fiable) {
+        if (!actif && dureeEntreeS !== null && dureeEntreeS >= (r.pendantS ?? 0)) {
+          actif = true;
+          depuis = heure;
+          transitions.push({ regle: r.id, sens: 'entree', heure });
+        } else if (actif) {
+          const sortir = r.sortie
+            ? dureeSortieS !== null && dureeSortieS >= r.sortie.pendantS
+            : dureeEntreeS === null;
+          if (sortir) {
+            actif = false;
+            depuis = heure;
+            transitions.push({ regle: r.id, sens: 'sortie', heure });
+          }
+        }
+      }
+      this.maintenus.set(r.id, { regle: r.id, actif, depuis, dureeEntreeS, dureeSortieS });
+    }
+    return transitions;
+  }
+
+  private securite(
+    details: Record<Variable, ValeurInterpretee>,
+    conflits: Conflit[],
+    fiable: boolean,
+    confianceGlobale: number,
+  ): Securite {
+    const seuil = this.regles.seuilConfiance;
+    const questions: Question[] = [];
+    const raisons: string[] = [];
+    const lieu = details.lieu;
+    const bruitInconnu = details.bruitDb.statut === 'inconnue';
+
+    if (!fiable) raisons.push(`confiance ${fr(confianceGlobale)} sous le seuil ${fr(seuil)} : pas d'adaptation`);
+    if (lieu.statut === 'inconnue' || lieu.confiance < seuil || conflits.some((c) => c.variable === 'lieu')) {
+      questions.push('lieu');
+    }
+    if (bruitInconnu) {
+      questions.push('ambiance');
+      raisons.push("bruit inconnu : pas d'audio par sécurité");
+    }
+    return { affichageSur: !fiable, audioInterdit: !fiable || bruitInconnu, questions, raisons };
+  }
+}

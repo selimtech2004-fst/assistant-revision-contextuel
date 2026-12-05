@@ -200,7 +200,7 @@
         "lieu": {
           "valeur": "campus",
           "source": "gps",
-          "confiance": 0.42,
+          "confiance": 0.7,
           "conflit": { "source": "wifi", "valeur": "maison" }
         },
         "bruitDb": { "valeur": 58, "source": "micro", "confiance": 0.85 },

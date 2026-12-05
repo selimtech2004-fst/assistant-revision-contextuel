@@ -1,5 +1,6 @@
 [
   { "id": "S1", "nom": "Trajet du matin", "fichier": "scenario_s1_trajet.json" },
   { "id": "S2", "nom": "Bibliothèque", "fichier": "scenario_s2_bibliotheque.json" },
-  { "id": "S3", "nom": "Soir avant l'examen", "fichier": "scenario_s3_soir.json" }
+  { "id": "S3", "nom": "Soir avant l'examen", "fichier": "scenario_s3_soir.json" },
+  { "id": "S4", "nom": "Capteurs défaillants", "fichier": "scenario_s4_erreurs.json" }
 ]

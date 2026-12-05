@@ -78,6 +78,7 @@ export interface Seuils {
   tempsCourtMin: number;
   examenProcheJours: number;
   batterieFaible: number;
+  coursImminentMin: number;
 }
 
 export interface Exclusions {

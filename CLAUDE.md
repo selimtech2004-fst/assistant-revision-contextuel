@@ -29,9 +29,10 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 | Couche | Rôle |
 |---|---|
 | `modele/` | Types partagés (contexte P/U/E, règles, scénarios, contenus, décision) et listes fermées (`as const`) ; `donnees.spec.ts` vérifie les JSON |
-| `context/sources` | Lit un scénario JSON (frise temporelle) ou les curseurs manuels de la console |
+| `context/sources` | Lit un scénario JSON (frise temporelle) ou les curseurs manuels de la console : `LecteurScenario`, `SourceManuelle`, `ChargeurDonnees` |
 | `context/acquisition` | Normalise, rejette les valeurs hors plage (bruit 30–110 dB), calcule une confiance 0–1 |
 | `context/context-manager` | Brut → interprété (« bruyant », « en déplacement »), état courant, hystérésis, dernier état fiable |
+| `context/contexte.service.ts` | Branche une source sur acquisition + gestionnaire, expose le contexte en signaux. `context/rejeu.ts` rejoue un scénario sans minuterie (tests, « Tester sur S1 ») |
 | `engine/rules-engine` | Règles ECA lues depuis `rules.json` + score par activité |
 | `engine/adaptation` | Décision → configuration d'interface (mode, activité, son, mise en page) |
 | `ui/` | Écrans étudiant + 6 modes visuels |
@@ -48,6 +49,23 @@ Dossiers de données (dans `public/`, servis tels quels par Angular sous `data/.
 | Environnement (E) | lieu, bruit (dB), vitesse (km/h), heure |
 
 Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, affichage sûr et demande de confirmation.
+
+### Traitement des capteurs (acquisition et gestionnaire de contexte)
+
+| Cas | Traitement |
+|---|---|
+| Valeur hors plage (ex. 140 dB) | Rejetée ; la dernière valeur fiable est reprise (« estimée »), confiance −10 % par minute |
+| Capteur muet (GPS null dans le tunnel) | Dernière valeur fiable reprise, même décroissance ; abandonnée quand la confiance tombe à 0 |
+| Permission refusée (micro) | Valeur inconnue, jamais estimée ; pas d'audio ; question « Lieu bruyant ? » |
+| Deux sources en désaccord | Confiance × 0,6 (S1 à 08:53 : GPS 0,70 → 0,42) |
+| GPS « bus » à vitesse nulle, sans être déjà dans le bus | Contradiction, confiance du lieu × 0,6 |
+| Correction de l'étudiant | Confiance 1 pendant 10 min simulées ; « calme » = 45 dB, « bruyant » = 70 dB |
+
+- **Confiance globale** = minimum des valeurs connues (une valeur inconnue est traitée à part : pas d'audio, question). Sous 0,60 : affichage sûr, pas d'audio, question sur le lieu.
+- **Durées** mesurées sur l'historique de l'horloge simulée. Les règles à durée ou à hystérésis (R1) n'entrent et ne sortent que si le contexte est fiable : dans S1, la sortie de R1 est bloquée à 08:53 et faite à 08:55.
+- Réglages : `PARAMETRES_CONTEXTE` dans `modele/contexte.ts`.
+- **Lecteur** : un état visible toutes les `intervalleS` secondes, les mesures cachées partent juste avant ; sauter à un état rejoue depuis le début. `mettreEnAttente()` et `reprendre()` servent à la pause sur R2 (branchée au moteur à l'étape 9).
+- **Curseurs manuels** : l'horloge simulée avance d'1 s par seconde réelle (accélérable), pour que « pendant 30 s » s'écoule aussi en manuel.
 
 ## Règles ECA (rules.json, modifiables sans toucher au code)
 
@@ -81,7 +99,19 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 | 30 s | 08:53 | Campus ? | GPS campus ≠ wifi maison, confiance 0,42 | incertain | Confirmation |
 | 35 s | 08:58 | Salle | cours à 09:00 | R6 | Fin de session |
 
-Autres scénarios : S2 bibliothèque (PC, calme, 2 h, J-10), S3 soir (22:30, J-1).
+Autres scénarios : S2 bibliothèque (PC, calme, 2 h, J-10), S3 soir (22:30, J-1), S4 capteurs défaillants (ci-dessous).
+
+## Scénario S4 « Capteurs défaillants » (cas d'erreur, `scenario_s4_erreurs.json`)
+
+| t | Heure | Situation | Traitement attendu |
+|---|---|---|---|
+| 0 s | 12:10 | Cafétéria, tout fonctionne (75 dB, Wi-Fi) | Contexte fiable (0,90) |
+| 5 s | 12:11 | Bruit à 140 dB | Hors plage, rejeté ; 75 dB repris (confiance 0,81) |
+| 10 s | 12:12 | Micro refusé (bruit null) | Bruit inconnu, pas d'audio par sécurité, question « Lieu bruyant ? » |
+| 15 s | 12:13 | GPS « bus » alors que la vitesse vaut 0 | Contradiction (lieu 0,54), affichage sûr, questions lieu et ambiance |
+| 20 s | 12:14 | L'étudiant répond « Calme, cafétéria » | Lieu et bruit à confiance 1, adaptation normale |
+
+Chaque état est un test (`gestionnaire-contexte.spec.ts`) ; les attentes sont aussi écrites dans le JSON (`attendu.contexte`).
 
 ## Décisions prises (5 décembre)
 1. **Durées sur l'horloge simulée.** « Pendant 30 s », « depuis 40 s », « pendant 2 min » se calculent sur l'heure du scénario (08:30 → 08:58), jamais sur le temps réel de lecture. S1 garde ses 8 états visibles et ajoute **2 ou 3 mesures cachées au maximum** (par ex. 08:41:30 pour que R1 tienne 30 s, 08:55 pour la sortie de R1). Elles n'apparaissent pas dans la frise, seulement dans le journal ECA.

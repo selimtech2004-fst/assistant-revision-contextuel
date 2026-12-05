@@ -12,16 +12,32 @@ export type Terminal = (typeof TERMINAUX)[number];
 export const RESEAUX = ['wifi', '4g', 'aucun'] as const;
 export type Reseau = (typeof RESEAUX)[number];
 
-export const LIEUX = ['maison', 'rue', 'bus', 'campus', 'salle', 'bibliotheque'] as const;
+export const LIEUX = ['maison', 'rue', 'bus', 'campus', 'salle', 'bibliotheque', 'cafeteria'] as const;
 export type Lieu = (typeof LIEUX)[number];
+
+/** Ambiance déclarée par l'étudiant quand le micro ne peut pas mesurer le bruit. */
+export const AMBIANCES = ['calme', 'bruyant'] as const;
+export type Ambiance = (typeof AMBIANCES)[number];
 
 /** Plages acceptées par l'acquisition : une valeur hors plage est rejetée. */
 export const PLAGES = {
-  bruitDb: { min: 30, max: 110 },
-  vitesseKmh: { min: 0, max: 130 },
-  batterie: { min: 0, max: 100 },
-  tempsDisponibleMin: { min: 0, max: 1440 },
-  examenJours: { min: 0, max: 365 },
+  bruitDb: { min: 30, max: 110, unite: 'dB' },
+  vitesseKmh: { min: 0, max: 130, unite: 'km/h' },
+  batterie: { min: 0, max: 100, unite: '%' },
+  tempsDisponibleMin: { min: 0, max: 1440, unite: 'min' },
+  examenJours: { min: 0, max: 365, unite: 'j' },
+} as const;
+
+/** Réglages de l'acquisition et du gestionnaire de contexte. */
+export const PARAMETRES_CONTEXTE = {
+  /** Une mesure contredite par une autre source voit sa confiance multipliée par ce facteur. */
+  penaliteConflit: 0.6,
+  /** Une valeur estimée (capteur muet, valeur rejetée) perd cette part de confiance par minute. */
+  decroissanceParMinute: 0.1,
+  /** Validité d'une correction de l'étudiant, en minutes d'horloge simulée. */
+  dureeCorrectionMin: 10,
+  /** Historique conservé pour mesurer les durées, en secondes d'horloge simulée. */
+  historiqueMaxS: 3600,
 } as const;
 
 /** Une valeur renvoyée par un capteur simulé. `valeur: null` = capteur muet (ex. GPS dans un tunnel). */
@@ -32,6 +48,8 @@ export interface Mesure<T> {
   confiance: number;
   /** Une autre source qui contredit celle-ci (ex. GPS « campus », Wi-Fi « maison »). */
   conflit?: { source: Source; valeur: T };
+  /** Permission refusée par l'étudiant (ex. micro) : aucune valeur n'est estimée à sa place. */
+  refus?: boolean;
 }
 
 /** Plateforme (P), hors terminal qui est fixé par le scénario. */
@@ -76,40 +94,133 @@ export interface ContexteBrut {
   environnement: Environnement;
 }
 
-/** Variables utilisables dans les conditions des règles. `minutesAvantCours` est calculée. */
-export const VARIABLES = [
-  'vitesseKmh',
-  'bruitDb',
-  'lieu',
-  'heure',
+/** Variables mesurées par un capteur (par opposition aux variables calculées). */
+export const VARIABLES_BRUTES = [
   'batterie',
   'enCharge',
   'reseau',
   'tempsDisponibleMin',
   'examenJours',
-  'minutesAvantCours',
+  'prochainCours',
+  'lieu',
+  'bruitDb',
+  'vitesseKmh',
 ] as const;
+export type VariableBrute = (typeof VARIABLES_BRUTES)[number];
+
+export type Groupe = 'plateforme' | 'utilisateur' | 'environnement';
+
+export const GROUPE_VARIABLE: Record<VariableBrute, Groupe> = {
+  batterie: 'plateforme',
+  enCharge: 'plateforme',
+  reseau: 'plateforme',
+  tempsDisponibleMin: 'utilisateur',
+  examenJours: 'utilisateur',
+  prochainCours: 'utilisateur',
+  lieu: 'environnement',
+  bruitDb: 'environnement',
+  vitesseKmh: 'environnement',
+};
+
+/** Variables utilisables dans les conditions des règles. `heure` et `minutesAvantCours` sont calculées. */
+export const VARIABLES = [...VARIABLES_BRUTES, 'heure', 'minutesAvantCours'] as const;
 export type Variable = (typeof VARIABLES)[number];
 
 export type ValeurVariable = number | string | boolean | null;
 
+/** Correction envoyée par l'étudiant (écran « Où êtes-vous ? »). */
+export interface Correction {
+  lieu?: Lieu;
+  ambiance?: Ambiance;
+}
+
+export const STATUTS_VALEUR = ['mesuree', 'estimee', 'corrigee', 'inconnue'] as const;
+/**
+ * mesuree : lue sur le capteur ; estimee : reprise du dernier état fiable (capteur muet ou valeur rejetée) ;
+ * corrigee : donnée par l'étudiant ; inconnue : aucune valeur utilisable (ex. micro refusé).
+ */
+export type StatutValeur = (typeof STATUTS_VALEUR)[number];
+
+export interface ValeurInterpretee {
+  valeur: ValeurVariable;
+  source: Source;
+  confiance: number;
+  statut: StatutValeur;
+  /** Heure de la mesure réellement utilisée (pour une valeur estimée : celle du dernier état fiable). */
+  mesureeA: string | null;
+}
+
+export const CODES_ANOMALIE = ['hors-plage', 'capteur-muet', 'refus', 'contradiction'] as const;
+export type CodeAnomalie = (typeof CODES_ANOMALIE)[number];
+
+export interface Anomalie {
+  variable: Variable;
+  code: CodeAnomalie;
+  detail: string;
+}
+
+export interface Lecture {
+  variable: Variable;
+  source: Source;
+  valeur: ValeurVariable;
+}
+
 export interface Conflit {
   variable: Variable;
-  lectures: { source: Source; valeur: ValeurVariable }[];
+  motif: string;
+  lectures: Lecture[];
+}
+
+export const QUESTIONS = ['lieu', 'ambiance'] as const;
+/** lieu : « Où êtes-vous ? » ; ambiance : « Lieu bruyant ? ». */
+export type Question = (typeof QUESTIONS)[number];
+
+export interface Securite {
+  /** Confiance globale sous le seuil : aucune adaptation, écran simple, en attente de confirmation. */
+  affichageSur: boolean;
+  /** Pas d'audio : affichage sûr ou bruit inconnu. */
+  audioInterdit: boolean;
+  questions: Question[];
+  raisons: string[];
+}
+
+/** État d'une règle à durée ou à hystérésis (ex. R1), suivi sur l'horloge simulée. */
+export interface EtatMaintenu {
+  regle: string;
+  actif: boolean;
+  /** Heure du dernier changement d'état. */
+  depuis: string | null;
+  /** Depuis combien de secondes les conditions d'entrée sont vraies (null si fausses). */
+  dureeEntreeS: number | null;
+  /** Depuis combien de secondes les conditions de sortie sont vraies (null si fausses ou absentes). */
+  dureeSortieS: number | null;
+}
+
+export interface Transition {
+  regle: string;
+  sens: 'entree' | 'sortie';
+  heure: string;
 }
 
 /** Contexte interprété : produit par le gestionnaire de contexte, lu par le moteur de règles. */
 export interface ContexteInterprete {
   heure: string;
   terminal: Terminal;
+  details: Record<Variable, ValeurInterpretee>;
+  /** Raccourci : la valeur de chaque variable. */
   valeurs: Record<Variable, ValeurVariable>;
-  confiances: Record<Variable, number>;
+  /** Minimum des confiances des valeurs connues. */
   confianceGlobale: number;
-  /** confianceGlobale ≥ seuil (0,60) : sinon aucune adaptation, affichage sûr. */
+  /** confianceGlobale ≥ seuil (0,60). */
   fiable: boolean;
+  /** Heure du dernier contexte fiable. */
+  dernierFiable: string | null;
   /** Libellés lisibles : « En déplacement », « Bruyant », « Examen proche »… */
   etiquettes: string[];
-  /** Variables reprises du dernier état fiable parce que le capteur est muet. */
-  estimees: Variable[];
+  anomalies: Anomalie[];
   conflits: Conflit[];
+  securite: Securite;
+  maintenus: Record<string, EtatMaintenu>;
+  /** Entrées et sorties des états maintenus à cet instant. */
+  transitions: Transition[];
 }
