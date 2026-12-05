@@ -1,15 +1,16 @@
 /**
  * Source « navigateur » de /app : le contexte réel du navigateur (terminal, heure, réseau, batterie),
- * le profil de l'étudiant, et les capteurs que le navigateur ne mesure pas (lieu, bruit, vitesse) réglés
- * dans le panneau « Contexte ».
+ * le profil de l'étudiant, le lieu reconnu par la position (« Mes lieux ») et les capteurs que le navigateur
+ * ne mesure pas (lieu hors de vos lieux, bruit, vitesse) réglés dans le panneau « Contexte ».
  *
  * Un relevé toutes les 5 s (l'heure avance, les durées des règles s'écoulent en temps réel) et un relevé
- * immédiat à chaque changement : réseau perdu ou retrouvé, batterie, panneau, profil, terminal.
+ * immédiat à chaque changement : réseau perdu ou retrouvé, batterie, panneau, profil, terminal, lieu reconnu.
  */
 
 import { Injectable, inject, signal } from '@angular/core';
 
 import { Appareil, Echantillon, Lieu } from '../../modele';
+import { Localisation } from './localisation';
 import { Batterie, Changement, NAVIGATEUR } from './navigateur';
 import { ProfilEtudiant } from './profil-etudiant';
 import {
@@ -40,6 +41,7 @@ export class SourceNavigateur implements SourceContexte {
 
   private readonly navigateur = inject(NAVIGATEUR);
   private readonly profil = inject(ProfilEtudiant);
+  private readonly localisation = inject(Localisation);
   private readonly stockage = inject(STOCKAGE);
   private readonly diffuseur = new Diffuseur();
   private minuterie: ReturnType<typeof setInterval> | null = null;
@@ -70,6 +72,7 @@ export class SourceNavigateur implements SourceContexte {
     this._actif.set(true);
     this.desabonnerNavigateur = this.navigateur.surChangement((quoi) => this.surChangement(quoi));
     this.reinitialiser();
+    this.localisation.suivre(() => this.publier());
     void this.lireBatterie();
     this.minuterie = setInterval(() => this.publier(), SourceNavigateur.PERIODE_MS);
   }
@@ -79,6 +82,7 @@ export class SourceNavigateur implements SourceContexte {
     this.minuterie = null;
     this.desabonnerNavigateur?.();
     this.desabonnerNavigateur = null;
+    this.localisation.arreterSuivi();
     this._actif.set(false);
   }
 
@@ -163,6 +167,7 @@ export class SourceNavigateur implements SourceContexte {
       },
       this._capteurs(),
       this.profil.profil(),
+      this.localisation.reconnu(),
     );
     this._courant.set(echantillon);
     this.diffuseur.emettre({ type: 'echantillon', echantillon });

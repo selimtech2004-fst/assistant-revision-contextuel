@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
-import { FauxNavigateur } from '../../../testing/faux-navigateur';
+import { FauxNavigateur, POSITION_CAMPUS, POSITION_MAISON } from '../../../testing/faux-navigateur';
 import { Echantillon } from '../../modele';
+import { CLE_LIEUX, Localisation } from './localisation';
 import { NAVIGATEUR } from './navigateur';
 import { ProfilEtudiant } from './profil-etudiant';
 import { EvenementSource } from './source';
@@ -145,5 +146,118 @@ describe('source de contexte « navigateur » (/app)', () => {
     expect(recus).toHaveLength(avant);
     expect(faux.abonnes).toBe(0);
     expect(source.actif()).toBe(false);
+  });
+});
+
+describe('source « navigateur » : Mes lieux et position', () => {
+  let faux: FauxNavigateur;
+  let stockage: ReturnType<typeof stockageMemoire>;
+  let source: SourceNavigateur;
+  let localisation: Localisation;
+  let releves: Echantillon[];
+
+  const creer = (initial: Record<string, string> = {}) => {
+    stockage = stockageMemoire(initial);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: NAVIGATEUR, useValue: faux },
+        { provide: STOCKAGE, useValue: stockage },
+      ],
+    });
+    source = TestBed.inject(SourceNavigateur);
+    localisation = TestBed.inject(Localisation);
+    source.abonner((e) => e.type === 'echantillon' && releves.push(e.echantillon));
+  };
+  const lieu = () => releves.at(-1)!.environnement.lieu;
+  /** Laisse arriver la première réponse du suivi de position (asynchrone, comme watchPosition). */
+  const gps = () => new Promise<void>((r) => setTimeout(r));
+
+  beforeEach(() => {
+    faux = new FauxNavigateur();
+    releves = [];
+  });
+
+  afterEach(() => source.arreter());
+
+  it('sans lieu enregistré : la position n’est jamais demandée (pas de permission à l’ouverture), le lieu reste manuel', async () => {
+    creer();
+    source.demarrer();
+    await gps();
+    expect(faux.suivisPosition).toBe(0);
+    expect(faux.demandesPosition).toBe(0);
+    expect(lieu()).toEqual({ valeur: 'maison', source: 'gps', confiance: 0.9 });
+    expect(localisation.etat()).toEqual({ statut: 'sans-lieu' });
+  });
+
+  it('« Utiliser ma position actuelle » : le campus est enregistré dans le navigateur et reconnu aussitôt', async () => {
+    creer();
+    source.demarrer();
+    source.regler({ lieu: 'rue' });
+    faux.gps = { ok: true, position: POSITION_CAMPUS };
+    const resultat = await localisation.enregistrerIci('campus');
+    expect(resultat).toEqual({ ok: true, position: POSITION_CAMPUS });
+    expect(lieu()).toEqual({ valeur: 'campus', source: 'gps', confiance: 0.95 });
+    expect(JSON.parse(stockage.contenu.get(CLE_LIEUX)!)).toEqual({ campus: { ...POSITION_CAMPUS, le: '2026-12-07T08:30' } });
+    expect(faux.suivisPosition).toBe(1);
+  });
+
+  it('en partant (4,2 km) : hors de vos lieux, le lieu redevient manuel ; au retour, reconnu avec la confiance du GPS', async () => {
+    creer({ [CLE_LIEUX]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
+    source.demarrer();
+    source.regler({ lieu: 'rue' });
+    await gps();
+    expect(lieu()).toEqual({ valeur: 'maison', source: 'gps', confiance: 0.95 });
+
+    faux.deplacer(POSITION_CAMPUS);
+    expect(lieu()).toEqual({ valeur: 'rue', source: 'gps', confiance: 0.9 });
+    expect(localisation.etat()).toMatchObject({ statut: 'position', reconnu: null, plusProche: { lieu: 'maison', distanceM: 4225 } });
+
+    faux.deplacer({ ...POSITION_MAISON, precisionM: 90 });
+    expect(lieu()).toEqual({ valeur: 'maison', source: 'gps', confiance: 0.7 });
+    // Même lieu, même confiance : pas de relevé de plus (le relevé des 5 s suffit).
+    const avant = releves.length;
+    faux.deplacer({ ...POSITION_MAISON, latitude: 36.8001, precisionM: 90 });
+    expect(releves).toHaveLength(avant);
+    // GPS imprécis (± 150 m) : confiance 0,50, sous le seuil ; le gestionnaire de contexte demandera confirmation.
+    faux.deplacer({ ...POSITION_MAISON, precisionM: 150 });
+    expect(lieu().confiance).toBe(0.5);
+  });
+
+  it('permission retirée : lieu manuel ; « Utiliser ma position actuelle » refusé n’enregistre rien', async () => {
+    creer({ [CLE_LIEUX]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
+    source.demarrer();
+    source.regler({ lieu: 'bibliotheque' });
+    await gps();
+    faux.deplacer({ ok: false, erreur: 'refusee' });
+    expect(lieu()).toEqual({ valeur: 'bibliotheque', source: 'gps', confiance: 0.9 });
+    expect(localisation.etat()).toEqual({ statut: 'erreur', erreur: 'refusee' });
+
+    expect(await localisation.enregistrerIci('campus')).toEqual({ ok: false, erreur: 'refusee' });
+    expect(Object.keys(localisation.lieux())).toEqual(['maison']);
+  });
+
+  it('GPS lent après une position : la dernière position reste', async () => {
+    creer({ [CLE_LIEUX]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
+    source.demarrer();
+    await gps();
+    faux.deplacer({ ok: false, erreur: 'delai' });
+    expect(lieu()).toEqual({ valeur: 'maison', source: 'gps', confiance: 0.95 });
+  });
+
+  it('le suivi s’arrête avec la source, et quand le dernier lieu est oublié (la clé est effacée)', async () => {
+    creer({ [CLE_LIEUX]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
+    source.demarrer();
+    await gps();
+    expect(faux.suivisPosition).toBe(1);
+    source.arreter();
+    expect(faux.suivisPosition).toBe(0);
+    expect(localisation.reconnu()).toBeNull();
+
+    source.demarrer();
+    await gps();
+    localisation.oublier('maison');
+    expect(faux.suivisPosition).toBe(0);
+    expect(stockage.contenu.has(CLE_LIEUX)).toBe(false);
+    expect(lieu()).toEqual({ valeur: 'maison', source: 'gps', confiance: 0.9 });
   });
 });

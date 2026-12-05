@@ -1,7 +1,8 @@
 /**
  * Panneau « Contexte » de /app, replié par défaut : une ligne qui résume le contexte, et en dessous
- * le choix de la source (navigateur réel ou scénario), ce que le navigateur a lu, et les capteurs simulés
- * (lieu, bruit, vitesse) qu'un navigateur ne mesure pas. Outil du présentateur : couleurs de la console.
+ * le choix de la source (navigateur réel ou scénario), ce que le navigateur a lu (dont la position et le lieu
+ * reconnu parmi « Mes lieux »), et les capteurs simulés (lieu hors de vos lieux, bruit, vitesse) qu'un navigateur
+ * ne mesure pas. Outil du présentateur : couleurs de la console.
  */
 
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
@@ -10,11 +11,14 @@ import {
   LIBELLES_LIEUX,
   LIBELLES_RESEAUX,
   LIEUX,
+  Lieu,
   PLAGES,
   ReferenceScenario,
   Reseau,
 } from '../../modele';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
+import { EtatPosition, Localisation } from '../../context/sources/localisation';
+import { confiancePosition, nomLieu, texteDistance } from '../../context/sources/mes-lieux';
 import { ProfilEtudiant } from '../../context/sources/profil-etudiant';
 import { CapteursSimules } from '../../context/sources/releve-navigateur';
 import { SourceNavigateur } from '../../context/sources/source-navigateur';
@@ -23,6 +27,36 @@ import { majuscule } from '../presentation';
 
 /** Vitesse maximale du curseur (km/h) : de la marche au bus. */
 const VITESSE_MAX = 60;
+
+const virgule = (x: number) => x.toFixed(2).replace('.', ',');
+
+/** Ligne « Position » du panneau : lieu reconnu, ou pourquoi le lieu reste manuel. */
+export function textePosition(etat: EtatPosition): string {
+  switch (etat.statut) {
+    case 'sans-lieu':
+      return 'aucun lieu enregistré (Mon profil)';
+    case 'attente':
+      return 'en attente de la position…';
+    case 'erreur':
+      return {
+        refusee: 'permission refusée · lieu manuel',
+        indisponible: 'position introuvable · lieu manuel',
+        delai: 'GPS trop lent · lieu manuel',
+        'non-prise-en-charge': 'non disponible dans ce navigateur',
+      }[etat.erreur];
+    case 'position': {
+      const r = etat.reconnu;
+      const precision = Math.round(etat.position.precisionM);
+      if (r) {
+        const ambigu = r.ambigu ? ` · ${nomLieu(r.ambigu).toLowerCase()} trop proche` : '';
+        return `${nomLieu(r.lieu)} à ${texteDistance(r.distanceM)} · ± ${precision} m · confiance ${virgule(r.confiance)}${ambigu}`;
+      }
+      if (confiancePosition(precision) <= 0) return `± ${precision} m : trop imprécise · lieu manuel`;
+      const p = etat.plusProche;
+      return p ? `hors de vos lieux (${nomLieu(p.lieu).toLowerCase()} à ${texteDistance(p.distanceM)}) · lieu manuel` : 'lieu manuel';
+    }
+  }
+}
 
 @Component({
   selector: 'app-panneau-contexte',
@@ -36,6 +70,7 @@ export class PanneauContexte {
   protected readonly navigateur = inject(SourceNavigateur);
   protected readonly lecteur = inject(LecteurScenario);
   private readonly profil = inject(ProfilEtudiant);
+  private readonly localisation = inject(Localisation);
 
   readonly references = input<ReferenceScenario[]>([]);
   /** « navigateur » ou l'identifiant du scénario rejoué. */
@@ -50,6 +85,12 @@ export class PanneauContexte {
 
   protected readonly capteurs = computed(() => ({ ...this.navigateur.capteurs(), ...this.apercu() }));
   protected readonly enScenario = computed(() => this.source() !== 'navigateur');
+  /** Lieu reconnu par la position : il remplace le choix manuel. */
+  protected readonly reconnu = computed(() => {
+    const r = this.localisation.reconnu();
+    return r ? nomLieu(r.lieu) : null;
+  });
+  protected readonly position = computed(() => textePosition(this.localisation.etat()));
 
   /** Ce que le navigateur a lu, dans le dernier relevé. */
   protected readonly lectures = computed(() => {
@@ -93,8 +134,9 @@ export class PanneauContexte {
       return `Scénario ${this.source()}${e ? ' · ' + e.texte : ''}`;
     }
     const l = this.lectures();
+    const e = this.navigateur.courant();
     if (!l) return 'Navigateur';
-    const lieu = LIBELLES_LIEUX[this.navigateur.capteurs().lieu];
+    const lieu = LIBELLES_LIEUX[(e?.environnement.lieu.valeur as Lieu | null) ?? this.navigateur.capteurs().lieu];
     return [l.heure.slice(0, 5), l.terminal.split(' · ')[0], l.reseau, lieu].join(' · ');
   });
 

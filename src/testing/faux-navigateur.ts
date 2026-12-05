@@ -1,6 +1,13 @@
-/** Faux navigateur pour les tests de la source « navigateur » et de /app : heure, réseau et batterie réglables à la main. */
+/** Faux navigateur pour les tests de la source « navigateur » et de /app : heure, réseau, batterie et position réglables à la main. */
 
-import { Batterie, Changement, EcranNavigateur, Navigateur } from '../app/context/sources/navigateur';
+import { PositionGps } from '../app/context/sources/mes-lieux';
+import { Batterie, Changement, EcranNavigateur, Navigateur, ResultatPosition } from '../app/context/sources/navigateur';
+
+/** Quelque part à Tunis, à ± 15 m. */
+export const POSITION_MAISON: PositionGps = { latitude: 36.8, longitude: 10.18, precisionM: 15 };
+/** À 4,2 km de la maison. */
+export const POSITION_CAMPUS: PositionGps = { latitude: 36.838, longitude: 10.18, precisionM: 15 };
+
 
 export class FauxNavigateur implements Navigateur {
   /** Lundi 7 décembre 2026, 08:30:00 (heure locale). */
@@ -13,7 +20,17 @@ export class FauxNavigateur implements Navigateur {
   serveurRepond = true;
   /** Nombre de requêtes envoyées au serveur. */
   verifications = 0;
+  /** Réponse du GPS : position, ou erreur (permission refusée…). */
+  gps: ResultatPosition = { ok: true, position: POSITION_MAISON };
+  /** Nombre de demandes « Utiliser ma position actuelle ». */
+  demandesPosition = 0;
   private readonly rappels = new Set<(quoi: Changement) => void>();
+  private readonly suivis = new Set<(resultat: ResultatPosition) => void>();
+
+  /** Suivis de position en cours. */
+  get suivisPosition(): number {
+    return this.suivis.size;
+  }
 
   get abonnes(): number {
     return this.rappels.size;
@@ -47,6 +64,24 @@ export class FauxNavigateur implements Navigateur {
   surChangement(rappel: (quoi: Changement) => void): () => void {
     this.rappels.add(rappel);
     return () => this.rappels.delete(rappel);
+  }
+
+  position(): Promise<ResultatPosition> {
+    this.demandesPosition++;
+    return Promise.resolve(structuredClone(this.gps));
+  }
+
+  /** Comme watchPosition : la première réponse arrive un peu après. */
+  suivrePosition(rappel: (resultat: ResultatPosition) => void): () => void {
+    this.suivis.add(rappel);
+    queueMicrotask(() => this.suivis.has(rappel) && rappel(structuredClone(this.gps)));
+    return () => this.suivis.delete(rappel);
+  }
+
+  /** Simule un déplacement ou une erreur du GPS, envoyé aux suivis en cours. */
+  deplacer(gps: ResultatPosition | PositionGps): void {
+    this.gps = 'ok' in gps ? gps : { ok: true, position: gps };
+    for (const r of [...this.suivis]) r(structuredClone(this.gps));
   }
 
   /** Simule un événement du navigateur (online/offline, batterie, redimensionnement). */

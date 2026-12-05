@@ -7,8 +7,9 @@ import indexJson from '../../../../public/data/scenarios/index.json';
 import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
 
 import { R8, donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
-import { FauxNavigateur } from '../../../testing/faux-navigateur';
+import { FauxNavigateur, POSITION_CAMPUS } from '../../../testing/faux-navigateur';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
+import { Localisation } from '../../context/sources/localisation';
 import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { ProfilEtudiant } from '../../context/sources/profil-etudiant';
 import { ReglesLocales } from '../../context/sources/regles-locales';
@@ -95,7 +96,13 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     bascule.click();
     await fixture.whenStable();
     expect(bascule.getAttribute('aria-expanded')).toBe('true');
-    expect(textes('.lectures dd')).toEqual(['Téléphone · 390 × 844', '08:30:00', 'Wi-Fi', '80 %']);
+    expect(textes('.lectures dd')).toEqual([
+      'Téléphone · 390 × 844',
+      '08:30:00',
+      'Wi-Fi',
+      '80 %',
+      'aucun lieu enregistré (Mon profil)',
+    ]);
     expect(texte('.profil')).toBe("Profil : pas de cours · pas de date d'examen · visuel");
   });
 
@@ -167,6 +174,43 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     expect(service.decision()?.declenchees).toContain('R5');
     expect(service.etape()?.contexte.valeurs.tempsDisponibleMin).toBe(30);
     expect(TestBed.inject(ProfilEtudiant).profil().dateExamen).toBe('2026-12-10');
+  });
+
+  it('« Mes lieux » : le campus pris à la position actuelle est reconnu ; le panneau le montre à la place du menu', async () => {
+    faux.gps = { ok: true, position: POSITION_CAMPUS };
+    await cliquer('Profil');
+    expect(textes('.lieu .libelle')).toEqual(['Maison', 'Campus', 'Bibliothèque']);
+    await cliquer('Utiliser ma position actuelle pour Campus');
+    const campus = () => page.querySelectorAll('.lieu')[1];
+    await vi.waitFor(() => expect(campus().querySelector('.message-lieu')!.textContent).toBe('Position enregistrée · précision ± 15 m.'));
+    await fixture.whenStable();
+    expect(campus().querySelector('.ici')?.textContent).toBe('vous êtes ici');
+    expect(campus().querySelector('.aide')!.textContent).toBe('enregistré le 07/12 à 08:30 · ± 15 m');
+    expect(service.etape()?.contexte.valeurs.lieu).toBe('campus');
+
+    panneau().querySelector<HTMLButtonElement>('.bascule')!.click();
+    await fixture.whenStable();
+    expect(textes('.lectures dd').at(-1)).toBe('Campus à 0 m · ± 15 m · confiance 0,95');
+    expect(texte('.lieu-reconnu')).toBe('Campus · par la position');
+    expect(panneau().querySelector('select[name="lieu"]')).toBeNull();
+    expect(texte('.resume')).toBe('08:30 · Téléphone · Wi-Fi · campus');
+
+    await cliquer('Oublier Campus');
+    expect(service.etape()?.contexte.valeurs.lieu).toBe('maison');
+    expect(panneau().querySelector('select[name="lieu"]')).not.toBeNull();
+    expect(textes('.lectures dd').at(-1)).toBe('aucun lieu enregistré (Mon profil)');
+  });
+
+  it('« Mes lieux » : permission refusée, rien n’est enregistré, le lieu reste manuel', async () => {
+    faux.gps = { ok: false, erreur: 'refusee' };
+    await cliquer('Profil');
+    await cliquer('Utiliser ma position actuelle pour Maison');
+    await vi.waitFor(() =>
+      expect(page.querySelector('.lieu .message-lieu')!.textContent).toContain('Permission refusée : autorisez la localisation'),
+    );
+    expect(TestBed.inject(Localisation).lieux()).toEqual({});
+    expect(service.etape()?.contexte.valeurs.lieu).toBe('maison');
+    expect(bouton('Oublier Maison')).toBeUndefined();
   });
 
   it('« Où êtes-vous ? » : la réponse de l’étudiant reste dans le panneau', async () => {

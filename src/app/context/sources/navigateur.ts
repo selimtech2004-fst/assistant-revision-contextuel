@@ -4,10 +4,13 @@
  *
  * - Réseau : navigator.onLine, et le type de connexion quand l'API Network Information existe (Chrome Android).
  * - Batterie : navigator.getBattery() quand il existe (Chrome, Edge) ; sinon null, la batterie reste inconnue.
+ * - Position : navigator.geolocation (avec la permission de l'étudiant), pour « Mes lieux ». Rien n'est envoyé.
  * - « Réessayer » : une requête au serveur de l'application, sans cache, pour vérifier la vraie connexion.
  */
 
 import { InjectionToken } from '@angular/core';
+
+import { PositionGps } from './mes-lieux';
 
 export interface EcranNavigateur {
   largeur: number;
@@ -24,6 +27,11 @@ export interface Batterie {
 
 export type Changement = 'reseau' | 'batterie' | 'ecran';
 
+/** Permission refusée, position introuvable, GPS trop lent, ou navigateur sans géolocalisation. */
+export type ErreurPosition = 'refusee' | 'indisponible' | 'delai' | 'non-prise-en-charge';
+
+export type ResultatPosition = { ok: true; position: PositionGps } | { ok: false; erreur: ErreurPosition };
+
 export interface Navigateur {
   maintenant(): Date;
   ecran(): EcranNavigateur;
@@ -36,6 +44,19 @@ export interface Navigateur {
   joindreServeur(delaiMs: number): Promise<boolean>;
   /** Prévient à chaque changement de réseau, de batterie ou de taille d'écran ; renvoie la fonction de désabonnement. */
   surChangement(rappel: (quoi: Changement) => void): () => void;
+  /** Position actuelle, une fois (« Utiliser ma position actuelle ») ; demande la permission si besoin. */
+  position(): Promise<ResultatPosition>;
+  /** Suit la position (déplacements, erreurs) ; renvoie la fonction qui arrête le suivi. */
+  suivrePosition(rappel: (resultat: ResultatPosition) => void): () => void;
+}
+
+/** Codes de GeolocationPositionError : 1 permission refusée, 2 position indisponible, 3 délai dépassé. */
+function erreurPosition(code: number): ErreurPosition {
+  return code === 1 ? 'refusee' : code === 3 ? 'delai' : 'indisponible';
+}
+
+function positionDe(p: GeolocationPosition): ResultatPosition {
+  return { ok: true, position: { latitude: p.coords.latitude, longitude: p.coords.longitude, precisionM: p.coords.accuracy } };
 }
 
 interface GestionnaireBatterie extends EventTarget {
@@ -129,6 +150,32 @@ export class NavigateurReel implements Navigateur {
       gestionnaire?.removeEventListener('levelchange', batterie);
       gestionnaire?.removeEventListener('chargingchange', batterie);
     };
+  }
+
+  position(): Promise<ResultatPosition> {
+    const geo = navigator.geolocation;
+    if (!geo) return Promise.resolve({ ok: false, erreur: 'non-prise-en-charge' });
+    return new Promise((resoudre) =>
+      geo.getCurrentPosition(
+        (p) => resoudre(positionDe(p)),
+        (e) => resoudre({ ok: false, erreur: erreurPosition(e.code) }),
+        { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
+      ),
+    );
+  }
+
+  suivrePosition(rappel: (resultat: ResultatPosition) => void): () => void {
+    const geo = navigator.geolocation;
+    if (!geo) {
+      queueMicrotask(() => rappel({ ok: false, erreur: 'non-prise-en-charge' }));
+      return () => undefined;
+    }
+    const id = geo.watchPosition(
+      (p) => rappel(positionDe(p)),
+      (e) => rappel({ ok: false, erreur: erreurPosition(e.code) }),
+      { enableHighAccuracy: true, timeout: 30_000, maximumAge: 30_000 },
+    );
+    return () => geo.clearWatch(id);
   }
 
   private gestionnaireBatterie(): Promise<GestionnaireBatterie | null> {

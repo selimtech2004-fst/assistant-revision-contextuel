@@ -4,6 +4,7 @@
  * | Variable | D'où elle vient |
  * |---|---|
  * | terminal, heure, réseau, batterie | le vrai navigateur |
+ * | lieu | « Mes lieux » si la position est dans un rayon enregistré (confiance selon la précision du GPS), sinon le panneau |
  * | lieu, bruit, vitesse | le panneau « Contexte » (capteurs simulés, confiance 0,9) |
  * | prochain cours, temps disponible, examen | « Mon profil » |
  */
@@ -19,6 +20,7 @@ import {
   Terminal,
 } from '../../modele';
 import { enSecondes } from '../horloge';
+import { LieuReconnu } from './mes-lieux';
 import { Batterie, EcranNavigateur } from './navigateur';
 
 /** Lieu, bruit et vitesse : ce qu'un navigateur ne mesure pas, réglé dans le panneau « Contexte ». */
@@ -94,7 +96,12 @@ export function validerCapteurs(brut: unknown): CapteursSimules {
  * Un relevé complet. Le prochain cours n'est gardé que s'il est encore à venir aujourd'hui ;
  * le temps disponible court jusqu'à lui, ou jusqu'à minuit s'il n'y en a plus.
  */
-export function releveNavigateur(l: LectureNavigateur, capteurs: CapteursSimules, profil: Profil): Echantillon {
+export function releveNavigateur(
+  l: LectureNavigateur,
+  capteurs: CapteursSimules,
+  profil: Profil,
+  lieuReconnu: LieuReconnu | null = null,
+): Echantillon {
   const heure = heureLocale(l.maintenant);
   const s = enSecondes(heure);
   const cours = profil.prochainCours && enSecondes(profil.prochainCours) > s ? profil.prochainCours : null;
@@ -116,7 +123,9 @@ export function releveNavigateur(l: LectureNavigateur, capteurs: CapteursSimules
       prochainCours: { valeur: cours, source: 'agenda', confiance: 1 },
     },
     environnement: {
-      lieu: { valeur: capteurs.lieu, source: 'gps', confiance: CONFIANCE_SIMULEE },
+      lieu: lieuReconnu
+        ? { valeur: lieuReconnu.lieu, source: 'gps', confiance: lieuReconnu.confiance }
+        : { valeur: capteurs.lieu, source: 'gps', confiance: CONFIANCE_SIMULEE },
       bruitDb: { valeur: capteurs.bruitDb, source: 'micro', confiance: CONFIANCE_SIMULEE },
       vitesseKmh: { valeur: capteurs.vitesseKmh, source: 'gps', confiance: CONFIANCE_SIMULEE },
     },

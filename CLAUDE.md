@@ -29,7 +29,7 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 | Couche | Rôle |
 |---|---|
 | `modele/` | Types partagés (contexte P/U/E, règles, scénarios, contenus, décision) et listes fermées (`as const`) ; `donnees.spec.ts` vérifie les JSON |
-| `context/sources` | Lit un scénario JSON (frise temporelle), les curseurs manuels de la console ou le navigateur réel (/app) : `LecteurScenario`, `SourceManuelle`, `SourceNavigateur` (+ `releve-navigateur.ts`, `navigateur.ts`), `ProfilEtudiant`, `ChargeurDonnees` ; `stockage.ts` : localStorage ; `ReglesLocales` (`regles-locales.ts`) : règles en vigueur (rules.json ou version modifiée dans /admin) |
+| `context/sources` | Lit un scénario JSON (frise temporelle), les curseurs manuels de la console ou le navigateur réel (/app) : `LecteurScenario`, `SourceManuelle`, `SourceNavigateur` (+ `releve-navigateur.ts`, `navigateur.ts`), `ProfilEtudiant`, `ChargeurDonnees` ; `stockage.ts` : localStorage ; `ReglesLocales` (`regles-locales.ts`) : règles en vigueur (rules.json ou version modifiée dans /admin) ; `Localisation` (`localisation.ts`, fonctions pures dans `mes-lieux.ts`) : « Mes lieux » et suivi de la position |
 | `context/acquisition` | Normalise, rejette les valeurs hors plage (bruit 30–110 dB), calcule une confiance 0–1 |
 | `context/context-manager` | Brut → interprété (« bruyant », « en déplacement »), état courant, hystérésis, dernier état fiable |
 | `context/contexte.service.ts` | Branche une source sur acquisition + gestionnaire, expose le contexte en signaux. `context/rejeu.ts` rejoue un scénario sans minuterie (tests, « Tester sur S1 ») |
@@ -179,11 +179,16 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 | Heure | horloge réelle (les durées de R1 se comptent donc en vraies secondes) | 1 |
 | Réseau | `navigator.onLine`, type de connexion (cellular → 4g, wifi/ethernet → wifi, inconnu → wifi à 0,8) | 1 |
 | Batterie | API Battery si disponible (Chrome, Edge), sinon inconnue | 1 / 0 |
-| Lieu, bruit, vitesse | panneau « Contexte » repliable (en haut de /app) | 0,9 |
+| Lieu | « Mes lieux » si la position est à ≤ 150 m d'un lieu enregistré, sinon le panneau « Contexte » (manuel) | 1 − précision / 300 m, au plus 0,95 ; manuel 0,9 |
+| Bruit, vitesse | panneau « Contexte » repliable (en haut de /app) | 0,9 |
 | Temps disponible, échéance | « Mon profil » : minutes jusqu'au prochain cours (sinon jusqu'à minuit), jours jusqu'à l'examen | 1 |
 
 - Le panneau sert aussi à rejouer un scénario (S1 à S4) à la place du navigateur, puis à revenir au navigateur. La réponse à « Où êtes-vous ? » y est reprise.
 - **Mon profil** (bouton Profil de l'accueil) : prochain cours, date d'examen, préférence visuel ou texte. Enregistré dans localStorage (`revision-contexte.profil` ; capteurs du panneau : `revision-contexte.capteurs`), rien n'est envoyé ; l'enregistrement rouvre la session.
+- **Mes lieux** (carte de Mon profil) : maison, campus, bibliothèque, chacun avec « Utiliser ma position actuelle » (`navigator.geolocation`, permission demandée à ce moment-là) et « Oublier ». Enregistré aussitôt dans localStorage (`revision-contexte.lieux` : latitude, longitude, précision, date), jamais envoyé. Message selon la précision (faible au-delà de ± 120 m, inutilisable au-delà de ± 300 m) ou l'erreur (permission refusée, position introuvable, délai, navigateur sans géolocalisation).
+  - **Reconnaissance** (`reconnaitreLieu`) : lieu enregistré le plus proche dans un rayon de 150 m ; confiance = 1 − précision / 300 m, au plus 0,95 (± 30 m → 0,90 ; ± 120 m → 0,60 ; ± 150 m → 0,50, donc « Où êtes-vous ? »). Deux lieux dans le rayon dont l'écart de distance est plus petit que la précision : le plus proche, confiance × 0,6.
+  - **Suivi** (`watchPosition`) seulement si un lieu est enregistré et que la source navigateur tourne : sans lieu, aucune demande de permission à l'ouverture. Un relevé part aussitôt quand le lieu reconnu ou sa confiance change. Permission retirée : plus de position ; GPS lent : la dernière position reste.
+  - Sans permission, hors de vos lieux ou position trop imprécise : le lieu reste celui du panneau. Le panneau affiche une ligne « Position » (« Maison à 12 m · ± 18 m · confiance 0,94 », « hors de vos lieux (maison à 1,1 km) · lieu manuel », « permission refusée · lieu manuel »…) et remplace le menu Lieu par « Maison · par la position » quand le lieu est reconnu.
 - **Réessayer** (accueil et transport hors ligne, /app seulement) : si le navigateur se dit en ligne, requête HEAD sans cache vers `data/rules.json` (4 s max) ; message « Toujours hors ligne · vérifié à HH:MM » ou retour en ligne.
 - **Fin de session** : frise « Votre trajet en N adaptations » construite depuis `AdaptationService.deroulement` (changements de mode, économie, hors ligne, séance courte), dans /app comme dans /demo.
 - Quand le mode change (transport, soir…), un écran d'information ouvert (Pourquoi, contexte, profil) se referme sur l'accueil ; les flashcards en cours restent.

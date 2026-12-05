@@ -34,20 +34,28 @@
             <div><dt>Heure</dt><dd class="mono">{{ l.heure }}</dd></div>
             <div><dt>Réseau</dt><dd class="mono">{{ l.reseau }}</dd></div>
             <div><dt>Batterie</dt><dd class="mono">{{ l.batterie }}</dd></div>
+            <div><dt>Position</dt><dd class="mono">{{ position() }}</dd></div>
           </dl>
         }
       </section>
 
       <section aria-labelledby="simule-titre">
         <h2 id="simule-titre" class="mono">SIMULÉ ICI · CONFIANCE 0,9</h2>
-        <label class="ligne">
-          <span class="libelle">Lieu</span>
-          <select name="lieu" (change)="regler({ lieu: $any($event.target).value })">
-            @for (l of lieux; track l.valeur) {
-              <option [value]="l.valeur" [selected]="capteurs().lieu === l.valeur">{{ l.texte }}</option>
-            }
-          </select>
-        </label>
+        @if (reconnu(); as lieu) {
+          <div class="ligne">
+            <span class="libelle">Lieu</span>
+            <span class="mono lieu-reconnu">{{ lieu }} · par la position</span>
+          </div>
+        } @else {
+          <label class="ligne">
+            <span class="libelle">Lieu</span>
+            <select name="lieu" (change)="regler({ lieu: $any($event.target).value })">
+              @for (l of lieux; track l.valeur) {
+                <option [value]="l.valeur" [selected]="capteurs().lieu === l.valeur">{{ l.texte }}</option>
+              }
+            </select>
+          </label>
+        }
         <label class="ligne curseur">
           <span class="libelle">Bruit</span>
           <input

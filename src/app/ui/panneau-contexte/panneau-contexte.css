@@ -110,6 +110,19 @@ h2 {
   font-weight: 600;
 }
 
+.lieu-reconnu {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--cible-min);
+  padding: 0 10px;
+  border: 1px dashed var(--bordure);
+  border-radius: 8px;
+  color: var(--accent);
+  font-size: 13px;
+}
+
 select {
   flex: 1;
   min-width: 0;

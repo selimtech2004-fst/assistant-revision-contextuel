@@ -1,7 +1,7 @@
 <header class="entete" [class.seyes]="papier()" [class.sans-papier]="!papier()">
   <span class="mono date">MON PROFIL</span>
   <h1>Ce que les capteurs<br />ne devinent pas</h1>
-  <p class="chapeau">Votre agenda de révision : il remplace l'agenda simulé des scénarios.</p>
+  <p class="chapeau">Votre agenda et vos lieux : ils remplacent l'agenda et le GPS simulés des scénarios.</p>
 </header>
 
 <form class="corps" (submit)="$event.preventDefault(); enregistrer()">
@@ -29,6 +29,46 @@
         <span class="mono aide">{{ echeance() ? echeance() + ' · ' : '' }}annales en tête à J-3 (R5)</span>
       </label>
     </div>
+  </article>
+
+  <article class="carte" [class.bristol]="papier()" aria-labelledby="lieux-titre">
+    <div class="carte-haut">
+      <span class="rouge" id="lieux-titre">Mes lieux</span>
+      <span class="mono">environnement (E) · rayon {{ rayon }} m</span>
+    </div>
+    <ul class="liste-lieux">
+      @for (l of mesLieux(); track l.lieu) {
+        <li class="lieu">
+          <div class="lieu-tete">
+            <app-icone nom="lieu" [taille]="18" />
+            <span class="libelle">{{ l.nom }}</span>
+            @if (l.ici) {
+              <span class="mono ici">vous êtes ici</span>
+            }
+          </div>
+          <span class="mono aide">{{ l.detail }}</span>
+          <div class="lieu-boutons">
+            <button
+              type="button"
+              class="position"
+              [attr.aria-label]="(enCours() === l.lieu ? 'Localisation en cours : ' : 'Utiliser ma position actuelle pour ') + l.nom"
+              [disabled]="enCours() !== null"
+              (click)="utiliserPosition(l.lieu)"
+            >
+              {{ enCours() === l.lieu ? 'Localisation…' : 'Utiliser ma position actuelle' }}
+            </button>
+            @if (l.enregistre) {
+              <button type="button" class="oublier" [attr.aria-label]="'Oublier ' + l.nom" (click)="oublier(l.lieu)">Oublier</button>
+            }
+          </div>
+          <p class="message-lieu" role="status">{{ messages()[l.lieu] ?? '' }}</p>
+        </li>
+      }
+    </ul>
+    <p class="aide note-lieux">
+      Dans ce rayon, le lieu est reconnu tout seul ; sa confiance suit la précision du GPS. Sans permission ou hors de
+      ces lieux, le lieu reste manuel (panneau Contexte). Enregistré aussitôt, dans ce navigateur seulement.
+    </p>
   </article>
 
   <fieldset>

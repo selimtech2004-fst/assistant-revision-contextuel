@@ -131,6 +131,95 @@ h1 {
   color: var(--encre-secondaire);
 }
 
+/* Mes lieux */
+.liste-lieux {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+}
+
+.lieu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 0;
+}
+
+.lieu + .lieu {
+  border-top: 1px solid var(--bordure-douce);
+}
+
+.lieu-tete {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ici {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.lieu-boutons {
+  display: flex;
+  gap: 8px;
+}
+
+.lieu-boutons button {
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.position {
+  flex: 1;
+  border: 1.5px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+}
+
+.position:disabled {
+  border-color: var(--bordure);
+  color: var(--texte-doux);
+}
+
+.oublier {
+  padding: 0 14px;
+  border: 1.5px solid var(--bordure);
+  background: transparent;
+  color: var(--texte);
+}
+
+.carte.bristol .oublier {
+  color: var(--encre);
+}
+
+.message-lieu {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.carte.bristol .message-lieu {
+  color: var(--encre-secondaire);
+}
+
+.note-lieux {
+  margin: 0;
+  font-size: 12px;
+  padding: 0 16px 16px;
+  line-height: 1.45;
+}
+
 fieldset {
   margin: 0;
   padding: 0;
