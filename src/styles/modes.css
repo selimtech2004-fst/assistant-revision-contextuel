@@ -1,0 +1,171 @@
+/*
+ * Variables de design par mode (valeurs relevées dans docs/maquettes/).
+ *
+ * Thème de base : attribut data-mode sur un conteneur.
+ *   standard (défaut), transport, soir, console
+ * Modificateurs, combinables avec un thème :
+ *   data-economie   animations et transitions coupées
+ *   data-hors-ligne contenus indisponibles hachurés
+ *
+ * Les composants n'utilisent que les variables, jamais les couleurs en dur.
+ */
+
+:root {
+  /* Typographie */
+  --police-texte: 'Archivo', system-ui, sans-serif;
+  --police-mesure: 'IBM Plex Mono', ui-monospace, monospace;
+  --largeur-condensee: 72%;
+  --largeur-etroite: 88%;
+  --largeur-normale: 100%;
+
+  /* Espacements, rayons, cibles */
+  --espace-1: 4px;
+  --espace-2: 8px;
+  --espace-3: 12px;
+  --espace-4: 16px;
+  --espace-5: 24px;
+  --espace-6: 32px;
+  --rayon-s: 4px;
+  --rayon-m: 6px;
+  --rayon-l: 10px;
+  --rayon-pilule: 999px;
+  --cible-min: 44px;
+
+  /* Mouvement (mis à 0 en mode économie) */
+  --duree-animation: 180ms;
+
+  /* Couleurs fixes, partagées par tous les modes */
+  --bleu-bic: #1f4fd1;
+  --jaune-transport: #ffd60a;
+  --ambre-soir: #f5a524;
+  --marge-rouge: #e5484d;
+  --ligne-seyes: #afc6ea;
+  --ligne-seyes-fine: #e2eaf7;
+  --ligne-bristol: #dce6f5;
+}
+
+/* Standard : cahier Seyès, encre bleu Bic. Valeurs par défaut. */
+:root,
+[data-mode='standard'] {
+  --fond: #fbfbf8;
+  --surface: #ffffff;
+  --surface-accent: #eef3fc;
+  --texte: #16181d;
+  --texte-secondaire: #3b414b;
+  --texte-doux: #5a616c;
+  --bordure: #d5dae2;
+  --bordure-douce: #e3e5ea;
+  --accent: var(--bleu-bic);
+  --sur-accent: #ffffff;
+  --accent-doux: #c9d6f2;
+  --alerte-fond: #ffe8d2;
+  --alerte-texte: #7a3b00;
+  --focus: var(--bleu-bic);
+}
+
+/* Transport : signalétique, noir et jaune, gros contrastes. */
+[data-mode='transport'] {
+  --fond: #0a0a0a;
+  --surface: #161618;
+  --surface-accent: #2a2a2f;
+  --texte: #ffffff;
+  --texte-secondaire: #d4d4d8;
+  --texte-doux: #a1a1aa;
+  --bordure: #34343a;
+  --bordure-douce: #2a2a2f;
+  --accent: var(--jaune-transport);
+  --sur-accent: #0a0a0a;
+  --accent-doux: #4a4a52;
+  --alerte-fond: #ffd60a;
+  --alerte-texte: #0a0a0a;
+  --focus: var(--jaune-transport);
+}
+
+/* Soir : écran chaud, ambre. */
+[data-mode='soir'] {
+  --fond: #17130f;
+  --surface: #1f1a15;
+  --surface-accent: #241d17;
+  --texte: #f1e7da;
+  --texte-secondaire: #d9ccba;
+  --texte-doux: #b7a895;
+  --bordure: #3a3029;
+  --bordure-douce: #2e2620;
+  --accent: var(--ambre-soir);
+  --sur-accent: #17130f;
+  --accent-doux: #3a3029;
+  --alerte-fond: #3a3029;
+  --alerte-texte: #f5a524;
+  --focus: var(--ambre-soir);
+}
+
+/* Console de démo : outil du présentateur, sombre et neutre. */
+[data-mode='console'] {
+  --fond: #0e1013;
+  --surface: #15181d;
+  --surface-accent: #1c2026;
+  --texte: #e8eaed;
+  --texte-secondaire: #b4bac3;
+  --texte-doux: #8b93a0;
+  --bordure: #2a2f37;
+  --bordure-douce: #262a31;
+  --accent: #8fb0ff;
+  --sur-accent: #0e1013;
+  --accent-doux: #22262d;
+  --alerte-fond: #ff9f43;
+  --alerte-texte: #0e1013;
+  --focus: #8fb0ff;
+}
+
+/* Hors ligne : ce qui demande le réseau est hachuré et désactivé. */
+[data-hors-ligne] {
+  --indisponible-fond: #111113;
+  --indisponible-hachure: #1f1f23;
+  --indisponible-texte: #a9a9b2;
+  --indisponible-bordure: #3a3a40;
+}
+
+/* Économie : plus aucune animation ni transition. */
+[data-economie] {
+  --duree-animation: 0ms;
+}
+
+[data-economie] *,
+[data-economie] *::before,
+[data-economie] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duree-animation: 0ms;
+  }
+}
+
+/* Motifs papier des maquettes */
+.seyes {
+  background-color: var(--fond);
+  background-image:
+    linear-gradient(90deg, transparent 43px, var(--marge-rouge) 43px, var(--marge-rouge) 44.5px, transparent 44.5px),
+    repeating-linear-gradient(180deg, transparent 0 31px, var(--ligne-seyes) 31px 32px),
+    repeating-linear-gradient(180deg, transparent 0 7px, var(--ligne-seyes-fine) 7px 8px);
+}
+
+.bristol {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(180deg, transparent 46px, var(--marge-rouge) 46px, var(--marge-rouge) 48px, transparent 48px),
+    repeating-linear-gradient(180deg, transparent 0 27px, var(--ligne-bristol) 27px 28px);
+}
+
+.indisponible {
+  color: var(--indisponible-texte, #a9a9b2);
+  background-color: var(--indisponible-fond, #111113);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--indisponible-hachure, #1f1f23) 0 6px,
+    transparent 6px 12px
+  );
+  border: 1px dashed var(--indisponible-bordure, #3a3a40);
+}

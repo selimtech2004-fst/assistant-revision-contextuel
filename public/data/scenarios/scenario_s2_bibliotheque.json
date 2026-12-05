@@ -1,0 +1,32 @@
+{
+  "id": "S2",
+  "nom": "Bibliothèque",
+  "description": "Sur ordinateur, à la bibliothèque, au calme, 2 heures devant soi, examen dans 10 jours. Sert à montrer l'affichage deux colonnes et la règle R8 créée en direct dans l'éditeur.",
+  "appareil": { "terminal": "pc", "largeur": 1440, "hauteur": 900 },
+  "preferences": { "audio": true, "animations": true },
+  "intervalleS": 5,
+  "echantillons": [
+    {
+      "t": 0,
+      "heure": "14:00:00",
+      "libelle": "Bibliothèque",
+      "plateforme": {
+        "batterie": { "valeur": 80, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": true, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "wifi", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 120, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 10, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "16:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "bibliotheque", "source": "wifi", "confiance": 0.95 },
+        "bruitDb": { "valeur": 38, "source": "micro", "confiance": 0.9 },
+        "vitesseKmh": { "valeur": 0, "source": "systeme", "confiance": 1 }
+      },
+      "legende": "Affichage complet : ordinateur, lieu calme et 2 heures devant soi ; deux colonnes et raccourcis clavier.",
+      "attendu": { "declenchees": [], "mode": "standard" }
+    }
+  ]
+}

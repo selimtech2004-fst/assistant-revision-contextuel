@@ -1,0 +1,257 @@
+{
+  "id": "S1",
+  "nom": "Trajet du matin",
+  "description": "De la maison à la salle de cours en bus, examen dans 3 jours. 8 états visibles (un toutes les 5 s) et 3 mesures cachées pour les durées.",
+  "appareil": { "terminal": "mobile", "largeur": 390, "hauteur": 844 },
+  "preferences": { "audio": true, "animations": true },
+  "intervalleS": 5,
+  "echantillons": [
+    {
+      "t": 0,
+      "heure": "08:30:00",
+      "libelle": "Maison",
+      "plateforme": {
+        "batterie": { "valeur": 22, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "wifi", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 30, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 3, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "09:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "maison", "source": "wifi", "confiance": 0.95 },
+        "bruitDb": { "valeur": 35, "source": "micro", "confiance": 0.95 },
+        "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.95 }
+      },
+      "legende": "Écran standard : les annales passent en tête car l'examen est dans 3 jours.",
+      "attendu": { "declenchees": ["R5"], "mode": "standard" }
+    },
+    {
+      "t": 5,
+      "heure": "08:38:00",
+      "libelle": "Rue, à pied",
+      "plateforme": {
+        "batterie": { "valeur": 21, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "4g", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 22, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 3, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "09:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "rue", "source": "gps", "confiance": 0.9 },
+        "bruitDb": { "valeur": 65, "source": "micro", "confiance": 0.9 },
+        "vitesseKmh": { "valeur": 5, "source": "gps", "confiance": 0.9 }
+      },
+      "legende": "Aucun changement : la variation du contexte est trop faible pour adapter l'écran.",
+      "attendu": { "declenchees": [], "mode": "standard" }
+    },
+    {
+      "cachee": true,
+      "heure": "08:41:30",
+      "libelle": "Bus, départ",
+      "note": "Mesure cachée : le bus roule dans le bruit, début des 30 s exigées par R1.",
+      "plateforme": {
+        "batterie": { "valeur": 20, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "4g", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 18, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 3, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "09:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "bus", "source": "gps", "confiance": 0.9 },
+        "bruitDb": { "valeur": 80, "source": "micro", "confiance": 0.88 },
+        "vitesseKmh": { "valeur": 24, "source": "gps", "confiance": 0.92 }
+      },
+      "attendu": { "declenchees": [], "mode": "standard" }
+    },
+    {
+      "t": 10,
+      "heure": "08:42:00",
+      "libelle": "Bus",
+      "plateforme": {
+        "batterie": { "valeur": 20, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "4g", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 18, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 3, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "09:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "bus", "source": "gps", "confiance": 0.9 },
+        "bruitDb": { "valeur": 82, "source": "micro", "confiance": 0.88 },
+        "vitesseKmh": { "valeur": 25, "source": "gps", "confiance": 0.92 }
+      },
+      "legende": "Mode transport : une seule action, gros boutons, son coupé, avec Pourquoi ? et Annuler.",
+      "attendu": { "declenchees": ["R1"], "mode": "transport" }
+    },
+    {
+      "t": 15,
+      "heure": "08:45:00",
+      "libelle": "Bus",
+      "plateforme": {
+        "batterie": { "valeur": 19, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "4g", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 15, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 3, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "09:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "bus", "source": "gps", "confiance": 0.9 },
+        "bruitDb": { "valeur": 80, "source": "micro", "confiance": 0.88 },
+        "vitesseKmh": { "valeur": 27, "source": "gps", "confiance": 0.92 }
+      },
+      "legende": "Initiative mixte : le système propose le mode économie, l'étudiant décide.",
+      "attendu": { "declenchees": ["R2"], "mode": "transport", "proposition": "economie" }
+    },
+    {
+      "t": 20,
+      "heure": "08:48:00",
+      "libelle": "Bus, tunnel",
+      "plateforme": {
+        "batterie": { "valeur": 19, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "aucun", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 12, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 3, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "09:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": null, "source": "gps", "confiance": 0 },
+        "bruitDb": { "valeur": 84, "source": "micro", "confiance": 0.88 },
+        "vitesseKmh": { "valeur": null, "source": "gps", "confiance": 0 }
+      },
+      "legende": "Hors ligne : les activités en ligne sont hachurées, les contenus téléchargés restent.",
+      "attendu": { "declenchees": ["R3"], "mode": "transport", "horsLigne": true }
+    },
+    {
+      "cachee": true,
+      "heure": "08:49:20",
+      "libelle": "Bus, feu rouge",
+      "note": "Mesure cachée : le GPS revient, le bus s'arrête (moins de 5 km/h). Début de la fenêtre de sortie de R1.",
+      "plateforme": {
+        "batterie": { "valeur": 18, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "aucun", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 10, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 3, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "09:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "bus", "source": "gps", "confiance": 0.85 },
+        "bruitDb": { "valeur": 72, "source": "micro", "confiance": 0.88 },
+        "vitesseKmh": { "valeur": 4, "source": "gps", "confiance": 0.9 }
+      },
+      "attendu": { "declenchees": [], "mode": "transport", "horsLigne": true }
+    },
+    {
+      "t": 25,
+      "heure": "08:50:00",
+      "libelle": "Bus, feu rouge",
+      "plateforme": {
+        "batterie": { "valeur": 18, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "4g", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 10, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 3, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "09:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "bus", "source": "gps", "confiance": 0.88 },
+        "bruitDb": { "valeur": 70, "source": "micro", "confiance": 0.88 },
+        "vitesseKmh": { "valeur": 3, "source": "gps", "confiance": 0.9 }
+      },
+      "legende": "Arrêt au feu : l'écran ne bascule pas, l'activité continue sans clignoter.",
+      "attendu": { "declenchees": [], "terminees": ["R3"], "mode": "transport", "horsLigne": false }
+    },
+    {
+      "t": 30,
+      "heure": "08:53:00",
+      "libelle": "Arrêt campus ?",
+      "plateforme": {
+        "batterie": { "valeur": 18, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "4g", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 7, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 3, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "09:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": {
+          "valeur": "campus",
+          "source": "gps",
+          "confiance": 0.42,
+          "conflit": { "source": "wifi", "valeur": "maison" }
+        },
+        "bruitDb": { "valeur": 58, "source": "micro", "confiance": 0.85 },
+        "vitesseKmh": { "valeur": 2, "source": "gps", "confiance": 0.85 }
+      },
+      "legende": "Contexte contradictoire : l'écran reste sûr et demande « Où êtes-vous ? ».",
+      "attendu": { "declenchees": [], "affichageSur": true, "proposition": "confirmation-lieu" }
+    },
+    {
+      "cachee": true,
+      "heure": "08:55:00",
+      "libelle": "Campus, à pied",
+      "note": "Mesure cachée : Wi-Fi du campus, la confiance remonte ; moins de 5 km/h depuis plus de 2 min, sortie de R1.",
+      "plateforme": {
+        "batterie": { "valeur": 17, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "wifi", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 5, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 3, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "09:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "campus", "source": "wifi", "confiance": 0.9 },
+        "bruitDb": { "valeur": 48, "source": "micro", "confiance": 0.9 },
+        "vitesseKmh": { "valeur": 4, "source": "gps", "confiance": 0.9 }
+      },
+      "attendu": { "declenchees": [], "terminees": ["R1"], "mode": "standard" }
+    },
+    {
+      "t": 35,
+      "heure": "08:58:00",
+      "libelle": "Salle de cours",
+      "plateforme": {
+        "batterie": { "valeur": 17, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "wifi", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 2, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 3, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": "09:00", "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "salle", "source": "wifi", "confiance": 0.94 },
+        "bruitDb": { "valeur": 40, "source": "micro", "confiance": 0.94 },
+        "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.94 }
+      },
+      "legende": "Proactif : la session se clôt d'elle-même, progression sauvegardée avant le cours.",
+      "attendu": { "declenchees": ["R6"], "mode": "standard", "proposition": "reprise" }
+    }
+  ]
+}

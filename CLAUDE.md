@@ -28,6 +28,7 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 
 | Couche | Rôle |
 |---|---|
+| `modele/` | Types partagés (contexte P/U/E, règles, scénarios, contenus, décision) et listes fermées (`as const`) ; `donnees.spec.ts` vérifie les JSON |
 | `context/sources` | Lit un scénario JSON (frise temporelle) ou les curseurs manuels de la console |
 | `context/acquisition` | Normalise, rejette les valeurs hors plage (bruit 30–110 dB), calcule une confiance 0–1 |
 | `context/context-manager` | Brut → interprété (« bruyant », « en déplacement »), état courant, hystérésis, dernier état fiable |
@@ -36,7 +37,7 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 | `ui/` | Écrans étudiant + 6 modes visuels |
 | `demo/` | Console de simulation, journal ECA, éditeur de règles |
 
-Dossiers de données (dans `public/`, servis tels quels par Angular sous `data/...`) : `public/data/scenarios/*.json`, `public/data/rules.json`, `public/data/contenus/*.json`.
+Dossiers de données (dans `public/`, servis tels quels par Angular sous `data/...`) : `public/data/scenarios/*.json` (liste dans `index.json`), `public/data/rules.json`, `public/data/contenus/*.json` (activités, flashcards, annales, résumés).
 
 ## Modèle de contexte (P, U, E)
 
@@ -63,6 +64,8 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 - **Hystérésis R1** : sortie seulement si vitesse < 5 km/h pendant 2 min.
 - **Score** : chaque règle déclenchée ajoute son poids à une activité ; la plus haute est recommandée, la 2e est l'alternative. Une activité peut être **exclue** (durée > temps disponible, audio si bruit fort, en ligne si hors ligne).
 - **Bonus de terminal** : `rules.json` contient aussi un bonus de base par terminal (ex. mobile : +20 flashcards), affiché dans le détail du score de l'écran Pourquoi.
+- **Égalité** : une activité soutenue par une règle passe devant un simple bonus de terminal, puis l'ordre de `activites.json` départage.
+- **Versions courtes** : une activité peut avoir une version courte (annales partie 1 : 25 min, QCM rapide : 5 min). L'exclusion « durée > temps disponible » se base sur la version la plus courte ; le mode transport propose la version courte.
 - Toute adaptation forte a **Pourquoi ?** (règle + valeurs + score) et **Annuler**.
 
 ## Scénario S1 « Trajet du matin » (démo principale)
@@ -101,6 +104,8 @@ Direction : **cahier Seyès et fiche bristol**, signalétique de transport. Inte
 | Console de démo | #0E1013, cartes #15181D | #E8EAED | #8FB0FF |
 
 Cibles tactiles ≥ 44 px, contraste ≥ 4,5:1, vrais `<button>`.
+
+Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `data-mode` (`standard`, `transport`, `soir`, `console`) et modificateurs combinables `data-economie` (animations coupées) et `data-hors-ligne` (classe `.indisponible` hachurée). Motifs papier : classes `.seyes` et `.bristol`. Les composants n'utilisent que les variables. Polices dans `src/styles/fonts/` (licences OFL jointes), déclarées dans `src/styles/polices.css`.
 
 ## Écrans à produire
 1. Console de démo : console à gauche, téléphone (390×844) à droite, lecture de la frise, journal ECA.

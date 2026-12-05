@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "seuilConfiance": 0.6,
+  "seuils": {
+    "bruitBruyantDb": 70,
+    "bruitCalmeDb": 45,
+    "vitesseDeplacementKmh": 15,
+    "vitesseArretKmh": 5,
+    "tempsCourtMin": 20,
+    "examenProcheJours": 3,
+    "batterieFaible": 20
+  },
+  "exclusions": {
+    "dureeSuperieureAuTemps": true,
+    "audioSiBruitDbAuMoins": 70,
+    "enLigneSiHorsLigne": true
+  },
+  "bonusTerminal": [
+    { "terminal": "mobile", "type": "flashcards", "points": 20 },
+    { "terminal": "pc", "type": "annales", "points": 20 }
+  ],
+  "regles": [
+    {
+      "id": "R1",
+      "nom": "Mode transport",
+      "active": true,
+      "evenement": "vitesse-mise-a-jour",
+      "conditions": [
+        { "variable": "vitesseKmh", "operateur": ">", "valeur": 15 },
+        { "variable": "bruitDb", "operateur": ">=", "valeur": 70 }
+      ],
+      "pendantS": 30,
+      "sortie": {
+        "conditions": [{ "variable": "vitesseKmh", "operateur": "<", "valeur": 5 }],
+        "pendantS": 120
+      },
+      "action": "mode-transport",
+      "typesAdaptation": ["presentation", "interaction"],
+      "initiative": "systeme",
+      "poids": [{ "type": "flashcards", "points": 40 }],
+      "explication": "Trajet détecté dans un lieu bruyant : écran simplifié, gros boutons, son coupé."
+    },
+    {
+      "id": "R2",
+      "nom": "Mode économie",
+      "active": true,
+      "evenement": "batterie-mise-a-jour",
+      "conditions": [
+        { "variable": "batterie", "operateur": "<", "valeur": 20 },
+        { "variable": "enCharge", "operateur": "=", "valeur": false }
+      ],
+      "action": "proposer-economie",
+      "typesAdaptation": ["presentation"],
+      "initiative": "mixte",
+      "poids": [],
+      "explication": "Batterie faible et téléphone pas en charge : le système propose le mode économie, l'étudiant décide."
+    },
+    {
+      "id": "R3",
+      "nom": "Hors ligne",
+      "active": true,
+      "evenement": "reseau-modifie",
+      "conditions": [{ "variable": "reseau", "operateur": "=", "valeur": "aucun" }],
+      "action": "contenus-hors-ligne",
+      "typesAdaptation": ["contenu"],
+      "initiative": "systeme",
+      "poids": [],
+      "explication": "Pas de réseau : seuls les contenus téléchargés restent disponibles."
+    },
+    {
+      "id": "R4",
+      "nom": "Séance courte",
+      "active": true,
+      "evenement": "appui-peu-de-temps",
+      "conditions": [{ "variable": "tempsDisponibleMin", "operateur": "<=", "valeur": 20 }],
+      "action": "seance-courte",
+      "typesAdaptation": ["contenu"],
+      "initiative": "utilisateur",
+      "poids": [{ "type": "flashcards", "points": 30 }],
+      "explication": "Vous avez demandé une séance courte : 10 cartes."
+    },
+    {
+      "id": "R5",
+      "nom": "Examen proche",
+      "active": true,
+      "evenement": "ouverture-accueil",
+      "conditions": [{ "variable": "examenJours", "operateur": "<=", "valeur": 3 }],
+      "action": "annales-en-tete",
+      "typesAdaptation": ["contenu"],
+      "initiative": "systeme",
+      "poids": [
+        { "type": "annales", "points": 30 },
+        { "type": "qcm", "points": 30 }
+      ],
+      "explication": "Examen dans 3 jours ou moins : l'entraînement à l'examen passe en tête, avec le badge J-n."
+    },
+    {
+      "id": "R6",
+      "nom": "Cours imminent",
+      "active": true,
+      "evenement": "heure-mise-a-jour",
+      "conditions": [{ "variable": "minutesAvantCours", "operateur": "<=", "valeur": 3 }],
+      "action": "sauvegarder-proposer-reprise",
+      "typesAdaptation": ["fonctionnalite"],
+      "initiative": "systeme",
+      "poids": [],
+      "explication": "Le cours commence bientôt : progression sauvegardée, reprise proposée plus tard."
+    },
+    {
+      "id": "R7",
+      "nom": "Mode soir",
+      "active": true,
+      "evenement": "heure-mise-a-jour",
+      "conditions": [
+        { "variable": "heure", "operateur": ">=", "valeur": "22:00" },
+        { "variable": "lieu", "operateur": "=", "valeur": "maison" }
+      ],
+      "action": "mode-soir",
+      "typesAdaptation": ["presentation", "contenu"],
+      "initiative": "systeme",
+      "poids": [{ "type": "resume", "points": 20 }],
+      "exclut": ["annales", "qcm"],
+      "explication": "Tard le soir à la maison : écran chaud, on relit l'essentiel sans nouvel exercice."
+    }
+  ]
+}

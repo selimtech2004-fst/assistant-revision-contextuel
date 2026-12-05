@@ -1,0 +1,54 @@
+{
+  "id": "S3",
+  "nom": "Soir avant l'examen",
+  "description": "À la maison la veille de l'examen. À 22:00 passées, l'écran passe en mode soir et propose une relecture sans nouvel exercice.",
+  "appareil": { "terminal": "mobile", "largeur": 390, "hauteur": 844 },
+  "preferences": { "audio": true, "animations": true },
+  "intervalleS": 5,
+  "echantillons": [
+    {
+      "t": 0,
+      "heure": "21:50:00",
+      "libelle": "Maison, soirée",
+      "plateforme": {
+        "batterie": { "valeur": 66, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "wifi", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 40, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 1, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": null, "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "maison", "source": "wifi", "confiance": 0.95 },
+        "bruitDb": { "valeur": 34, "source": "micro", "confiance": 0.95 },
+        "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.95 }
+      },
+      "legende": "Examen demain : annales et QCM passent en tête.",
+      "attendu": { "declenchees": ["R5"], "mode": "standard" }
+    },
+    {
+      "t": 5,
+      "heure": "22:30:00",
+      "libelle": "Maison, tard",
+      "plateforme": {
+        "batterie": { "valeur": 64, "source": "systeme", "confiance": 1 },
+        "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
+        "reseau": { "valeur": "wifi", "source": "systeme", "confiance": 1 }
+      },
+      "utilisateur": {
+        "tempsDisponibleMin": { "valeur": 25, "source": "agenda", "confiance": 1 },
+        "examenJours": { "valeur": 1, "source": "agenda", "confiance": 1 },
+        "prochainCours": { "valeur": null, "source": "agenda", "confiance": 1 }
+      },
+      "environnement": {
+        "lieu": { "valeur": "maison", "source": "wifi", "confiance": 0.95 },
+        "bruitDb": { "valeur": 32, "source": "micro", "confiance": 0.95 },
+        "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.95 }
+      },
+      "legende": "Mode soir : écran chaud, résumé express, pas de nouvel exercice.",
+      "attendu": { "declenchees": ["R7"], "mode": "soir" }
+    }
+  ]
+}

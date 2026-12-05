@@ -1,5 +1,29 @@
-/* Styles globaux. Les polices locales et les variables par mode arrivent à l'étape 3. */
+/* Styles globaux de base. Les variables viennent de styles/modes.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: var(--police-texte);
+  background: var(--fond);
+  color: var(--texte);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  min-height: var(--cible-min);
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--police-mesure);
 }

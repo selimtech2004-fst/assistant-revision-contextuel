@@ -1,0 +1,72 @@
+{
+  "chapitres": [
+    { "numero": 8, "titre": "Modélisation du contexte", "progression": 100 },
+    { "numero": 9, "titre": "Tâches et scénarios", "progression": 80 },
+    { "numero": 10, "titre": "Architecture context-aware", "progression": 70 },
+    { "numero": 11, "titre": "Adaptation dynamique", "progression": 60 },
+    { "numero": 12, "titre": "Simulation du contexte", "progression": 20 },
+    { "numero": 13, "titre": "Évaluation et validation", "progression": 10 }
+  ],
+  "activites": [
+    {
+      "id": "annales-2025",
+      "type": "annales",
+      "titre": "Annales 2025 · sujet complet",
+      "chapitre": null,
+      "dureeMin": 90,
+      "detail": "6 questions chronométrées · 20 points",
+      "enLigne": true,
+      "audio": false,
+      "versionCourte": {
+        "titre": "Annales 2025 — partie 1",
+        "dureeMin": 25,
+        "detail": "questions 1 et 2 · contexte et modélisation"
+      }
+    },
+    {
+      "id": "qcm-points-faibles",
+      "type": "qcm",
+      "titre": "QCM ciblé · points faibles",
+      "chapitre": 11,
+      "dureeMin": 15,
+      "detail": "12 questions",
+      "enLigne": false,
+      "audio": false,
+      "versionCourte": {
+        "titre": "QCM rapide",
+        "dureeMin": 5,
+        "detail": "5 questions"
+      }
+    },
+    {
+      "id": "flashcards-ch11",
+      "type": "flashcards",
+      "titre": "Flashcards · adaptation dynamique",
+      "chapitre": 11,
+      "dureeMin": 10,
+      "detail": "10 cartes",
+      "enLigne": false,
+      "audio": false
+    },
+    {
+      "id": "audio-ch8",
+      "type": "audio",
+      "titre": "Résumé audio · le contexte",
+      "chapitre": 8,
+      "dureeMin": 12,
+      "detail": "streaming · casque conseillé",
+      "enLigne": true,
+      "audio": true
+    },
+    {
+      "id": "resume-express-ch11",
+      "type": "resume",
+      "titre": "Résumé express · ch. 11",
+      "chapitre": 11,
+      "dureeMin": 10,
+      "detail": "3 idées à relire",
+      "enLigne": false,
+      "audio": false
+    }
+  ]
+}

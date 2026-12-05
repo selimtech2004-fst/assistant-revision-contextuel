@@ -1,0 +1,75 @@
+{
+  "activite": "flashcards-ch11",
+  "cartes": [
+    {
+      "id": "fc-01",
+      "chapitre": 11,
+      "question": "Qu'est-ce qu'une règle ECA ?",
+      "reponse": "Événement, Condition, Action : quand un événement survient et que la condition est vraie, le système agit.",
+      "exemple": "vitesse mise à jour · si > 15 km/h et bruit ≥ 70 dB · mode transport"
+    },
+    {
+      "id": "fc-02",
+      "chapitre": 8,
+      "question": "Quelles sont les trois dimensions du contexte ?",
+      "reponse": "L'utilisateur, la plateforme et l'environnement (U, P, E).",
+      "exemple": "temps libre · batterie · niveau de bruit"
+    },
+    {
+      "id": "fc-03",
+      "chapitre": 11,
+      "question": "À quoi sert l'hystérésis ?",
+      "reponse": "À éviter qu'une interface oscille autour d'un seuil : on entre et on sort avec deux seuils différents.",
+      "exemple": "entrée > 15 km/h · sortie < 5 km/h pendant 2 min"
+    },
+    {
+      "id": "fc-04",
+      "chapitre": 11,
+      "question": "Qu'est-ce qu'une initiative mixte ?",
+      "reponse": "Le système propose une adaptation ; l'utilisateur l'accepte, la refuse ou l'ajuste.",
+      "exemple": "« Activer le mode économie ? » Activer · Plus tard"
+    },
+    {
+      "id": "fc-05",
+      "chapitre": 13,
+      "question": "Faux positif ou faux négatif ?",
+      "reponse": "Faux positif : le système croit à un contexte absent. Faux négatif : il rate un contexte réel.",
+      "exemple": "GPS imprécis → mode transport activé à tort"
+    },
+    {
+      "id": "fc-06",
+      "chapitre": 8,
+      "question": "Qu'est-ce que le contexte ?",
+      "reponse": "Toute information qui caractérise la situation de l'utilisateur, du lieu ou de l'appareil et qui compte pour l'interaction.",
+      "exemple": "lieu = bus · bruit = 82 dB · batterie = 19 %"
+    },
+    {
+      "id": "fc-07",
+      "chapitre": 8,
+      "question": "Pourquoi associer une confiance à chaque mesure ?",
+      "reponse": "Un capteur peut se tromper ou se taire. Sous un seuil, on n'adapte pas : affichage sûr et demande de confirmation.",
+      "exemple": "GPS campus, Wi-Fi maison · confiance 0,42 < 0,60"
+    },
+    {
+      "id": "fc-08",
+      "chapitre": 11,
+      "question": "Adaptation de présentation ou de contenu ?",
+      "reponse": "Présentation : comment on affiche (taille, couleurs, mise en page). Contenu : ce qu'on affiche (activités, ressources).",
+      "exemple": "mode transport · contenus hors ligne"
+    },
+    {
+      "id": "fc-09",
+      "chapitre": 10,
+      "question": "Pourquoi traiter le contexte sur l'appareil ?",
+      "reponse": "Le réseau mobile est instable, les données des capteurs sont personnelles et la réponse doit être immédiate.",
+      "exemple": "tunnel : l'adaptation continue sans réseau"
+    },
+    {
+      "id": "fc-10",
+      "chapitre": 12,
+      "question": "Comment tester une interface sensible au contexte sans vrais capteurs ?",
+      "reponse": "En simulant le contexte : scénarios rejoués sur une frise et curseurs manuels, avec le résultat attendu à chaque état.",
+      "exemple": "scénario S1 · 8 états · un toutes les 5 s"
+    }
+  ]
+}

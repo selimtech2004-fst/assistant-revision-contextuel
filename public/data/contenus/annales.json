@@ -1,0 +1,49 @@
+{
+  "activite": "annales-2025",
+  "titre": "Examen d'informatique pervasive · annales 2025",
+  "dureeMin": 90,
+  "questions": [
+    {
+      "numero": 1,
+      "chapitre": 8,
+      "points": 3,
+      "dureeMin": 10,
+      "enonce": "Définissez la notion de contexte. Donnez une variable de contexte pour chacune des dimensions utilisateur, plateforme et environnement, avec le capteur qui la fournit."
+    },
+    {
+      "numero": 2,
+      "chapitre": 8,
+      "points": 3,
+      "dureeMin": 15,
+      "enonce": "Proposez un modèle de contexte pour une application de révision sur téléphone : variables, sources, plages de valeurs et niveau de confiance. Que fait l'application quand la confiance est faible ?"
+    },
+    {
+      "numero": 3,
+      "chapitre": 11,
+      "points": 4,
+      "dureeMin": 15,
+      "enonce": "Un étudiant révise sur son téléphone dans un bus bruyant. Proposez deux règles ECA qui adaptent l'interface au bruit et à la vitesse. Pour chacune, précisez le type d'adaptation et l'initiative."
+    },
+    {
+      "numero": 4,
+      "chapitre": 10,
+      "points": 3,
+      "dureeMin": 15,
+      "enonce": "Dessinez l'architecture d'un système sensible au contexte, de l'acquisition jusqu'à l'interface. Justifiez le choix d'un traitement local plutôt que sur un serveur."
+    },
+    {
+      "numero": 5,
+      "chapitre": 12,
+      "points": 3,
+      "dureeMin": 15,
+      "enonce": "Décrivez un scénario de simulation qui teste à la fois une adaptation attendue et un cas d'incertitude. Indiquez, pour chaque état, le résultat attendu."
+    },
+    {
+      "numero": 6,
+      "chapitre": 13,
+      "points": 4,
+      "dureeMin": 20,
+      "enonce": "Proposez un protocole d'évaluation de ces adaptations. Comment repérer les faux positifs et les faux négatifs ? Quelles mesures recueillir auprès des étudiants ?"
+    }
+  ]
+}

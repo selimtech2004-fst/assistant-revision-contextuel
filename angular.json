@@ -25,6 +25,8 @@
               }
             ],
             "styles": [
+              "src/styles/polices.css",
+              "src/styles/modes.css",
               "src/styles.css"
             ]
           },

@@ -1,0 +1,17 @@
+[
+  {
+    "activite": "resume-express-ch11",
+    "titre": "Résumé express · adaptation dynamique",
+    "chapitre": 11,
+    "idees": [
+      "Une adaptation doit être utile, compréhensible et réversible.",
+      "Une règle ECA : événement, condition, action.",
+      "L'hystérésis : deux seuils pour éviter l'oscillation."
+    ],
+    "paragraphes": [
+      "Une adaptation n'a de valeur que si l'étudiant la comprend et peut la défaire : chaque changement fort affiche « Pourquoi ? » et « Annuler ».",
+      "Les règles ECA séparent ce qui déclenche (événement), ce qui autorise (condition) et ce qui change (action). Écrites dans un fichier, elles se modifient sans toucher au code.",
+      "Un seuil unique fait clignoter l'interface quand la mesure hésite. L'hystérésis fixe un seuil d'entrée, un seuil de sortie et une durée minimale."
+    ]
+  }
+]
