@@ -43,4 +43,9 @@ export class EcranFlashcard {
     if (e.key === 'ArrowLeft') this.seance.repondre(false);
     else if (e.key === 'ArrowRight') this.seance.repondre(true);
   }
+
+  /** Termine une phrase pour le lecteur d'écran, sans doubler la ponctuation (« Action.. »). */
+  protected phrase(texte: string): string {
+    return /[.!?…]$/.test(texte.trim()) ? texte.trim() : `${texte.trim()}.`;
+  }
 }
