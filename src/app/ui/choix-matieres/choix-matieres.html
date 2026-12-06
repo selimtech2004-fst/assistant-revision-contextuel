@@ -1,0 +1,34 @@
+<ul class="matieres" [attr.aria-label]="resume()">
+  @for (m of lignes(); track m.id) {
+    <li class="matiere" [class.suivie]="m.suivie">
+      <button type="button" class="bascule" [attr.aria-pressed]="m.suivie" (click)="basculer(m.id)">
+        <span class="code mono" aria-hidden="true">{{ m.code }}</span>
+        <span class="textes">
+          <span class="nom">{{ m.nom }}</span>
+          <span class="description">{{ m.description }}</span>
+        </span>
+        <span class="case" aria-hidden="true">
+          @if (m.suivie) {
+            <app-icone nom="coche" [taille]="18" [trait]="2.6" />
+          }
+        </span>
+      </button>
+      @if (m.suivie) {
+        <label class="examen">
+          <span class="libelle-date">Examen</span>
+          <input
+            class="mono"
+            type="date"
+            [attr.name]="'examen-' + m.id"
+            [attr.aria-label]="'Date de l’examen de ' + m.nom"
+            [min]="aujourdhui()"
+            [value]="m.date"
+            (input)="dater(m.id, $any($event.target).value)"
+          />
+          <span class="mono echeance">{{ m.echeance ?? 'pas de date' }}</span>
+        </label>
+      }
+    </li>
+  }
+</ul>
+<p class="message" role="status">{{ message() }}</p>

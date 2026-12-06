@@ -25,7 +25,7 @@ const vide = () => ({ format: FORMAT_SAUVEGARDE, version: 1, exporteeLe: '2026-1
 describe('sauvegarde : lecture et validation d’un fichier importé', () => {
   it('une sauvegarde exportée se relit telle quelle', async () => {
     const depot = new DepotStockage(new MoteurMemoire(), { espace: 'etudiant', initialisations: initialisationsEtudiant(source(), null) });
-    await depot.profils.enregistrer({ id: 'principal', nom: 'Selim', photo: null, prochainCours: '10:00', dateExamen: '2026-12-10', style: 'texte' });
+    await depot.profils.enregistrer({ id: 'principal', nom: 'Selim', photo: null, prochainCours: '10:00', matieres: ['pervasive'], examens: { pervasive: '2026-12-10' }, style: 'texte' });
     await depot.etatsCartes.enregistrer({ id: 'fc-01', su: false, le: '2026-12-06T10:00:00', vues: 2 });
     const sauvegarde = await depot.exporter();
     expect(lireSauvegarde(JSON.stringify(sauvegarde))).toEqual(sauvegarde);
@@ -90,7 +90,7 @@ describe('initialisation de la base au premier lancement', () => {
     });
     const depot = new DepotStockage(new MoteurMemoire(), { espace: 'etudiant', initialisations: initialisationsEtudiant(source(), ancien) });
     expect(await depot.profils.lister()).toEqual([
-      { id: 'principal', nom: '', photo: null, prochainCours: '09:00', dateExamen: '2026-12-10', style: 'texte' },
+      { id: 'principal', nom: '', photo: null, prochainCours: '09:00', matieres: ['pervasive'], examens: { pervasive: '2026-12-10' }, style: 'texte' },
     ]);
     expect(await depot.lieux.lister()).toEqual([{ id: 'maison', latitude: 36.8, longitude: 10.18, precisionM: 15, le: '2026-12-06T21:00' }]);
     const regles = await depot.regles.lister();

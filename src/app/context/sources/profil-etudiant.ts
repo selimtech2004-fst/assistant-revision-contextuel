@@ -1,5 +1,6 @@
 /**
- * « Mon profil » (/app) : nom, photo, prochain cours, date d'examen, préférence visuel ou texte.
+ * « Mon profil » (/app) : nom, photo, matières suivies et date d'examen de chacune, prochain cours, préférence
+ * visuel ou texte.
  * Gardé dans la base locale (dépôt, collection « profils ») ; la source « navigateur » en tire le temps disponible,
  * l'échéance d'examen et le prochain cours (U), et la préférence donne un bonus au classement (bonusPreference).
  * Pas de profil enregistré : premier lancement (présentation et création du profil).
@@ -7,12 +8,24 @@
 
 import { Injectable, inject, signal } from '@angular/core';
 
-import { Profil, STYLES_APPRENTISSAGE, StyleApprentissage } from '../../modele';
+import { MATIERE_PAR_DEFAUT, Profil, STYLES_APPRENTISSAGE, StyleApprentissage } from '../../modele';
 import { Depot } from '../../donnees/depot';
 import { ID_PROFIL } from '../../donnees/initialisation';
 import { estHeure } from '../horloge';
 
-export const PROFIL_PAR_DEFAUT: Profil = { nom: '', photo: null, prochainCours: null, dateExamen: null, style: 'visuel' };
+export const PROFIL_PAR_DEFAUT: Profil = {
+  nom: '',
+  photo: null,
+  prochainCours: null,
+  matieres: [MATIERE_PAR_DEFAUT],
+  examens: {},
+  style: 'visuel',
+};
+
+/** Identifiant de matière : minuscules, chiffres, tirets (matieres.json). */
+const FORMAT_MATIERE = /^[a-z0-9-]{1,40}$/;
+/** Au plus autant de matières suivies (matieres.json en compte 5). */
+export const MATIERES_MAX = 12;
 
 /** Un nom plus long est coupé. */
 export const NOM_MAX = 40;
@@ -39,11 +52,22 @@ export function estPhoto(valeur: unknown): valeur is string {
 export function validerProfil(brut: unknown): Profil {
   const p = (typeof brut === 'object' && brut !== null ? brut : {}) as Record<string, unknown>;
   const cours = typeof p['prochainCours'] === 'string' ? p['prochainCours'].slice(0, 5) : null;
+  const listees = Array.isArray(p['matieres']) ? p['matieres'].filter((m): m is string => typeof m === 'string' && FORMAT_MATIERE.test(m)) : [];
+  const matieres = [...new Set(listees)].slice(0, MATIERES_MAX);
+  if (!matieres.length) matieres.push(MATIERE_PAR_DEFAUT);
+  const bruts = typeof p['examens'] === 'object' && p['examens'] !== null ? (p['examens'] as Record<string, unknown>) : {};
+  const examens: Record<string, string> = {};
+  for (const m of matieres) if (estDate(bruts[m])) examens[m] = bruts[m] as string;
+  // Profil d'avant les matières : sa date d'examen devient celle d'Informatique pervasive.
+  if (estDate(p['dateExamen']) && matieres.includes(MATIERE_PAR_DEFAUT) && !examens[MATIERE_PAR_DEFAUT]) {
+    examens[MATIERE_PAR_DEFAUT] = p['dateExamen'];
+  }
   return {
     nom: typeof p['nom'] === 'string' ? p['nom'].replace(/\s+/g, ' ').trim().slice(0, NOM_MAX) : '',
     photo: estPhoto(p['photo']) ? p['photo'] : null,
     prochainCours: cours && estHeure(cours) ? cours : null,
-    dateExamen: estDate(p['dateExamen']) ? p['dateExamen'] : null,
+    matieres,
+    examens,
     style: STYLES_APPRENTISSAGE.includes(p['style'] as StyleApprentissage)
       ? (p['style'] as StyleApprentissage)
       : PROFIL_PAR_DEFAUT.style,

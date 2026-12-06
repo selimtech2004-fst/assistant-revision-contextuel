@@ -15,9 +15,11 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Appareil, Echantillon, Lieu, Reseau } from '../../modele';
 import { enSecondes } from '../horloge';
 import { Localisation } from './localisation';
+import { MatiereCourante } from './matiere-courante';
 import { Batterie, Changement, NAVIGATEUR, ResultatMicro } from './navigateur';
 import { ProfilEtudiant } from './profil-etudiant';
 import {
+  AgendaEtudiant,
   CapteurReglable,
   LectureMicro,
   Panne,
@@ -78,6 +80,7 @@ export class SourceNavigateur implements SourceContexte {
 
   private readonly navigateur = inject(NAVIGATEUR);
   private readonly profil = inject(ProfilEtudiant);
+  private readonly matieres = inject(MatiereCourante);
   private readonly localisation = inject(Localisation);
   private readonly stockage = inject(STOCKAGE);
   private readonly diffuseur = new Diffuseur();
@@ -272,9 +275,14 @@ export class SourceNavigateur implements SourceContexte {
     ecrireJson(this.stockage, CLE_CAPTEURS, reglagesAEnregistrer(complets));
   }
 
-  /** Date d'examen en vigueur : celle du profil, ou la date simulée. */
+  /** Date d'examen en vigueur : celle de la matière en cours (profil), ou la date simulée. */
   private dateExamen(r: ReglagesCapteurs): string | null {
-    return r.reels.examen ? this.profil.profil().dateExamen : r.valeurs.dateExamen;
+    return r.reels.examen ? this.agenda().dateExamen : r.valeurs.dateExamen;
+  }
+
+  /** Prochain cours du profil et examen de la matière en cours (choisie, sinon examen le plus proche). */
+  private agenda(): AgendaEtudiant {
+    return { prochainCours: this.profil.profil().prochainCours, dateExamen: this.matieres.enCours(this.maintenant()).examen };
   }
 
   /** Micro et suivi de la vitesse : demandés seulement quand ces capteurs sont sur « réel » et que la source tourne. */
@@ -369,7 +377,7 @@ export class SourceNavigateur implements SourceContexte {
         vitesseGps: this.localisation.vitesseKmh(),
       },
       this._reglages(),
-      this.profil.profil(),
+      this.agenda(),
       this.localisation.reconnu(),
     );
     const s = enSecondes(echantillon.heure);

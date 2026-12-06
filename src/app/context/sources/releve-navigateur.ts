@@ -26,7 +26,6 @@ import {
   Lieu,
   Mesure,
   PLAGES,
-  Profil,
   RESEAUX,
   Reseau,
   Source,
@@ -328,6 +327,14 @@ export function appliquerPanne(variable: VariableBrute, m: Mesure<ValeurVariable
   }
 }
 
+/** Ce que « Mon profil » donne au relevé : le prochain cours et l'examen de la matière en cours. */
+export interface AgendaEtudiant {
+  /** « HH:MM » ; null : pas de cours. */
+  prochainCours: string | null;
+  /** « AAAA-MM-JJ » de la matière en cours ; null : pas de date. */
+  dateExamen: string | null;
+}
+
 /**
  * Un relevé complet. Le prochain cours n'est gardé que s'il est encore à venir aujourd'hui ;
  * le temps disponible réel court jusqu'à lui, ou jusqu'à minuit s'il n'y en a plus.
@@ -335,15 +342,15 @@ export function appliquerPanne(variable: VariableBrute, m: Mesure<ValeurVariable
 export function releveNavigateur(
   l: LectureNavigateur,
   reglages: ReglagesCapteurs,
-  profil: Profil,
+  agenda: AgendaEtudiant,
   lieuReconnu: LieuReconnu | null = null,
 ): Echantillon {
   const { reels, valeurs, pannes } = reglages;
   const heure = heureLocale(l.maintenant);
   const s = enSecondes(heure);
-  const cours = coursAVenir(reels.cours ? profil.prochainCours : valeurs.prochainCours, s);
+  const cours = coursAVenir(reels.cours ? agenda.prochainCours : valeurs.prochainCours, s);
   const tempsReel = minutesDisponibles(cours, s);
-  const dateExamen = reels.examen ? profil.dateExamen : valeurs.dateExamen;
+  const dateExamen = reels.examen ? agenda.dateExamen : valeurs.dateExamen;
   const examen = dateExamen ? joursJusqua(dateExamen, l.maintenant) : null;
   const b = reels.batterie ? l.batterie : { niveau: valeurs.batterie, enCharge: valeurs.enCharge };
 

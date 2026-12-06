@@ -1,0 +1,34 @@
+{
+  "matieres": [
+    {
+      "id": "pervasive",
+      "nom": "Informatique pervasive",
+      "code": "IP",
+      "description": "Contexte, IHM adaptative, règles ECA, capteurs et confiance."
+    },
+    {
+      "id": "graphes",
+      "nom": "Théorie des graphes",
+      "code": "TG",
+      "description": "Parcours, plus courts chemins, arbres couvrants, flots, coloration."
+    },
+    {
+      "id": "probabilites",
+      "nom": "Modélisation probabiliste",
+      "code": "MP",
+      "description": "Chaînes de Markov, processus de Poisson, files d'attente."
+    },
+    {
+      "id": "reseaux",
+      "nom": "Réseaux",
+      "code": "RX",
+      "description": "Modèles en couches, IP et routage, TCP, contrôle de congestion."
+    },
+    {
+      "id": "test-logiciel",
+      "nom": "Test logiciel",
+      "code": "TL",
+      "description": "Niveaux de test, boîte noire, couverture, mutation, doublures."
+    }
+  ]
+}

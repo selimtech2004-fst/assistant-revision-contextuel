@@ -1,6 +1,6 @@
 /**
- * « Mon profil » (/app) : nom et photo, prochain cours, date d'examen, préférence visuel ou texte, enregistrés dans
- * la base locale. La photo est recadrée, réduite et compressée avant d'être gardée (photo.ts).
+ * « Mon profil » (/app) : nom et photo, matières suivies et date d'examen de chacune, prochain cours, préférence
+ * visuel ou texte, enregistrés dans la base locale. La photo est recadrée, réduite et compressée avant d'être gardée (photo.ts).
  * Ces valeurs remplacent l'agenda simulé des scénarios : temps disponible et R6, échéance et R5, bonus de préférence.
  * « Mes lieux » : maison, campus et bibliothèque pris à la position actuelle (avec permission), enregistrés aussitôt ;
  * la source « navigateur » reconnaît ensuite le lieu dans un rayon de 150 m.
@@ -21,14 +21,13 @@ import {
 } from '../../context/sources/mes-lieux';
 import { HorlogeApplication } from '../../context/horloge-application';
 import { ErreurPosition } from '../../context/sources/navigateur';
-import { NOM_MAX, ProfilEtudiant, estDate } from '../../context/sources/profil-etudiant';
-import { joursJusqua } from '../../context/sources/releve-navigateur';
+import { MatiereCourante } from '../../context/sources/matiere-courante';
+import { NOM_MAX, ProfilEtudiant } from '../../context/sources/profil-etudiant';
 import { Avatar } from '../avatar/avatar';
+import { ChoixMatieres } from '../choix-matieres/choix-matieres';
 import { Icone } from '../icone/icone';
 import { MESSAGES_PHOTO, REDUCTEUR_PHOTO, preparerPhoto } from '../photo/photo';
 import { DonneesEtudiant } from '../suivi/donnees-etudiant';
-
-const deux = (n: number) => String(n).padStart(2, '0');
 
 export const ERREURS_POSITION: Record<ErreurPosition, string> = {
   refusee: 'Permission refusée : autorisez la localisation pour ce site dans le navigateur. En attendant, le lieu reste manuel.',
@@ -78,7 +77,7 @@ function dateCourte(le: string): string {
 
 @Component({
   selector: 'app-ecran-profil',
-  imports: [Icone, Avatar],
+  imports: [Icone, Avatar, ChoixMatieres],
   templateUrl: './ecran-profil.html',
   styleUrls: ['../feuille-commune.css', './ecran-profil.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,6 +87,7 @@ export class EcranProfil {
   /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
   private readonly horlogeApp = inject(HorlogeApplication);
   private readonly localisation = inject(Localisation);
+  protected readonly listeMatieres = inject(MatiereCourante).liste;
   private readonly reducteur = inject(REDUCTEUR_PHOTO);
   private readonly donnees = inject(DonneesEtudiant);
   private readonly document = inject(DOCUMENT);
@@ -109,23 +109,16 @@ export class EcranProfil {
   protected readonly donneesEnCours = signal(false);
 
   protected readonly cours = signal(this.profil.profil().prochainCours ?? '');
-  protected readonly examen = signal(this.profil.profil().dateExamen ?? '');
+  protected readonly matieres = signal(this.profil.profil().matieres);
+  protected readonly examens = signal(this.profil.profil().examens);
   protected readonly style = signal<StyleApprentissage>(this.profil.profil().style);
   protected readonly styles: { valeur: StyleApprentissage; titre: string; detail: string }[] = [
     { valeur: 'visuel', titre: 'Visuel', detail: 'cartes, schémas · flashcards +10' },
     { valeur: 'texte', titre: 'Texte', detail: 'résumés à lire · résumés +10' },
   ];
 
-  private readonly maintenant = this.horlogeApp.maintenant();
-  /** Pas de date d'examen dans le passé. */
-  protected readonly aujourdhui = `${this.maintenant.getFullYear()}-${deux(this.maintenant.getMonth() + 1)}-${deux(this.maintenant.getDate())}`;
-  /** « J-3 » sous la date choisie. */
-  protected readonly echeance = computed(() => {
-    const date = this.examen();
-    if (!estDate(date)) return null;
-    const jours = joursJusqua(date, this.maintenant);
-    return jours === null ? 'date passée ou à plus d’un an' : `J-${jours}`;
-  });
+  /** Heure de l'application à l'ouverture de l'écran : échéances « J-3 » et pas de date passée. */
+  protected readonly maintenant = this.horlogeApp.maintenant();
 
   protected readonly rayon = RAYON_LIEU_M;
   /** Lieu dont la position est en cours de lecture. */
@@ -207,7 +200,8 @@ export class EcranProfil {
       this.nom.set(p.nom);
       this.photo.set(p.photo);
       this.cours.set(p.prochainCours ?? '');
-      this.examen.set(p.dateExamen ?? '');
+      this.matieres.set(p.matieres);
+      this.examens.set(p.examens);
       this.style.set(p.style);
       this.messageDonnees.set({ texte: `${fichier.name} importé : ${resume}.`, erreur: false });
     } catch (e) {
@@ -233,7 +227,8 @@ export class EcranProfil {
       nom: this.nom(),
       photo: this.photo(),
       prochainCours: this.cours() || null,
-      dateExamen: this.examen() || null,
+      matieres: this.matieres(),
+      examens: this.examens(),
       style: this.style(),
     });
     this.enregistre.emit();

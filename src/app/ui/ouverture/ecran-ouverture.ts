@@ -1,6 +1,6 @@
 /**
  * Premier lancement de /app : trois écrans courts de présentation, création du profil (nom, photo, prochain cours,
- * date d'examen), puis les permissions expliquées avant d'être demandées : position (enregistrer l'endroit où l'on
+ * matières suivies et date d'examen de chacune), puis les permissions expliquées avant d'être demandées : position (enregistrer l'endroit où l'on
  * est comme maison, campus ou bibliothèque) et micro (mesurer le bruit). Chaque permission est facultative ;
  * rien n'est demandé au navigateur sans un appui sur le bouton qui l'annonce.
  */
@@ -10,10 +10,11 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 import { Localisation } from '../../context/sources/localisation';
 import { LIEUX_PERSONNELS, LieuPersonnel, nomLieu } from '../../context/sources/mes-lieux';
 import { ErreurMicro, NAVIGATEUR } from '../../context/sources/navigateur';
-import { NOM_MAX, ProfilEtudiant, estDate } from '../../context/sources/profil-etudiant';
-import { joursJusqua } from '../../context/sources/releve-navigateur';
+import { MatiereCourante } from '../../context/sources/matiere-courante';
+import { NOM_MAX, ProfilEtudiant, PROFIL_PAR_DEFAUT } from '../../context/sources/profil-etudiant';
 import { SourceNavigateur } from '../../context/sources/source-navigateur';
 import { Avatar } from '../avatar/avatar';
+import { ChoixMatieres } from '../choix-matieres/choix-matieres';
 import { ERREURS_POSITION, messageEnregistrement } from '../ecran-profil/ecran-profil';
 import { Icone, NomIcone } from '../icone/icone';
 import { MESSAGES_PHOTO, REDUCTEUR_PHOTO, preparerPhoto } from '../photo/photo';
@@ -49,11 +50,9 @@ const MESSAGES_MICRO: Record<ErreurMicro, string> = {
   'non-prise-en-charge': 'Ce navigateur ne donne pas accès au micro : le bruit restera réglable à la main.',
 };
 
-const deux = (n: number) => String(n).padStart(2, '0');
-
 @Component({
   selector: 'app-ecran-ouverture',
-  imports: [Icone, Avatar],
+  imports: [Icone, Avatar, ChoixMatieres],
   templateUrl: './ecran-ouverture.html',
   styleUrls: ['../feuille-commune.css', './ouverture.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +60,7 @@ const deux = (n: number) => String(n).padStart(2, '0');
 export class EcranOuverture {
   private readonly profil = inject(ProfilEtudiant);
   private readonly localisation = inject(Localisation);
+  protected readonly listeMatieres = inject(MatiereCourante).liste;
   private readonly source = inject(SourceNavigateur);
   private readonly reducteur = inject(REDUCTEUR_PHOTO);
   private readonly navigateur = inject(NAVIGATEUR);
@@ -83,17 +83,12 @@ export class EcranOuverture {
   protected readonly nom = signal('');
   protected readonly photo = signal<string | null>(null);
   protected readonly cours = signal('');
-  protected readonly examen = signal('');
+  protected readonly matieres = signal<string[]>(PROFIL_PAR_DEFAUT.matieres);
+  protected readonly examens = signal<Record<string, string>>({});
   protected readonly messagePhoto = signal('');
   protected readonly photoEnCours = signal(false);
   protected readonly erreurNom = signal(false);
-  private readonly maintenant = this.navigateur.maintenant();
-  protected readonly aujourdhui = `${this.maintenant.getFullYear()}-${deux(this.maintenant.getMonth() + 1)}-${deux(this.maintenant.getDate())}`;
-  protected readonly echeance = computed(() => {
-    const d = this.examen();
-    const j = estDate(d) ? joursJusqua(d, this.maintenant) : null;
-    return j === null ? '' : `J-${j}`;
-  });
+  protected readonly maintenant = this.navigateur.maintenant();
 
   // Permissions
   protected readonly lieux = LIEUX_PERSONNELS.map((lieu) => ({ lieu, nom: nomLieu(lieu) }));
@@ -141,7 +136,8 @@ export class EcranOuverture {
       nom: this.nom(),
       photo: this.photo(),
       prochainCours: this.cours() || null,
-      dateExamen: this.examen() || null,
+      matieres: this.matieres(),
+      examens: this.examens(),
       style: 'visuel',
     });
     this.aller(ETAPE_PERMISSIONS);

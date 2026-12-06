@@ -84,7 +84,7 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
       ],
     });
     // Le profil existe déjà : /app va droit à l'application.
-    await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: null, dateExamen: null, style: 'visuel' });
+    await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: null, matieres: ['pervasive'], examens: {}, style: 'visuel' });
     http = TestBed.inject(HttpTestingController);
     service = TestBed.inject(AdaptationService);
     fixture = TestBed.createComponent(AppEtudiant);
@@ -216,13 +216,13 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
       i.dispatchEvent(new Event('input'));
     };
     champ('cours', '09:00');
-    champ('examen', '2026-12-10');
+    champ('examen-pervasive', '2026-12-10');
     await cliquer('Enregistrer');
     expect(vue()).toBe('app-ecran-standard');
     expect(texte('.badge-j')).toBe('J-3');
     expect(service.decision()?.declenchees).toContain('R5');
     expect(service.etape()?.contexte.valeurs.tempsDisponibleMin).toBe(30);
-    expect(TestBed.inject(ProfilEtudiant).profil().dateExamen).toBe('2026-12-10');
+    expect(TestBed.inject(ProfilEtudiant).profil().examens).toEqual({ pervasive: '2026-12-10' });
   });
 
   it('« Mes lieux » : le campus pris à la position actuelle est reconnu ; le panneau le montre à la place du menu', async () => {

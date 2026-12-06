@@ -43,18 +43,16 @@
         <input class="mono" type="time" name="cours" [value]="cours()" (input)="cours.set($any($event.target).value)" />
         <span class="mono aide">temps disponible · fin de session 3 min avant (R6)</span>
       </label>
-      <label class="champ">
-        <span class="libelle">Date de l'examen</span>
-        <input
-          class="mono"
-          type="date"
-          name="examen"
-          [min]="aujourdhui"
-          [value]="examen()"
-          (input)="examen.set($any($event.target).value)"
-        />
-        <span class="mono aide">{{ echeance() ? echeance() + ' · ' : '' }}annales en tête à J-3 (R5)</span>
-      </label>
+    </div>
+  </article>
+
+  <article class="carte" [class.bristol]="papier()" aria-labelledby="matieres-titre">
+    <div class="carte-haut">
+      <span class="rouge" id="matieres-titre">Matières</span>
+      <span class="mono">examen le plus proche · R5 à J-3</span>
+    </div>
+    <div class="carte-corps">
+      <app-choix-matieres [liste]="listeMatieres()" [(matieres)]="matieres" [(examens)]="examens" [maintenant]="maintenant" />
     </div>
   </article>
 

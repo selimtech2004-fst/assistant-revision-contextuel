@@ -16,6 +16,7 @@ import {
   SessionRevision,
   TypeActivite,
 } from '../../modele';
+import { HorlogeApplication } from '../../context/horloge-application';
 import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { Depot } from '../../donnees/depot';
 import { horodatage } from '../../donnees/depot-stockage';
@@ -67,6 +68,8 @@ export class SuiviRevision {
   private readonly depot = inject(Depot);
   private readonly assistant = inject(AdaptationService);
   private readonly navigateur = inject(NAVIGATEUR);
+  /** Dates des réponses et des séances : l'heure de l'application (scénario, heure réglée et accélérée). */
+  private readonly horloge = inject(HorlogeApplication);
   private readonly contenus = inject(ContenusRevision);
 
   private readonly _cartes = signal<CarteEnregistree[]>([]);
@@ -250,7 +253,7 @@ export class SuiviRevision {
   }
 
   private maintenant(): string {
-    return horodatage(this.navigateur.maintenant());
+    return horodatage(this.horloge.maintenant());
   }
 }
 

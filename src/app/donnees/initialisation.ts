@@ -4,6 +4,7 @@
  * annales), repris une seule fois. Les anciennes clés restent en place, sans être relues ensuite.
  */
 
+import { MATIERE_PAR_DEFAUT } from '../modele';
 import type {
   CarteEnregistree,
   FichierRegles,
@@ -119,7 +120,9 @@ export function ancienProfil(stockage: AncienStockage | null): ProfilEnregistre[
       nom: '',
       photo: null,
       prochainCours: texte(p['prochainCours']),
-      dateExamen: texte(p['dateExamen']),
+      // Avant les matières : une seule date d'examen, celle d'Informatique pervasive (validée à la lecture du profil).
+      matieres: [MATIERE_PAR_DEFAUT],
+      examens: texte(p['dateExamen']) ? { [MATIERE_PAR_DEFAUT]: texte(p['dateExamen']) as string } : {},
       style: p['style'] === 'texte' ? 'texte' : 'visuel',
     },
   ];

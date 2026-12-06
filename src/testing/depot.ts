@@ -7,6 +7,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { Provider } from '@angular/core';
 
 import flashcardsJson from '../../public/data/contenus/flashcards.json';
+import matieresJson from '../../public/data/contenus/matieres.json';
 import qcmJson from '../../public/data/contenus/qcm.json';
 
 import { CanalDiffusion } from '../app/donnees/canal';
@@ -61,4 +62,5 @@ export class FauxCanal implements CanalDiffusion {
 export function servirSuivi(http: HttpTestingController): void {
   for (const r of http.match('data/contenus/flashcards.json')) r.flush(structuredClone(flashcardsJson));
   for (const r of http.match('data/contenus/qcm.json')) r.flush(structuredClone(qcmJson));
+  for (const r of http.match('data/contenus/matieres.json')) r.flush(structuredClone(matieresJson));
 }

@@ -34,7 +34,7 @@ const CHAMPS: { [K in NomCollection]: Partial<Record<keyof CollectionsDepot[K], 
     nom: 'texte',
     photo: 'texte?',
     prochainCours: 'texte?',
-    dateExamen: 'texte?',
+    // matieres et examens : relus et corrigés par validerProfil (une sauvegarde d'avant les matières a dateExamen).
     style: { parmi: STYLES_APPRENTISSAGE },
   },
   flashcards: {

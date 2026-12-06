@@ -114,8 +114,8 @@ describe('/app : Progrès, Activités et Mes flashcards sur les vraies données'
   it('Progrès : chapitres, cartes à revoir, scores de QCM, annales et historique, tirés de la base', async () => {
     await suivi.repondreCarte('fc-10', true);
     await suivi.repondreCarte('fc-02', false);
+    // Dates de l'horloge de l'application : celle du scénario S1, arrêté à 08:30.
     const debut = navigateur.maintenant();
-    navigateur.avancer(240);
     await suivi.terminerQcm('QCM rapide', true, [{ question: 'q02', chapitre: 8, juste: true }, { question: 'q06', chapitre: 8, juste: false }], debut);
     await suivi.terminerAnnales('Annales 2025 — partie 1', true, 3, 2, 1100, debut);
     await cliquer('Progrès');
@@ -135,9 +135,9 @@ describe('/app : Progrès, Activités et Mes flashcards sur les vraies données'
     expect(texte('[aria-labelledby="revoir-titre"] .carte-haut .mono')).toBe('1');
     const fc02 = suivi.cartes().find((c) => c.id === 'fc-02')!;
     expect(ligne('revoir-titre')).toEqual([fc02.question, 'ch. 8 · Modélisation du contexte']);
-    expect(ligne('qcm-titre')).toEqual(['QCM rapide', '07/12 08:34 · 1/2 · 50 %']);
+    expect(ligne('qcm-titre')).toEqual(['QCM rapide', '07/12 08:30 · 1/2 · 50 %']);
     expect(texte('[aria-labelledby="qcm-titre"] .carte-haut .mono')).toBe('meilleur score 50 %');
-    expect(ligne('annales-titre')).toEqual(['Annales 2025 — partie 1', '07/12 08:34 · 2/3 questions traitées · 18 min']);
+    expect(ligne('annales-titre')).toEqual(['Annales 2025 — partie 1', '07/12 08:30 · 2/3 questions traitées · 18 min']);
     expect(textes('.jour')).toEqual(['Aujourd’hui']);
     expect(textes('.seance .ligne-texte')).toEqual(['QCM rapide · 1/2 bonnes réponses', 'Annales 2025 — partie 1 · 2/3 questions traitées']);
     expect(textes('.seance .ligne-detail')).toEqual(['Standard · maison · téléphone', 'Standard · maison · téléphone']);

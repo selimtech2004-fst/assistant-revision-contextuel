@@ -32,7 +32,8 @@ export type NomIcone =
   | 'supprimer'
   | 'photo'
   | 'exporter'
-  | 'importer';
+  | 'importer'
+  | 'coche';
 
 @Component({
   selector: 'app-icone',
@@ -149,6 +150,9 @@ export type NomIcone =
         }
         @case ('importer') {
           <path d="M12 15V3" /><path d="M7 8l5-5 5 5" /><path d="M4 19h16" />
+        }
+        @case ('coche') {
+          <path d="M5 12.5l4.5 4.5L19 7" />
         }
       }
     </svg>

@@ -55,7 +55,7 @@ describe('routes de l’application', () => {
     expect(harness.routeDebugElement!.injector.get(SuiviRevision)).not.toBe(TestBed.inject(SuiviRevision));
     expect(TestBed.inject(Depot).espace).toBe('etudiant');
     // Ce que /app écrit n'entre pas dans /demo.
-    await TestBed.inject(Depot).profils.enregistrer({ id: 'principal', nom: 'Selim', photo: null, prochainCours: null, dateExamen: null, style: 'visuel' });
+    await TestBed.inject(Depot).profils.enregistrer({ id: 'principal', nom: 'Selim', photo: null, prochainCours: null, matieres: ['pervasive'], examens: {}, style: 'visuel' });
     expect(await depotDemo.profils.lister()).toEqual([]);
     await harness.navigateByUrl('/app', AppEtudiant);
     expect(harness.routeDebugElement!.injector.get(Depot)).toBe(TestBed.inject(Depot));

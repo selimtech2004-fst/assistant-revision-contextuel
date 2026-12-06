@@ -1,0 +1,153 @@
+/* Matières suivies : boutons à bascule, date d'examen sous chaque matière cochée. Uniquement des variables. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.matieres {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matiere {
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+}
+
+.matiere.suivie {
+  border-color: var(--accent);
+}
+
+.bascule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.code {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.suivie .code {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.textes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nom {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.description {
+  color: var(--texte-doux);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+:host-context(.bristol) .description {
+  color: var(--encre-secondaire);
+}
+
+.case {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 6px;
+}
+
+.suivie .case {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.examen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 0 12px 12px 60px;
+}
+
+.libelle-date {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.examen input {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: 15px;
+  color-scheme: light;
+}
+
+:host-context(.bristol) .examen input {
+  background: var(--papier);
+  color: var(--encre);
+}
+
+:host-context([data-mode='soir']) .examen input {
+  color-scheme: dark;
+}
+
+.echeance {
+  color: var(--texte-doux);
+  font-size: 12px;
+}
+
+:host-context(.bristol) .echeance {
+  color: var(--encre-secondaire);
+}
+
+.message {
+  min-height: 0;
+  margin: 0;
+  color: var(--alerte-texte);
+  font-size: 13px;
+}
+
+.message:empty {
+  display: none;
+}

@@ -1,4 +1,20 @@
-/** Contenus de révision (public/data/contenus/*.json). */
+/** Contenus de révision (public/data/contenus/*.json), rangés par matière (matieres.json). */
+
+/** Matière par défaut : celle des scénarios de /demo et des anciens profils (contenus à la racine de contenus/). */
+export const MATIERE_PAR_DEFAUT = 'pervasive';
+
+export interface Matiere {
+  id: string;
+  nom: string;
+  /** Deux lettres pour les pastilles (« IP », « TG »). */
+  code: string;
+  /** Ce qu'on y révise, en une ligne. */
+  description: string;
+}
+
+export interface ListeMatieres {
+  matieres: Matiere[];
+}
 
 export const TYPES_ACTIVITE = ['annales', 'qcm', 'flashcards', 'audio', 'resume'] as const;
 export type TypeActivite = (typeof TYPES_ACTIVITE)[number];
@@ -39,6 +55,8 @@ export interface CatalogueActivites {
 
 export interface Flashcard {
   id: string;
+  /** Matière de la carte ; absente : Informatique pervasive (cartes d'avant les matières). */
+  matiere?: string;
   chapitre: number;
   question: string;
   reponse: string;

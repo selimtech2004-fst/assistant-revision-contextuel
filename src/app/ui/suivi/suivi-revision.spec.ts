@@ -7,6 +7,7 @@ import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
 import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
 import { FauxNavigateur } from '../../../testing/faux-navigateur';
 import { fournirDepot, servirSuivi } from '../../../testing/depot';
+import { HorlogeApplication } from '../../context/horloge-application';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
 import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { ProfilEtudiant } from '../../context/sources/profil-etudiant';
@@ -131,8 +132,9 @@ describe('SuiviRevision : cartes, résultats et séances dans la base locale', (
     TestBed.inject(AdaptationService).ecouter(lecteur);
     lecteur.charger(s1Json as unknown as Scenario);
     lecteur.allerA(2);
-    const debut = navigateur.maintenant();
-    navigateur.avancer(300);
+    // Les dates suivent l'horloge de l'application : ici celle du scénario (08:42, puis 08:45).
+    const debut = TestBed.inject(HorlogeApplication).maintenant();
+    lecteur.suivant();
     await suivi.terminerQcm('QCM rapide', true, [{ question: 'q01', chapitre: 11, juste: true }, { question: 'q02', chapitre: 8, juste: false }], debut);
     expect(suivi.resultatsQcm()).toHaveLength(1);
     expect(suivi.sessions()).toEqual([
@@ -140,8 +142,8 @@ describe('SuiviRevision : cartes, résultats et séances dans la base locale', (
         activite: 'qcm',
         titre: 'QCM rapide',
         resultat: '1/2 bonnes réponses',
-        debut: '2026-12-07T08:30:00',
-        fin: '2026-12-07T08:35:00',
+        debut: '2026-12-07T08:42:00',
+        fin: '2026-12-07T08:45:00',
         mode: 'transport',
         lieu: 'bus',
         terminal: 'mobile',
@@ -173,7 +175,7 @@ describe('SuiviRevision : cartes, résultats et séances dans la base locale', (
     it('exporter puis importer ailleurs : tout revient (profil, cartes, résultats)', async () => {
       await creer();
       const donnees = TestBed.inject(DonneesEtudiant);
-      await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: null, dateExamen: '2026-12-10', style: 'visuel' });
+      await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: null, matieres: ['pervasive'], examens: { pervasive: '2026-12-10' }, style: 'visuel' });
       await suivi.ajouterCarte(brouillon);
       await suivi.repondreCarte('fc-02', false);
       const sauvegarde = await attendre(donnees.exporter(navigateur.maintenant()));
@@ -204,7 +206,7 @@ describe('SuiviRevision : cartes, résultats et séances dans la base locale', (
     it('tout effacer : retour au premier lancement (pas de profil, cartes du cours seules)', async () => {
       await creer();
       const profil = TestBed.inject(ProfilEtudiant);
-      await profil.enregistrer({ nom: 'Selim', photo: null, prochainCours: null, dateExamen: null, style: 'visuel' });
+      await profil.enregistrer({ nom: 'Selim', photo: null, prochainCours: null, matieres: ['pervasive'], examens: {}, style: 'visuel' });
       await suivi.ajouterCarte(brouillon);
       await attendre(TestBed.inject(DonneesEtudiant).effacerTout());
       expect(profil.existe()).toBe(false);

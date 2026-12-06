@@ -143,7 +143,7 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
     expect(faux.suivisPosition).toBe(0);
   });
 
-  it('profil : le nom est obligatoire ; photo réduite, cours et examen facultatifs ; puis les permissions expliquées avant d’être demandées', async () => {
+  it('profil : le nom est obligatoire ; photo réduite, matières, cours et examens facultatifs ; puis les permissions expliquées avant d’être demandées', async () => {
     await lancer();
     await cliquer('Passer la présentation');
     await cliquer('Créer mon profil');
@@ -158,12 +158,47 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
     expect(page.querySelector('app-avatar img')!.getAttribute('src')).toBe(PHOTO);
     expect(texte('.message')).toBe('Photo réduite et compressée.');
     await saisir('cours', '10:00');
-    await saisir('examen', '2026-12-10');
-    expect(textes('.aide').at(-1)).toBe('J-3 · annales en tête à J-3');
+
+    // Les cinq matières de matieres.json ; Informatique pervasive est cochée d'office.
+    const matieres = () => [...page.querySelectorAll<HTMLButtonElement>('app-choix-matieres .bascule')];
+    const nomMatiere = (b: HTMLButtonElement) => b.querySelector('.nom')!.textContent!.trim();
+    expect(matieres().map(nomMatiere)).toEqual(['Informatique pervasive', 'Théorie des graphes', 'Modélisation probabiliste', 'Réseaux', 'Test logiciel']);
+    expect(matieres().map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false', 'false']);
+    // La dernière matière ne se retire pas.
+    matieres()[0].click();
+    await stable();
+    expect(texte('app-choix-matieres .message')).toBe('Gardez au moins une matière : cochez-en une autre avant de retirer celle-ci.');
+    expect(matieres()[0].getAttribute('aria-pressed')).toBe('true');
+    // Réseaux et Test logiciel cochés, chacun sa date ; Réseaux décoché puis recoché perd sa date.
+    matieres()[3].click();
+    matieres()[4].click();
+    await stable();
+    expect(texte('app-choix-matieres .message')).toBe('');
+    await saisir('examen-pervasive', '2026-12-10');
+    await saisir('examen-reseaux', '2026-12-09');
+    await saisir('examen-test-logiciel', '2026-12-20');
+    expect(textes('app-choix-matieres .echeance')).toEqual(['J-3', 'J-2', 'J-13']);
+    matieres()[3].click();
+    await stable();
+    matieres()[3].click();
+    await stable();
+    expect(textes('app-choix-matieres .echeance')).toEqual(['J-3', 'pas de date', 'J-13']);
+    await saisir('examen-reseaux', '2026-12-08');
+    expect(textes('app-choix-matieres .echeance')).toEqual(['J-3', 'examen demain · J-1', 'J-13']);
     await cliquer('Créer mon profil');
 
     const enregistre = await TestBed.inject(Depot).profils.lister();
-    expect(enregistre).toEqual([{ id: 'principal', nom: 'Selim Louati', photo: PHOTO, prochainCours: '10:00', dateExamen: '2026-12-10', style: 'visuel' }]);
+    expect(enregistre).toEqual([
+      {
+        id: 'principal',
+        nom: 'Selim Louati',
+        photo: PHOTO,
+        prochainCours: '10:00',
+        matieres: ['pervasive', 'test-logiciel', 'reseaux'],
+        examens: { pervasive: '2026-12-10', 'test-logiciel': '2026-12-20', reseaux: '2026-12-08' },
+        style: 'visuel',
+      },
+    ]);
 
     expect(texte('h1')).toBe('Deux autorisations, si vous voulez');
     expect(textes('.permission h2')).toEqual(['Position', 'Micro']);
@@ -189,9 +224,10 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
     await cliquer('Commencer à réviser');
     expect(phase()).toBe('application');
     expect(page.querySelector('app-panneau-contexte')).not.toBeNull();
+    // R5 suit l'examen le plus proche : Réseaux, demain.
     await vi.waitFor(async () => {
       await stable();
-      expect(texte('app-ecran-standard .badge-j')).toBe('J-3');
+      expect(texte('app-ecran-standard .badge-j')).toBe('J-1');
     });
   });
 
@@ -210,13 +246,13 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
 
   it('lancements suivants : court écran d’accueil avec la photo et le nom, puis l’application (Continuer ou au bout du délai)', async () => {
     await lancer();
-    await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: PHOTO, prochainCours: '10:00', dateExamen: '2026-12-10', style: 'visuel' });
+    await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: PHOTO, prochainCours: '10:00', matieres: ['pervasive'], examens: { pervasive: '2026-12-10' }, style: 'visuel' });
     fixture.destroy();
 
     await lancer(60_000);
     expect(phase()).toBe('bienvenue');
     expect(texte('h1')).toBe('Bonjour, Selim');
-    expect(texte('.chapeau')).toBe('Examen dans 3 jours · cours à 10:00');
+    expect(texte('.chapeau')).toBe('Informatique pervasive : examen dans 3 jours · cours à 10:00');
     expect(page.querySelector('app-avatar img')!.getAttribute('src')).toBe(PHOTO);
     await cliquer('Continuer');
     expect(phase()).toBe('application');
@@ -232,7 +268,7 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
 
   it('Mon profil : nom et photo modifiés ; « Tout effacer » (après confirmation) ramène à la présentation', async () => {
     await lancer();
-    await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: null, dateExamen: null, style: 'visuel' });
+    await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: null, matieres: ['pervasive'], examens: {}, style: 'visuel' });
     fixture.destroy();
     await lancer();
     await TestBed.inject(SuiviRevision).ajouterCarte({ chapitre: 9, question: 'Q ?', reponse: 'R.', exemple: '' });
@@ -266,7 +302,7 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
 
   it('Mon profil : exporter une sauvegarde, puis l’importer dans un autre navigateur ; un fichier refusé ne change rien', async () => {
     await lancer();
-    await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: null, dateExamen: null, style: 'texte' });
+    await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: null, matieres: ['pervasive'], examens: {}, style: 'texte' });
     fixture.destroy();
     await lancer();
     await TestBed.inject(SuiviRevision).ajouterCarte({ chapitre: 9, question: 'Q ?', reponse: 'R.', exemple: '' });
@@ -295,7 +331,7 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
     // Un autre navigateur : premier lancement, profil créé, puis import de la sauvegarde.
     moteur = new MoteurMemoire();
     await lancer();
-    await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Autre', photo: null, prochainCours: null, dateExamen: null, style: 'visuel' });
+    await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Autre', photo: null, prochainCours: null, matieres: ['pervasive'], examens: {}, style: 'visuel' });
     fixture.destroy();
     await lancer();
     await cliquer('Profil');
@@ -318,11 +354,20 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
 });
 
 describe('rappel de l’écran d’accueil', () => {
-  const profil = (p: Partial<Profil>): Profil => ({ nom: 'Selim', photo: null, prochainCours: null, dateExamen: null, style: 'visuel', ...p });
+  const profil = (p: Partial<Profil>): Profil => ({ nom: 'Selim', photo: null, prochainCours: null, matieres: ['pervasive'], examens: {}, style: 'visuel', ...p });
   const lundi = new Date(2026, 11, 7, 8, 30);
-  it('échéance et cours', () => {
+  it('examen le plus proche des matières suivies, et cours', () => {
+    const nom = (id: string) => ({ pervasive: 'Informatique pervasive', reseaux: 'Réseaux' })[id] ?? id;
     expect(rappelProfil(profil({}), lundi)).toBe('');
-    expect(rappelProfil(profil({ dateExamen: '2026-12-07' }), lundi)).toBe("Examen aujourd'hui");
-    expect(rappelProfil(profil({ dateExamen: '2026-12-08', prochainCours: '10:00' }), lundi)).toBe('Examen demain · cours à 10:00');
+    expect(rappelProfil(profil({ examens: { pervasive: '2026-12-07' } }), lundi, nom)).toBe("Informatique pervasive : examen aujourd'hui");
+    expect(rappelProfil(profil({ examens: { pervasive: '2026-12-08' }, prochainCours: '10:00' }), lundi, nom)).toBe(
+      'Informatique pervasive : examen demain · cours à 10:00',
+    );
+    // Réseaux passe avant : son examen est plus proche ; une date passée est ignorée.
+    const deux = profil({ matieres: ['pervasive', 'reseaux'], examens: { pervasive: '2026-12-10', reseaux: '2026-12-09' } });
+    expect(rappelProfil(deux, lundi, nom)).toBe('Réseaux : examen dans 2 jours');
+    expect(rappelProfil({ ...deux, examens: { pervasive: '2026-12-10', reseaux: '2026-12-01' } }, lundi, nom)).toBe(
+      'Informatique pervasive : examen dans 3 jours',
+    );
   });
 });

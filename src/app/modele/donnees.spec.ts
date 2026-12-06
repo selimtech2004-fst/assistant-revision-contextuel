@@ -15,6 +15,7 @@ import flashcardsJson from '../../../public/data/contenus/flashcards.json';
 import annalesJson from '../../../public/data/contenus/annales.json';
 import resumesJson from '../../../public/data/contenus/resumes.json';
 import qcmJson from '../../../public/data/contenus/qcm.json';
+import matieresJson from '../../../public/data/contenus/matieres.json';
 
 import {
   ACTIONS,
@@ -24,6 +25,7 @@ import {
   FichierRegles,
   INITIATIVES,
   LIEUX,
+  MATIERE_PAR_DEFAUT,
   MODES_VISUELS,
   Mesure,
   OPERATEURS,
@@ -237,6 +239,21 @@ describe('S4 « Capteurs défaillants »', () => {
     expect(e4.environnement.vitesseKmh.valeur).toBe(0);
     expect(e5.correction).toEqual({ lieu: 'cafeteria', ambiance: 'calme' });
     expect(s4.echantillons.filter((e) => e.correction).length).toBe(1);
+  });
+});
+
+describe('matieres.json', () => {
+  it('liste 5 matières aux identifiants uniques (minuscules, chiffres, tirets), Informatique pervasive en premier', () => {
+    const ids = matieresJson.matieres.map((m) => m.id);
+    expect(ids).toEqual(['pervasive', 'graphes', 'probabilites', 'reseaux', 'test-logiciel']);
+    expect(ids[0]).toBe(MATIERE_PAR_DEFAUT);
+    for (const m of matieresJson.matieres) {
+      expect(m.id).toMatch(/^[a-z0-9-]{1,40}$/);
+      expect(m.code).toMatch(/^[A-Z]{2}$/);
+      expect(m.nom.length).toBeGreaterThan(0);
+      expect(m.description.length).toBeGreaterThan(0);
+    }
+    expect(new Set(matieresJson.matieres.map((m) => m.code)).size).toBe(5);
   });
 });
 

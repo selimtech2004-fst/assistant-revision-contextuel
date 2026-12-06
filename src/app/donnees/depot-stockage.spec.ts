@@ -15,7 +15,7 @@ const carte = (id: string, question = 'Qu’est-ce que le contexte ?'): CarteEnr
   origine: 'etudiant',
   modifieeLe: '2026-12-06T10:00:00',
 });
-const profil: ProfilEnregistre = { id: 'principal', nom: 'Selim', photo: null, prochainCours: '10:00', dateExamen: null, style: 'visuel' };
+const profil: ProfilEnregistre = { id: 'principal', nom: 'Selim', photo: null, prochainCours: '10:00', matieres: ['pervasive'], examens: {}, style: 'visuel' };
 const lundi = () => new Date(2026, 11, 7, 8, 30, 15);
 
 /** Le même contrat pour les deux moteurs : la couche « dépôt » ne dépend pas de l'endroit où sont les données. */

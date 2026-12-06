@@ -22,6 +22,8 @@ import {
 import { enSecondes } from '../../context/horloge';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
 import { EtatPosition, Localisation } from '../../context/sources/localisation';
+import { MatiereCourante } from '../../context/sources/matiere-courante';
+import { examensAVenir } from '../../context/sources/matieres';
 import { confiancePosition, nomLieu, texteDistance } from '../../context/sources/mes-lieux';
 import { ProfilEtudiant } from '../../context/sources/profil-etudiant';
 import {
@@ -30,7 +32,6 @@ import {
   Panne,
   ValeursSimulees,
   coursAVenir,
-  joursJusqua,
   minutesDisponibles,
 } from '../../context/sources/releve-navigateur';
 import { ACCELERATIONS, Acceleration, SourceNavigateur } from '../../context/sources/source-navigateur';
@@ -89,6 +90,7 @@ export class PanneauContexte {
   protected readonly navigateur = inject(SourceNavigateur);
   protected readonly lecteur = inject(LecteurScenario);
   private readonly profil = inject(ProfilEtudiant);
+  private readonly matieres = inject(MatiereCourante);
   private readonly localisation = inject(Localisation);
   private readonly assistant = inject(AdaptationService);
 
@@ -143,7 +145,9 @@ export class PanneauContexte {
     const a = lu?.appareil;
     const b = lu?.batterie;
     const reseau = lu?.reseau;
-    const jours = profil.dateExamen ? joursJusqua(profil.dateExamen, this.navigateur.maintenant()) : null;
+    // Examen de la matière en cours (choisie dans Activités, sinon l'examen le plus proche).
+    const enCours = this.matieres.enCours(this.navigateur.maintenant());
+    const nomMatiere = this.matieres.matiere(enCours.id).nom;
     return {
       terminal: a ? `${LIBELLES_TERMINAUX[a.terminal]} · ${a.largeur} × ${a.hauteur}` : '…',
       batterie: b ? `${b.niveau} %${b.enCharge ? ' · en charge' : ''}` : 'non disponible dans ce navigateur',
@@ -167,15 +171,18 @@ export class PanneauContexte {
             : 'pas de vitesse GPS (ordinateur, ou à l’arrêt)',
       temps: Number.isNaN(s) ? '…' : `${minutesDisponibles(cours, s)} min · jusqu’${cours ? `au cours de ${cours}` : 'à minuit'}`,
       cours: profil.prochainCours ? `${profil.prochainCours}${cours ? '' : ' (passé)'}` : 'aucun',
-      examen: profil.dateExamen ? `le ${date(profil.dateExamen)}${jours !== null ? ` · J-${jours}` : ' (passé)'}` : 'aucune date',
+      examen: enCours.examen
+        ? `${nomMatiere} · le ${date(enCours.examen)}${enCours.jours !== null ? ` · J-${enCours.jours}` : ' (passé)'}`
+        : `${nomMatiere} · aucune date`,
     };
   });
 
   protected readonly resumeProfil = computed(() => {
     const p = this.profil.profil();
+    const proche = examensAVenir(p, this.navigateur.maintenant())[0];
     return [
       p.prochainCours ? `cours à ${p.prochainCours}` : 'pas de cours',
-      p.dateExamen ? `examen le ${p.dateExamen.split('-').reverse().join('/')}` : "pas de date d'examen",
+      proche ? `examen ${this.matieres.matiere(proche.matiere).nom} le ${date(proche.date)}` : "pas de date d'examen",
       p.style === 'visuel' ? 'visuel' : 'texte',
     ].join(' · ');
   });

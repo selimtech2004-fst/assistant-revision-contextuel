@@ -103,8 +103,10 @@ export interface Profil {
   photo: string | null;
   /** Heure du prochain cours aujourd'hui, « HH:MM » ; null : pas de cours prévu. */
   prochainCours: string | null;
-  /** Date de l'examen, « AAAA-MM-JJ » ; null : pas encore saisie. */
-  dateExamen: string | null;
+  /** Matières suivies (identifiants de matieres.json), au moins une ; la première sert par défaut. */
+  matieres: string[];
+  /** Date d'examen par matière suivie, « AAAA-MM-JJ » ; une matière sans date n'y figure pas. */
+  examens: Record<string, string>;
   style: StyleApprentissage;
 }
 

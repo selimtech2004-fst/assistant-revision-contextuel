@@ -25,21 +25,22 @@ describe('profil de l’étudiant (/app)', () => {
     const moteur = new MoteurMemoire();
     const premier = creer(moteur);
     await premier.charger();
-    await premier.enregistrer({ nom: '  Selim  ', photo: PHOTO, prochainCours: '09:00', dateExamen: '2026-12-10', style: 'texte' });
+    await premier.enregistrer({ nom: '  Selim  ', photo: PHOTO, prochainCours: '09:00', matieres: ['pervasive'], examens: { pervasive: '2026-12-10' }, style: 'texte' });
     expect(premier.existe()).toBe(true);
     expect(await moteur.lire('profils', ID_PROFIL)).toEqual({
       id: ID_PROFIL,
       nom: 'Selim',
       photo: PHOTO,
       prochainCours: '09:00',
-      dateExamen: '2026-12-10',
+      matieres: ['pervasive'],
+      examens: { pervasive: '2026-12-10' },
       style: 'texte',
     });
 
     const suivant = creer(moteur);
     await suivant.charger();
     expect(suivant.existe()).toBe(true);
-    expect(suivant.profil()).toEqual({ nom: 'Selim', photo: PHOTO, prochainCours: '09:00', dateExamen: '2026-12-10', style: 'texte' });
+    expect(suivant.profil()).toEqual({ nom: 'Selim', photo: PHOTO, prochainCours: '09:00', matieres: ['pervasive'], examens: { pervasive: '2026-12-10' }, style: 'texte' });
   });
 
   it('reprend une seule fois le profil de l’ancienne version (localStorage)', async () => {
@@ -49,21 +50,42 @@ describe('profil de l’étudiant (/app)', () => {
     const profil = creer(new MoteurMemoire(), stockage);
     await profil.charger();
     expect(profil.existe()).toBe(true);
-    expect(profil.profil()).toEqual({ nom: '', photo: null, prochainCours: '10:00', dateExamen: '2026-12-10', style: 'texte' });
+    expect(profil.profil()).toEqual({ nom: '', photo: null, prochainCours: '10:00', matieres: ['pervasive'], examens: { pervasive: '2026-12-10' }, style: 'texte' });
   });
 
   it('remplace ce qui est illisible par les valeurs par défaut', () => {
     expect(validerProfil('{pas du json')).toEqual(PROFIL_PAR_DEFAUT);
-    expect(validerProfil({ nom: 42, photo: 'http://ailleurs/photo.jpg', prochainCours: '25:00', dateExamen: '2026-02-31', style: 'audio' })).toEqual(
+    expect(validerProfil({ nom: 42, photo: 'http://ailleurs/photo.jpg', prochainCours: '25:00', matieres: ['pervasive'], examens: { pervasive: '2026-02-31' }, style: 'audio' })).toEqual(
       PROFIL_PAR_DEFAUT,
     );
-    expect(validerProfil({ nom: 'Nyhel', prochainCours: '14:00:00', dateExamen: '2026-12-10', style: 'texte' })).toEqual({
+    expect(validerProfil({ nom: 'Nyhel', prochainCours: '14:00:00', matieres: ['pervasive'], examens: { pervasive: '2026-12-10' }, style: 'texte' })).toEqual({
       nom: 'Nyhel',
       photo: null,
       prochainCours: '14:00',
-      dateExamen: '2026-12-10',
+      matieres: ['pervasive'],
+      examens: { pervasive: '2026-12-10' },
       style: 'texte',
     });
+  });
+
+  it('matières : sans doublon ni identifiant invalide, au moins une ; une date seulement pour une matière suivie', () => {
+    const p = validerProfil({
+      matieres: ['reseaux', 'Réseaux !', 'reseaux', 42, 'graphes'],
+      examens: { reseaux: '2026-12-09', graphes: '2026-02-30', pervasive: '2026-12-10' },
+    });
+    expect(p.matieres).toEqual(['reseaux', 'graphes']);
+    expect(p.examens).toEqual({ reseaux: '2026-12-09' });
+    expect(validerProfil({ matieres: [] }).matieres).toEqual(['pervasive']);
+    expect(validerProfil({ matieres: 'reseaux' }).matieres).toEqual(['pervasive']);
+  });
+
+  it('profil d’avant les matières : la date d’examen devient celle d’Informatique pervasive', () => {
+    expect(validerProfil({ nom: 'Selim', dateExamen: '2026-12-10' })).toMatchObject({ matieres: ['pervasive'], examens: { pervasive: '2026-12-10' } });
+    // Une date déjà donnée par matière l'emporte.
+    expect(validerProfil({ matieres: ['pervasive'], examens: { pervasive: '2026-12-12' }, dateExamen: '2026-12-10' }).examens).toEqual({
+      pervasive: '2026-12-12',
+    });
+    expect(validerProfil({ matieres: ['reseaux'], dateExamen: '2026-12-10' }).examens).toEqual({});
   });
 
   it('coupe un nom trop long et refuse une photo qui n’est pas une image encodée', () => {
@@ -82,7 +104,7 @@ describe('profil de l’étudiant (/app)', () => {
 
   it('le profil est à jour aussitôt, avant la fin de l’écriture', () => {
     const profil = creer();
-    void profil.enregistrer({ nom: 'Selim', photo: null, prochainCours: '10:00', dateExamen: null, style: 'visuel' });
+    void profil.enregistrer({ nom: 'Selim', photo: null, prochainCours: '10:00', matieres: ['pervasive'], examens: {}, style: 'visuel' });
     expect(profil.profil().prochainCours).toBe('10:00');
     expect(profil.existe()).toBe(true);
   });

@@ -15,6 +15,7 @@ import { CatalogueActivites, FichierRegles, ReferenceScenario } from '../../mode
 import { ChargeurDonnees } from '../../context/sources/chargeur-donnees';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
 import { Localisation } from '../../context/sources/localisation';
+import { MatiereCourante } from '../../context/sources/matiere-courante';
 import { ProfilEtudiant } from '../../context/sources/profil-etudiant';
 import { ReglesLocales } from '../../context/sources/regles-locales';
 import { SourceNavigateur } from '../../context/sources/source-navigateur';
@@ -49,6 +50,7 @@ export class AppEtudiant implements OnInit, OnDestroy {
   protected readonly profil = inject(ProfilEtudiant);
   private readonly localisation = inject(Localisation);
   private readonly suivi = inject(SuiviRevision);
+  private readonly matieres = inject(MatiereCourante);
   private readonly dureeBienvenue = inject(DUREE_BIENVENUE_MS);
   private regles: FichierRegles | null = null;
 
@@ -115,7 +117,7 @@ export class AppEtudiant implements OnInit, OnDestroy {
       return;
     }
     try {
-      await Promise.all([this.profil.charger(), this.localisation.charger(), this.suivi.charger()]);
+      await Promise.all([this.profil.charger(), this.localisation.charger(), this.suivi.charger(), this.matieres.charger()]);
     } catch (e) {
       // Base locale illisible : l'application marche quand même, sans les données gardées.
       this.erreur.set(`Base locale illisible : ${e instanceof Error ? e.message : String(e)}`);

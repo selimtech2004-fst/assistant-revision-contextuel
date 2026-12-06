@@ -361,9 +361,9 @@ describe('écran de l’étudiant', () => {
     };
     champ('nom', 'Selim');
     champ('cours', '10:15');
-    champ('examen', '2026-12-10');
+    champ('examen-pervasive', '2026-12-10');
     await fixture.whenStable();
-    expect(texte('.champ:nth-of-type(2) .aide')).toBe('J-3 · annales en tête à J-3 (R5)');
+    expect(texte('app-choix-matieres .echeance')).toBe('J-3');
     await cliquer('Texte');
     expect(bouton('Texte')!.getAttribute('aria-pressed')).toBe('true');
     await cliquer('Enregistrer');
@@ -371,7 +371,8 @@ describe('écran de l’étudiant', () => {
       nom: 'Selim',
       photo: null,
       prochainCours: '10:15',
-      dateExamen: '2026-12-10',
+      matieres: ['pervasive'],
+      examens: { pervasive: '2026-12-10' },
       style: 'texte',
     });
     expect(enregistre).toHaveBeenCalledTimes(1);

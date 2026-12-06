@@ -43,7 +43,7 @@ describe('source de contexte « navigateur » (/app)', () => {
   });
 
   it('démarre : réinitialisation (terminal réel, préférence du profil) puis relevé ; la batterie suit dès qu’elle est lue', async () => {
-    void TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: '09:00', dateExamen: null, style: 'texte' });
+    void TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: '09:00', matieres: ['pervasive'], examens: {}, style: 'texte' });
     source.demarrer();
     expect(recus[0]).toEqual({
       type: 'reinitialisation',

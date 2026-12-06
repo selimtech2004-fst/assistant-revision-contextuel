@@ -1,6 +1,6 @@
-import { Profil } from '../../modele';
 import { acquerir } from '../acquisition/acquisition';
 import {
+  AgendaEtudiant,
   LectureNavigateur,
   REGLAGES_PAR_DEFAUT,
   ReglagesCapteurs,
@@ -16,7 +16,8 @@ import {
 } from './releve-navigateur';
 
 const lundi = (h: number, m: number, s = 0) => new Date(2026, 11, 7, h, m, s);
-const profil = (modifs: Partial<Profil> = {}): Profil => ({ nom: '', photo: null, prochainCours: null, dateExamen: null, style: 'visuel', ...modifs });
+/** Agenda tiré de « Mon profil » : prochain cours et examen de la matière en cours. */
+const agenda = (modifs: Partial<AgendaEtudiant> = {}): AgendaEtudiant => ({ prochainCours: null, dateExamen: null, ...modifs });
 /** Réglages par défaut, avec quelques valeurs simulées, capteurs mis sur « simulé » et pannes. */
 const reglages = (
   valeurs: Partial<ValeursSimulees> = {},
@@ -80,7 +81,7 @@ describe('relevé de la source « navigateur »', () => {
     const e = releveNavigateur(
       lecture(lundi(8, 30)),
       reglages({ lieu: 'bus', bruitDb: 82, vitesseKmh: 25 }),
-      profil({ prochainCours: '09:00', dateExamen: '2026-12-10' }),
+      agenda({ prochainCours: '09:00', dateExamen: '2026-12-10' }),
     );
     expect(e.heure).toBe('08:30:00');
     expect(e.cachee).toBeUndefined();
@@ -102,13 +103,13 @@ describe('relevé de la source « navigateur »', () => {
   });
 
   it('un cours passé est oublié : temps disponible jusqu’à minuit, pas de prochain cours', () => {
-    const e = releveNavigateur(lecture(lundi(21, 30)), CAPTEURS_PAR_DEFAUT, profil({ prochainCours: '09:00' }));
+    const e = releveNavigateur(lecture(lundi(21, 30)), CAPTEURS_PAR_DEFAUT, agenda({ prochainCours: '09:00' }));
     expect(e.utilisateur.prochainCours.valeur).toBeNull();
     expect(e.utilisateur.tempsDisponibleMin.valeur).toBe(150);
   });
 
   it('sans batterie lisible (Firefox, Safari) ni date d’examen, les valeurs restent inconnues', () => {
-    const e = releveNavigateur(lecture(lundi(8, 30), { batterie: null }), CAPTEURS_PAR_DEFAUT, profil());
+    const e = releveNavigateur(lecture(lundi(8, 30), { batterie: null }), CAPTEURS_PAR_DEFAUT, agenda());
     expect(e.plateforme.batterie).toEqual({ valeur: null, source: 'systeme', confiance: 0 });
     expect(e.plateforme.enCharge.valeur).toBeNull();
     expect(e.utilisateur.examenJours.valeur).toBeNull();
@@ -141,7 +142,7 @@ describe('simulateur de capteurs : valeurs simulées', () => {
         { batterie: 15, enCharge: false, reseau: '4g', tempsDisponibleMin: 12, prochainCours: '10:00', dateExamen: '2026-12-09' },
         ['batterie', 'reseau', 'temps', 'cours', 'examen'],
       ),
-      profil({ prochainCours: '09:00', dateExamen: '2026-12-20' }),
+      agenda({ prochainCours: '09:00', dateExamen: '2026-12-20' }),
     );
     expect(e.plateforme.batterie.valeur).toBe(15);
     expect(e.plateforme.enCharge.valeur).toBe(false);
@@ -154,15 +155,15 @@ describe('simulateur de capteurs : valeurs simulées', () => {
   });
 
   it('temps disponible réel : jusqu’au cours simulé', () => {
-    const e = releveNavigateur(lecture(lundi(8, 30)), reglages({ prochainCours: '10:00' }, ['cours']), profil({ prochainCours: '09:00' }));
+    const e = releveNavigateur(lecture(lundi(8, 30)), reglages({ prochainCours: '10:00' }, ['cours']), agenda({ prochainCours: '09:00' }));
     expect(e.utilisateur.tempsDisponibleMin.valeur).toBe(90);
   });
 
   it('bruit réel : niveau du micro (confiance 0,7), en attente sans valeur, permission refusée', () => {
     const bruit = (l: Partial<LectureNavigateur>) =>
-      releveNavigateur(lecture(lundi(8, 30), l), reglages({}, []), profil()).environnement.bruitDb;
+      releveNavigateur(lecture(lundi(8, 30), l), reglages({}, []), agenda()).environnement.bruitDb;
     const reel = (l: Partial<LectureNavigateur>) =>
-      releveNavigateur(lecture(lundi(8, 30), l), { ...reglages(), reels: { ...reglages().reels, bruit: true } }, profil()).environnement
+      releveNavigateur(lecture(lundi(8, 30), l), { ...reglages(), reels: { ...reglages().reels, bruit: true } }, agenda()).environnement
         .bruitDb;
     expect(bruit({ micro: { etat: 'mesure', db: 62 } })).toEqual({ valeur: 45, source: 'micro', confiance: 0.9 });
     expect(reel({ micro: { etat: 'mesure', db: 62 } })).toEqual({ valeur: 62, source: 'micro', confiance: 0.7 });
@@ -172,12 +173,12 @@ describe('simulateur de capteurs : valeurs simulées', () => {
 
   it('vitesse réelle : celle du GPS (confiance 0,8) ; sans vitesse GPS (ordinateur), capteur muet', () => {
     const r = { ...reglages(), reels: { ...reglages().reels, vitesse: true } };
-    expect(releveNavigateur(lecture(lundi(8, 30), { vitesseGps: 25 }), r, profil()).environnement.vitesseKmh).toEqual({
+    expect(releveNavigateur(lecture(lundi(8, 30), { vitesseGps: 25 }), r, agenda()).environnement.vitesseKmh).toEqual({
       valeur: 25,
       source: 'gps',
       confiance: 0.8,
     });
-    expect(releveNavigateur(lecture(lundi(8, 30), { vitesseGps: null }), r, profil()).environnement.vitesseKmh.valeur).toBeNull();
+    expect(releveNavigateur(lecture(lundi(8, 30), { vitesseGps: null }), r, agenda()).environnement.vitesseKmh.valeur).toBeNull();
   });
 
   it('niveau du micro : −80 dBFS → 30 dB, −40 dBFS → 70 dB, borné à 30–110 dB', () => {
@@ -190,7 +191,7 @@ describe('simulateur de capteurs : valeurs simulées', () => {
 
 describe('simulateur de capteurs : pannes, traitées par l’acquisition comme de vraies pannes', () => {
   const acquis = (pannes: ReglagesCapteurs['pannes'], valeurs: Partial<ValeursSimulees> = {}) =>
-    acquerir(releveNavigateur(lecture(lundi(8, 30)), reglages(valeurs, [], pannes), profil({ dateExamen: '2026-12-10' })));
+    acquerir(releveNavigateur(lecture(lundi(8, 30)), reglages(valeurs, [], pannes), agenda({ dateExamen: '2026-12-10' })));
 
   it('permission refusée : valeur inconnue, jamais estimée', () => {
     const a = acquis({ bruit: 'refus', lieu: 'refus', temps: 'refus' });

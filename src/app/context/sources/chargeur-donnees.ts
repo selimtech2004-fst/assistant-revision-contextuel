@@ -11,6 +11,8 @@ import { firstValueFrom } from 'rxjs';
 import {
   CatalogueActivites,
   FichierRegles,
+  ListeMatieres,
+  Matiere,
   PaquetFlashcards,
   PaquetQcm,
   ReferenceScenario,
@@ -46,6 +48,15 @@ export class ChargeurDonnees {
       throw new Error(`Scénario invalide : ${fichier} n'a aucun état visible.`);
     }
     return scenario;
+  }
+
+  /** Matières proposées dans le profil (matieres.json), lues une fois par page. */
+  async matieres(): Promise<Matiere[]> {
+    const liste = await this.lireUneFois<ListeMatieres>('contenus/matieres.json');
+    if (!liste || !Array.isArray(liste.matieres) || liste.matieres.length === 0) {
+      throw new Error('matieres.json invalide : aucune matière.');
+    }
+    return liste.matieres;
   }
 
   catalogue(): Promise<CatalogueActivites> {
