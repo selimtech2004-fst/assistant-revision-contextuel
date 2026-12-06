@@ -26,6 +26,7 @@ import {
 /** Adaptations fortes que l'étudiant peut annuler. Hors ligne (le réseau ne revient pas) et les propositions se règlent autrement. */
 export const ACTIONS_ANNULABLES: readonly Action[] = [
   'mode-transport',
+  'couper-son',
   'mode-soir',
   'seance-courte',
   'annales-en-tete',
@@ -35,6 +36,7 @@ export const ACTIONS_ANNULABLES: readonly Action[] = [
 /** Ordre d'importance des adaptations, pour choisir celle qu'explique « Pourquoi ? ». */
 export const PRIORITE: readonly Action[] = [
   'mode-transport',
+  'couper-son',
   'mode-soir',
   'sauvegarder-proposer-reprise',
   'contenus-hors-ligne',
@@ -80,8 +82,11 @@ export function configurer(e: EntreeConfiguration): ConfigurationInterface {
     economie,
     horsLigne: effectives.some((r) => r.action === 'contenus-hors-ligne'),
     affichageSur: d.bloquee,
-    son: e.preferences.audio && !ctx.securite.audioInterdit && mode !== 'transport' && !economie,
-    miseEnPage: ctx.terminal === 'pc' || applique('affichage-complet') ? 'deux-colonnes' : 'une-colonne',
+    // Le son ne dépend plus du trajet : R1b (bruit) le coupe, R1 (déplacement) non (train calme, casque).
+    son: e.preferences.audio && !ctx.securite.audioInterdit && !applique('couper-son') && !economie,
+    // En déplacement, une seule colonne, même sur un ordinateur portable.
+    miseEnPage:
+      mode !== 'transport' && (ctx.terminal === 'pc' || applique('affichage-complet')) ? 'deux-colonnes' : 'une-colonne',
     terminal: ctx.terminal,
     activiteRecommandee: d.recommandee,
     alternative: d.alternative,
@@ -119,7 +124,8 @@ export function expliquer(regles: FichierRegles, id: string, ctx: ContexteInterp
     regle: r.id,
     titre: r.nom,
     depuis: d.traces.find((t) => t.regle === id)?.depuis ?? null,
-    initiative: r.initiative,
+    // Entrée sur confirmation de l'étudiant (« Bus ») : c'est lui qui l'a demandée.
+    initiative: ctx.maintenus[r.id]?.parEtudiant ? 'utilisateur' : r.initiative,
     typesAdaptation: r.typesAdaptation,
     phrase: r.explication,
     si: r.conditions.map(texteCondition),

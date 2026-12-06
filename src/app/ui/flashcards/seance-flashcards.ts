@@ -8,7 +8,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
 import { CarteEnregistree } from '../../modele';
-import { NAVIGATEUR } from '../../context/sources/navigateur';
+import { HorlogeApplication } from '../../context/horloge-application';
 import { ordreDeSeance } from '../suivi/progres';
 import { SuiviRevision } from '../suivi/suivi-revision';
 
@@ -18,7 +18,8 @@ export const CARTES_PAR_SEANCE = 10;
 @Injectable({ providedIn: 'root' })
 export class SeanceFlashcards {
   private readonly suivi = inject(SuiviRevision);
-  private readonly navigateur = inject(NAVIGATEUR);
+  /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
+  private readonly horlogeApp = inject(HorlogeApplication);
   private chargement: Promise<void> | null = null;
   private debut: Date | null = null;
 
@@ -62,7 +63,7 @@ export class SeanceFlashcards {
   repondre(su: boolean): void {
     const carte = this.carte();
     if (!carte) return;
-    this.debut ??= this.navigateur.maintenant();
+    this.debut ??= this.horlogeApp.maintenant();
     this._reponses.update((r) => [...r, su]);
     this._index.update((i) => i + 1);
     this._retournee.set(false);

@@ -1,0 +1,135 @@
+/* « Combien de temps avez-vous ? » : feuille claire (ou aux couleurs du soir), quatre grands boutons. Uniquement des variables. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 24px;
+  background: var(--encre);
+  color: var(--texte);
+  container-type: inline-size;
+}
+
+.feuille {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  /* Marge haute automatique : la feuille reste en bas, et son haut reste atteignable si l'écran est court. */
+  margin: auto auto 0;
+  padding: 10px 20px 18px;
+  border-radius: 20px 20px 0 0;
+  background: var(--fond);
+  animation: montee-feuille var(--duree-apparition) ease-out;
+}
+
+.poignee {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bordure);
+}
+
+.etiquette {
+  align-self: flex-start;
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: var(--surface-accent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.titres {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(26px, 8cqi, 34px);
+  font-weight: 800;
+  font-stretch: 88%;
+  line-height: 1.05;
+}
+
+.titres p {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.titres .actuel {
+  color: var(--texte-doux);
+  font-size: 12px;
+}
+
+.durees {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.duree {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-height: 76px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--texte);
+}
+
+.duree.proche {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.nombre {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.unite {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.lien {
+  align-self: center;
+  min-height: var(--cible-min);
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Ordinateur : une boîte de dialogue au milieu de l'écran, quatre durées sur une ligne. */
+@container (min-width: 720px) {
+  .feuille {
+    margin: auto;
+    border-radius: 16px;
+    padding: 28px 32px 22px;
+  }
+
+  .durees {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.insecable {
+  white-space: nowrap;
+}

@@ -25,9 +25,10 @@
         "bruitDb": { "valeur": 75, "source": "micro", "confiance": 0.9 },
         "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.9 }
       },
-      "legende": "Tout fonctionne : cafétéria bruyante (75 dB), Wi-Fi.",
+      "legende": "Tout fonctionne : cafétéria bruyante (75 dB), Wi-Fi. R1b coupe le son.",
       "attendu": {
-        "declenchees": [],
+        "declenchees": ["R1b"],
+        "son": false,
         "mode": "standard",
         "exclues": ["audio-ch8"],
         "raisons": { "audio-ch8": "bruit trop fort (75 dB)" },
@@ -97,6 +98,7 @@
       "legende": "Micro refusé : bruit inconnu, pas d'audio par sécurité, question « Lieu bruyant ? ».",
       "attendu": {
         "declenchees": [],
+        "terminees": ["R1b"],
         "mode": "standard",
         "proposition": "confirmation-ambiance",
         "exclues": ["audio-ch8"],

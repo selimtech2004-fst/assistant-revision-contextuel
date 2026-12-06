@@ -1,8 +1,9 @@
-/* Maquette EcranStandard. Uniquement des variables (styles/modes.css). */
+/* Maquette EcranStandard. Uniquement des variables (styles/modes.css). Ordinateur (≥ 1000 px) : deux colonnes. */
 :host {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  container: accueil / inline-size;
   background: var(--fond);
   color: var(--texte);
 }
@@ -517,4 +518,42 @@ h2 {
 .navigation button[aria-current='page'] {
   color: var(--accent);
   font-weight: 700;
+}
+
+/* Téléphone : la colonne principale ne change rien à la mise en page. */
+.principale {
+  display: contents;
+}
+
+/*
+ * Ordinateur (le soir, ou l'affichage sûr après « Ignorer » ; le standard a l'écran bureau) : l'activité recommandée,
+ * les idées du soir et les boutons à gauche, les autres activités à droite. La navigation reste en bas.
+ */
+@container accueil (min-width: 1000px) {
+  .entete {
+    padding: 28px 56px 22px 88px;
+  }
+
+  h1 {
+    font-size: 44px;
+  }
+
+  .corps {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: 40px;
+    padding: 28px 56px;
+  }
+
+  .principale {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .navigation {
+    height: 64px;
+  }
 }

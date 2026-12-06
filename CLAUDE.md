@@ -65,28 +65,35 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 | Permission refusée (micro) | Valeur inconnue, jamais estimée ; pas d'audio ; question « Lieu bruyant ? » |
 | Deux sources en désaccord | Confiance × 0,6 (S1 à 08:53 : GPS 0,70 → 0,42) |
 | GPS « bus » à vitesse nulle, sans être déjà dans le bus | Contradiction, confiance du lieu × 0,6 |
-| Correction de l'étudiant | Confiance 1 pendant 10 min simulées, ou jusqu'à ce que le capteur donne une nouvelle valeur valide (différente de la précédente et de la correction) ; « calme » = 45 dB, « bruyant » = 70 dB |
+| Lieu fixe (`LIEUX_FIXES` : maison, salle, bibliothèque, cafétéria) avec vitesse > 15 km/h | Contradiction, confiance du lieu × 0,6 (Maison 0,90 → 0,54) : affichage sûr, « Où êtes-vous ? » (V30) |
+| Correction de l'étudiant | Confiance 1 pendant 10 min simulées, ou jusqu'à ce que le capteur donne une nouvelle valeur valide (différente de la précédente et de la correction) ; « calme » = 45 dB, « bruyant » = 70 dB. Effet **immédiat** : « Bus » fait entrer R1 sans attendre 30 s (champ `confirmation` de la règle, initiative utilisateur : « demandé par vous » dans Pourquoi ?), « Bruyant » déclenche R1b, « Calme » la retire |
 
 - **Confiance globale** = minimum des valeurs connues (une valeur inconnue est traitée à part : pas d'audio, question). Sous 0,60 : affichage sûr, pas d'audio, question sur le lieu.
 - **Durées** mesurées sur l'historique de l'horloge simulée. Les règles à durée ou à hystérésis (R1) n'entrent et ne sortent que si le contexte est fiable : dans S1, la sortie de R1 est bloquée à 08:53 et faite à 08:55.
 - Réglages : `PARAMETRES_CONTEXTE` dans `modele/contexte.ts`.
-- **Lecteur** : un état visible toutes les `intervalleS` secondes, les mesures cachées partent juste avant ; sauter à un état rejoue depuis le début. `mettreEnAttente()` et `reprendre()` servent à la pause sur R2, déclenchée par `AdaptationService`.
+- **Lecteur** : un état visible toutes les `intervalleS` secondes ; entre deux états, l'horloge défile (pas de 100 ms) et chaque mesure cachée part quand l'horloge atteint son heure ; sauter à un état rejoue depuis le début. `mettreEnAttente()` et `reprendre()` servent à la pause sur R2, déclenchée par `AdaptationService`.
+- **Horloge unique** (`context/horloge-application.ts`, `HorlogeApplication`) : l'heure de la source branchée (`maintenant()` du lecteur dans /demo, du simulateur dans /app, la date venant du système). Le moteur, l'écran, les chronomètres (annales PC et téléphone, QCM, résumé, flashcards) et les dates des séances la lisent tous : accélérée ×60, le chronomètre avance d'une minute par seconde. Dans /demo, en pause, l'heure s'arrête.
+- **Relevés « heure seule »** : en lecture, le lecteur envoie l'heure à chaque minute pleine entre deux états (`EvenementSource` de type `heure`) ; `GestionnaireContexte.avancerHeure()` reprend le dernier contexte avec la nouvelle heure (`horlogeSeule`, sans historique ni durée) et seul l'événement « heure mise à jour » se produit. R7 se déclenche à 22:00 pile (S3), R6 à 08:57 (S1). Le rejeu et la vérification n'en envoient pas : S1 reste à 8 / 8. Une proposition n'expire (vaut « Plus tard ») qu'au deuxième état visible après son apparition : R6 apparue à 08:57 reste à l'écran à 08:58.
+- **Simulateur de /app** : relevés à la seconde, et calés sur chaque minute simulée (×60 : 22:00:00 exactement).
 - **Curseurs manuels** : l'horloge simulée avance d'1 s par seconde réelle (accélérable ×10, ×60 dans /app), pour que « pendant 30 s » s'écoule aussi en manuel.
 
 ## Règles ECA (rules.json, modifiables sans toucher au code)
 
 | ID | Événement | Condition | Action | Type | Initiative | Poids |
 |---|---|---|---|---|---|---|
-| R1 | vitesse mise à jour | vitesse > 15 ∧ bruit ≥ 70 pendant 30 s | mode transport | présentation + interaction | système | +40 flashcards |
+| R1 « En déplacement » | vitesse mise à jour | vitesse > 15 pendant 30 s (ou confirmation « Bus ») | mode transport : une colonne, gros boutons, activités courtes, annales exclues | présentation + interaction | système | +40 flashcards |
+| R1b « Lieu bruyant » | bruit mis à jour | bruit ≥ 70 | son coupé, activités visuelles (audio exclu) | présentation + contenu | système | +20 flashcards |
 | R2 | batterie mise à jour | batterie < 20 ∧ non chargé | proposer mode économie | présentation | mixte | — |
 | R3 | réseau modifié | réseau = aucun | contenus téléchargés seuls | contenu | système | — |
-| R4 | appui « J'ai peu de temps » | temps ≤ 20 min | séance courte (10 cartes) | contenu | utilisateur | +30 |
+| R4 | réponse à « Combien de temps avez-vous ? » | temps ≤ 20 min | séance courte (10 cartes) | contenu | utilisateur | +30 |
 | R5 | ouverture accueil | examen ≤ 3 j | annales en tête, badge J-n | contenu | système | +30 annales et QCM |
 | R6 | heure mise à jour | cours dans ≤ 3 min | sauvegarder, proposer reprise | fonctionnalité | système | — |
-| R7 | heure mise à jour | heure ≥ 22:00 ∧ lieu = maison | mode soir | présentation + contenu | système | +20 |
+| R7 | heure mise à jour | heure entre 22:00 et 06:00 (22:00 ≤ h ou h < 06:00) ∧ lieu = maison | mode soir | présentation + contenu | système | +20 |
 
 - **Types d'adaptation** (cours) : 5 types, **présentation, contenu, navigation, interaction, fonctionnalité** (`TYPES_ADAPTATION` dans `modele/regles.ts`). Une règle en combine un ou plusieurs (colonne Type). Le contexte incertain (CONF) est affiché « Contenu + interaction » : pas de contenu adapté, et une question à l'étudiant.
+- **R1 et R1b indépendantes** : 90 km/h à 30 dB = transport avec le son ; 0 km/h à 82 dB = standard, son coupé, audio exclu (« Remettre le son » annule R1b) ; 25 km/h à 82 dB = les deux.
 - **Hystérésis R1** : sortie seulement si vitesse < 5 km/h pendant 2 min.
+- **Opérateur `entre`** (heure seulement) : « HH:MM-HH:MM », plage qui peut passer minuit ; dans /admin, deux champs heure.
 - **Score** : chaque règle déclenchée ajoute son poids à une activité ; la plus haute est recommandée, la 2e est l'alternative. Une activité peut être **exclue** (durée > temps disponible, audio si bruit fort, en ligne si hors ligne).
 - **Bonus de terminal** : `rules.json` contient aussi un bonus de base par terminal (mobile : +20 flashcards, tablette : +20 résumé), affiché dans le détail du score de l'écran Pourquoi. Terminaux : `mobile`, `tablette`, `pc` (`TERMINAUX`).
 - **Bonus de préférence** : `bonusPreference` dans `rules.json` (visuel : +10 flashcards, texte : +10 résumé), selon la préférence de « Mon profil ».
@@ -97,7 +104,7 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 ### Fonctionnement du moteur et de l'adaptation
 
 - **Déclenchement** : une règle sans durée se déclenche quand son événement survient et que ses conditions sont vraies, puis reste active tant que ses conditions restent vraies (elle s'arrête d'elle-même). Les règles à durée (R1) suivent le gestionnaire de contexte.
-- **Événements** : « X mis à jour » quand le capteur a renvoyé une valeur (pas une estimation) ; « heure mise à jour » à chaque relevé ; « réseau modifié » quand le réseau change ; « appui J'ai peu de temps » vient de l'étudiant ; « ouverture de l'accueil » au **premier contexte fiable** (si l'application s'ouvre dans un contexte incertain, l'accueil n'est adapté qu'après la confirmation).
+- **Événements** : « X mis à jour » quand le capteur a renvoyé une valeur (pas une estimation) ; « heure mise à jour » à chaque relevé ; « réseau modifié » quand le réseau change ; « réponse à Combien de temps avez-vous ? » vient de l'étudiant ; « ouverture de l'accueil » au **premier contexte fiable** (si l'application s'ouvre dans un contexte incertain, l'accueil n'est adapté qu'après la confirmation).
 - **Contexte incertain** (< 0,60) : état gelé, rien ne se déclenche ni ne s'arrête, aucun poids ni mode appliqué. Restent les exclusions de sécurité (audio, durée, hors ligne) et la contrainte hors ligne.
 - **Exclusions** cumulées et affichées : « hors ligne », « bruit trop fort (82 dB) », « bruit inconnu : pas d'audio par sécurité », « mode économie : audio masqué », « 20 min > 18 min », « R7 : mode soir ».
 - **Propositions** (une seule à l'écran, dans cet ordre) : « Où êtes-vous ? » (contexte incertain), reprise (R6), économie (R2), « Lieu bruyant ? » (micro refusé). Économie et « Lieu bruyant ? » s'affichent en **bandeau** en bas de l'écran, après la question en cours, sans l'interrompre (correction de V02) ; « Où êtes-vous ? » et la fin de session remplacent l'écran. Une proposition R2 ou R6 restée sans réponse quand la frise passe à l'état suivant vaut « Plus tard » (cas d'un saut ; en lecture, la frise attend). « Ignorer » masque une confirmation tant que la même question se pose.
@@ -112,7 +119,7 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 |---|---|---|---|---|---|
 | 0 s | 08:30 | Maison | 35 dB, wifi, 22 %, J-3 | R5 | Standard |
 | 5 s | 08:38 | Rue | 65 dB, 5 km/h, 4g, 22 min libres | aucune | Standard (stable) : variation non significative, les annales (20 min) restent en tête |
-| 10 s | 08:42 | Bus | 25 km/h, 82 dB | R1 | Transport |
+| 10 s | 08:42 | Bus | 25 km/h, 82 dB | R1 (R1b dès la mesure cachée de 08:41:30) | Transport, son coupé |
 | 15 s | 08:45 | Bus | batterie 19 % | R2 | Proposition économie |
 | 20 s | 08:48 | Tunnel | réseau aucun, GPS null | R3 | Hors ligne |
 | 25 s | 08:50 | Feu rouge | 3 km/h depuis 40 s | hystérésis | Transport maintenu |
@@ -135,10 +142,11 @@ Chaque état est un test (`gestionnaire-contexte.spec.ts`) ; les attentes sont a
 
 ## Tableau de validation du TD 6 (`engine/td6-validation.spec.ts`)
 
-29 lignes, une situation chacune, rejouées dans toute la chaîne.
+34 lignes, une situation chacune, rejouées dans toute la chaîne.
 
 - **V01–V04 : copie du TD 6** (situation, problème, correction) : V01 S1 Bus, texte et son coupé (aucun problème) ; V02 S2 Batterie, proposer le mode éco (le pop-up coupait la question en cours → bandeau après la question) ; V03 S1 Arrêt au feu, rester en transport (oscillation → hystérésis) ; V04 GPS imprécis, aucune adaptation (faux positif → confiance ≥ 0,6, sinon confirmation).
 - **V05–V29 : reconstruites à partir de ce brief** : R1 (durée, bruit, sortie), R2 (en charge, « Activer »), R3 (perte et retour du réseau), R4 (avec et sans appui), R5 (J-3, J-4, annales trop longues), R6, R7 (maison, bibliothèque), confiance 0,42 puis correction, exclusions audio, égalités, Annuler, règle décochée, PC. À compléter avec le reste de la feuille du TD 6 si besoin.
+- **V30–V34 (partie A)** : Maison à 77 km/h → contradiction et « Où êtes-vous ? » ; confirmation « Bus » → transport sans attendre 30 s ; micro refusé puis « Bruyant » → R1b tout de suite ; 82 dB puis « Calme » → R1b retirée ; 04:00 à la maison → mode soir.
 
 ## Décisions prises (5 décembre)
 1. **Durées sur l'horloge simulée.** « Pendant 30 s », « depuis 40 s », « pendant 2 min » se calculent sur l'heure du scénario (08:30 → 08:58), jamais sur le temps réel de lecture. S1 garde ses 8 états visibles et ajoute **2 ou 3 mesures cachées au maximum** (par ex. 08:41:30 pour que R1 tienne 30 s, 08:55 pour la sortie de R1). Elles n'apparaissent pas dans la frise, seulement dans le journal ECA.
@@ -166,11 +174,11 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 
 ## Console de démo (/demo, `docs/maquettes/Main.dc.html`)
 - Frise cliquable : le code de chaque état vient d'un rejeu sans geste (R5, stable, R1, R2, R3, HYS, CONF, R6 pour S1). **En avant**, la lecture continue et garde les réponses de l'étudiant ; **en arrière**, le scénario est rejoué depuis le début.
-- Carte Décision, par priorité : CONF (incertain) > règle déclenchée > HYS (sortie de R1 en attente) > fin de règle (R1↓) > DUR (durée de R1 en cours) > ACQ (anomalie de capteur) > ETU (contexte confirmé par l'étudiant) > « — ».
+- Carte Décision, par priorité : CONF (incertain) > règle déclenchée > HYS (sortie de R1 en attente) > fin de règle (R1↓) > DUR (durée de R1 en cours) > ACQ (anomalie de capteur) > ETU (contexte confirmé par l'étudiant) > « — ». Une règle qui s'arrête parce que sa valeur est devenue inconnue (micro refusé : fin de R1b, S4 à 12:12) laisse la place à ACQ. Un relevé « heure seule » sans règle déclenchée ni terminée ne change pas la carte.
 - Journal ECA : chaque relevé, mesures cachées comprises (heure à la seconde, ex. 08:41:30), et chaque geste de l'étudiant (`AdaptationService.deroulement`). Badges : règle jaune, alerte orange (ACQ, CONF), sortie et rien gris, étudiant bleu.
 - Valeurs P/U/E : jaune si la valeur a changé depuis l'état précédent de la frise, orange sous le seuil de confiance, « ≈ » pour une valeur estimée.
 - Pause sur R2 : message dans la carte de lecture, bouton « En attente » ; la réponse sur le téléphone relance la lecture.
-- **Horloge en temps accéléré** : en lecture, l'heure défile de l'état courant au suivant pendant `intervalleS` (pas de 100 ms), avec la mention « TEMPS ACCÉLÉRÉ · ×96 jusqu'à 08:38 » (facteur = écart / intervalle). Les états et leurs relevés ne changent pas (un état = un changement) ; en pause ou sur un clic dans la frise, l'heure de l'état s'affiche.
+- **Horloge en temps accéléré** : l'horloge du lecteur (la seule de l'application, voir « Horloge unique »). En lecture, l'heure défile de l'état courant au suivant pendant `intervalleS` (pas de 100 ms), avec la mention « TEMPS ACCÉLÉRÉ · ×96 jusqu'à 08:38 » (facteur = écart / intervalle) ; le moteur la lit à chaque minute (relevés « heure seule », visibles dans le journal seulement s'ils déclenchent quelque chose). En pause, l'heure s'arrête où elle est et la lecture reprend au même rythme ; un clic dans la frise affiche l'heure de l'état.
 
 ## Écran seul /app (étape 13 bis)
 - **Simulateur de capteurs** (panneau « Contexte » repliable en haut de /app, `SourceNavigateur`) : un relevé **chaque seconde** et aussitôt à chaque réglage ; toute modification est réévaluée au relevé suivant, seules les durées voulues (R1 30 s, hystérésis 2 min) gardent un délai. Chaque capteur est **réel** (navigateur) ou **simulé** (valeur du panneau, confiance 0,9) :
@@ -203,6 +211,14 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 - **Réessayer** (accueil et transport hors ligne, /app seulement) : si le navigateur se dit en ligne, requête HEAD sans cache vers `data/rules.json` (4 s max) ; message « Toujours hors ligne · vérifié à HH:MM » ou retour en ligne.
 - **Fin de session** : frise « Votre trajet en N adaptations » construite depuis `AdaptationService.deroulement` (changements de mode, économie, hors ligne, séance courte), dans /app comme dans /demo.
 - Quand le mode change (transport, soir…), un écran d'information ouvert (Pourquoi, contexte, profil) se referme sur l'accueil ; les flashcards en cours restent.
+
+## Partie A : écrans communs à /demo et /app
+- **« Combien de temps avez-vous ? »** (`ui/ecran-temps`, remplace « J'ai peu de temps ») : bouton « Combien de temps ? » dans les écrans standard, transport et PC ; 5, 10, 15 ou 20 min (la plus proche du temps détecté mise en avant), ligne « Détecté : … » ou « Votre dernière réponse : … ». `AdaptationService.declarerTemps(m)` corrige `tempsDisponibleMin` (confiance 1, décompté ensuite avec l'horloge), reclasse et signale R4. Un bandeau de retour s'affiche **toujours** (`retourTemps` dans `ui/presentation.ts`) : « Avec 10 min : … en tête · séance courte de 10 cartes · 1 activité trop longue mise de côté. » ou « Avec 15 min : rien ne change, … reste en tête. ». Sur ordinateur : fenêtre centrée, 4 colonnes.
+- **« Où êtes-vous ? »** (`ui/ecran-question`) : tout l'écran défile d'un bloc (le haut n'est jamais coupé), partie « Affichage sûr » plus courte sur un petit écran. Présélection d'après les mesures : « Calme » sous 70 dB, « Bruyant » dès 70 dB, rien si le bruit est inconnu (« Mesuré : 39 dB » sous les boutons) ; le lieu mesuré seulement s'il est sûr. Sur ordinateur (conteneur ≥ 760 px) : capteurs à gauche (valeur, source, confiance, valeurs douteuses en orange) et motif du doute, question en carte à droite.
+- **« Corriger »** dans l'écran transport : ouvre « Modifier le contexte détecté » (« Calme » retire R1b sans quitter le bus). Sous-titre du transport selon le bruit : « Trajet détecté : écran simplifié, activités courtes. » ou « … dans un lieu bruyant : écran simplifié, son coupé. ».
+- **Pastille** (`pastilleEcran`) : « Affichage sûr » dès que « Où êtes-vous ? » ou la correction du contexte est à l'écran ; « deux colonnes » seulement si l'écran affiché l'est (pas pour Pourquoi, flashcards, activité, profil, activités, progrès, mes cartes, Combien de temps).
+- **Mises en page d'ordinateur** (requêtes de conteneur, aux couleurs du mode) : accueil standard et soir (≥ 1000 px : deux colonnes), « Où êtes-vous ? » (≥ 760 px), fin de session (≥ 900 px : carte et boutons à gauche, trajet à droite, ou « Votre session » s'il n'y a pas eu d'adaptation), transport et écrans d'une colonne centrés (760 px au plus).
+- **Titre du transport** : taille selon la largeur et le mot le plus long (`--lettres`, entre 30 et 66 px) : « FLASHCARDS » tient en 390 px.
 - Mémoire bornée (`MEMOIRE_MAX` = 2000 relevés) pour une session longue ; minutes avant le cours arrondies au-dessus.
 
 ## Écrans à produire
@@ -230,9 +246,9 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 - **Clavier** : Alt+→ / Alt+← (questions) et Ctrl+S (ou Cmd+S) quand les annales sont affichées ; F bascule le mode concentration (colonne de droite et bandeau masqués), ignoré dans un champ de saisie.
 
 ## Administration des règles (étape 17, `admin/admin-regles`, maquette `AdminRegles.dc.html`)
-- **Tableau** : R1 à R7 (rules.json n'a pas de R0), plus les règles ajoutées (étiquette « ajoutée », bouton Supprimer). Interrupteur `role="switch"` par règle ; une règle coupée est grisée avec l'étiquette « désactivée ». Barre de chiffres : règles, actives, dernier test, seuil, modifications.
+- **Tableau** : R1, R1b, R2 à R7 (rules.json n'a pas de R0), plus les règles ajoutées (étiquette « ajoutée », bouton Supprimer). Interrupteur `role="switch"` par règle ; une règle coupée est grisée avec l'étiquette « désactivée ». Barre de chiffres : règles, actives, dernier test, seuil, modifications.
 - **Nouvelle règle** : nom, événement, conditions (variable, opérateur, valeur ; lieu, réseau, oui/non : seulement = et ≠), action, types d'adaptation, initiative, poids et activité visée ; aperçu « SI … ALORS … » ; erreurs listées sous le formulaire. Prérempli avec l'exemple R8 « Mode bibliothèque » (lieu mis à jour : lieu = bibliothèque ∧ bruit ≤ 45 dB → affichage complet, présentation, système, +20 annales) tant qu'aucune règle ne porte ce nom.
-- **Tester sur S1 / S2** : `verifierScenario` avec les règles en vigueur et le brouillon s'il est valide ; les règles ajoutées et le brouillon sont des `reglesNonPrevues`. Affiche « N / 8 états conformes », les écarts par heure, et pour le brouillon `analyserRegle` : « R8 (brouillon) : déclenchée 1 fois (14:00), aucun conflit avec R1–R7 ». Conflit = action identique ou incompatible (transport, soir, affichage complet), ou règle qui exclut l'activité visée. Le dernier test est refait à chaque changement de règles. R1 désactivée : S1 tombe à 4 / 8 (08:42, 08:45, 08:48, 08:50).
+- **Tester sur S1 / S2** : `verifierScenario` avec les règles en vigueur et le brouillon s'il est valide ; les règles ajoutées et le brouillon sont des `reglesNonPrevues`. Affiche « N / 8 états conformes », les écarts par heure, et pour le brouillon `analyserRegle` : « R8 (brouillon) : déclenchée 1 fois (14:00), aucun conflit avec R1–R7 ». Conflit = action identique ou incompatible (transport, soir, affichage complet), ou règle qui exclut l'activité visée. Le dernier test est refait à chaque changement de règles. R1 désactivée : S1 tombe à 4 / 8 (08:42, 08:45, 08:48, 08:50) ; R1b reste active, les flashcards gardent la tête (40 au lieu de 80).
 - **Importer** : fichier validé par `validerFichierRegles` ; refusé = règles inchangées, avec la raison. **Exporter** : télécharge le rules.json en vigueur (pour le rendre définitif, remplacer `public/data/rules.json`). **Revenir aux règles d'origine** : confirmation dans la page, puis efface la version locale.
 - **Enregistrement** : base locale, collection `regles` (une ligne par règle) et `parametres` (le reste de rules.json et une copie de l'original) ; rules.json y est copié au premier lancement. Si rules.json change (nouvelle version publiée) et que les règles n'ont pas été modifiées, la nouvelle version est reprise. Une version enregistrée invalide est ignorée.
 - **Application immédiate** : /demo et /app lisent `ReglesLocales` ; dans le même onglet à l'ouverture de la page, dans un autre onglet par BroadcastChannel (`donnees/canal.ts`). /demo reconfigure et rejoue le scénario jusqu'à l'état courant ; /app reconfigure et rouvre la session (navigateur ou scénario).

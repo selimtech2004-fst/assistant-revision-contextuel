@@ -21,7 +21,7 @@ describe('chargeur de données JSON', () => {
   it('lit rules.json par un chemin relatif (compatible GitHub Pages)', async () => {
     const promesse = chargeur.regles();
     http.expectOne('data/rules.json').flush(reglesJson);
-    expect((await promesse).regles).toHaveLength(7);
+    expect((await promesse).regles).toHaveLength(8);
   });
 
   it('refuse un rules.json sans liste de règles', async () => {

@@ -227,13 +227,34 @@
                   </select>
                 }
                 @case ('heure') {
-                  <input
-                    class="mono"
-                    type="time"
-                    [attr.aria-label]="'Valeur de la condition ' + (i + 1)"
-                    [value]="c.valeur"
-                    (input)="modifierCondition(c.cle, { valeur: $any($event.target).value })"
-                  />
+                  @if (c.operateur === 'entre') {
+                    @let plage = c.valeur.split('-');
+                    <span class="plage">
+                      <input
+                        class="mono"
+                        type="time"
+                        [attr.aria-label]="'Début de la plage de la condition ' + (i + 1)"
+                        [value]="plage[0]"
+                        (input)="modifierCondition(c.cle, { valeur: $any($event.target).value + '-' + (plage[1] ?? '') })"
+                      />
+                      <span class="mono unite" aria-hidden="true">à</span>
+                      <input
+                        class="mono"
+                        type="time"
+                        [attr.aria-label]="'Fin de la plage de la condition ' + (i + 1)"
+                        [value]="plage[1] ?? ''"
+                        (input)="modifierCondition(c.cle, { valeur: plage[0] + '-' + $any($event.target).value })"
+                      />
+                    </span>
+                  } @else {
+                    <input
+                      class="mono"
+                      type="time"
+                      [attr.aria-label]="'Valeur de la condition ' + (i + 1)"
+                      [value]="c.valeur"
+                      (input)="modifierCondition(c.cle, { valeur: $any($event.target).value })"
+                    />
+                  }
                 }
                 @default {
                   <span class="valeur-unite">

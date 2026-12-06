@@ -44,7 +44,7 @@ describe('données d’affichage des écrans de l’étudiant', () => {
     expect(x.recommandee?.titre).toBe('Flashcards · adaptation dynamique');
     expect(x.recommandee?.contenu).toBe('10 cartes');
     expect(x.recommandee?.detail).toBe('Ch. 11 · 10 cartes');
-    expect(x.recommandee?.points).toBe('R1 +40 · mobile +20');
+    expect(x.recommandee?.points).toBe('R1 +40 · R1b +20 · mobile +20');
     expect(x.alternative?.titreCourt).toBe('QCM rapide');
     expect(x.classement).toHaveLength(5);
     expect(x.autres.map((y) => y.id)).not.toContain(x.recommandee?.id);

@@ -140,7 +140,7 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
       expect(bouton("Terminer l'épreuve")).toBeDefined();
     });
 
-    it('réponse : brouillon modifié, Ctrl+S l’enregistre dans la base locale, la question passe « rédigée »', async () => {
+    it('réponse : brouillon modifié, Ctrl+S l’enregistre dans la base locale (à l’heure du scénario), la question passe « rédigée »', async () => {
       await ouvrirS2();
       const zone = ecran.querySelector<HTMLTextAreaElement>('#reponse-q1')!;
       expect(texte('label[for="reponse-q1"]')).toBe('Votre réponse');
@@ -148,14 +148,15 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
       zone.dispatchEvent(new Event('input'));
       await fixture.whenStable();
       expect(texte('.brouillon')).toBe('Brouillon modifié · enregistrement automatique');
+      // Une seule horloge : celle du scénario (arrêtée sur l'état 14:00), pas celle du système.
       navigateur.date = new Date(2026, 11, 7, 14, 12, 0);
       const e = await touche('s', { ctrlKey: true }, zone);
       expect(e.defaultPrevented).toBe(true);
-      expect(texte('.brouillon')).toBe('Brouillon enregistré à 14:12');
+      expect(texte('.brouillon')).toBe('Brouillon enregistré à 14:00');
       expect(await brouillonEnBase()).toEqual({
         question: 1,
         reponses: { '1': 'Contexte : plateforme, utilisateur, environnement.' },
-        enregistreA: '14:12',
+        enregistreA: '14:00',
       });
       await touche('ArrowRight', { altKey: true }, zone);
       expect(textes('.questions .question-etat').slice(0, 2)).toEqual(['rédigée', 'en cours']);

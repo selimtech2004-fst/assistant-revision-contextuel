@@ -9,7 +9,11 @@
 </header>
 
 <div class="corps">
-  <div class="mono ligne">{{ ligne() }}</div>
+  <div class="ligne-contexte">
+    <span class="mono ligne">{{ ligne() }}</span>
+    <!-- Pas dans un véhicule, ou l'ambiance est calme : l'étudiant corrige ce que disent les capteurs. -->
+    <button type="button" class="corriger" aria-label="Modifier le contexte détecté" (click)="contexte.emit()">Corriger</button>
+  </div>
 
   @if (configuration().horsLigne) {
     <div class="hors-ligne indisponible">
@@ -35,7 +39,7 @@
   }
 
   <div class="encadre">
-    <p>Trajet détecté dans un lieu bruyant : écran simplifié{{ configuration().son ? '' : ', son coupé' }}.</p>
+    <p>{{ configuration().son ? 'Trajet détecté : écran simplifié, activités courtes.' : 'Trajet détecté dans un lieu bruyant : écran simplifié, son coupé.' }}</p>
     <div class="paire">
       <button type="button" class="contour" (click)="pourquoi.emit()">Pourquoi ?</button>
       @if (annulationMode(); as a) {
@@ -77,7 +81,7 @@
   } @else if (activites().recommandee; as r) {
     <div class="a-faire">
       <span class="mono surtitre">À FAIRE MAINTENANT</span>
-      <span class="grand">{{ grand() }}</span>
+      <span class="grand" [style.--lettres]="lettresGrand()">{{ grand() }}</span>
       <span class="sous-titre">{{ sousTitre() }}</span>
     </div>
 
@@ -105,9 +109,7 @@
     </button>
   }
 
-  @if (!configuration().seanceCourte) {
-    <button type="button" class="lien" (click)="peuDeTemps.emit()">J'ai peu de temps</button>
-  }
+  <button type="button" class="lien" (click)="demanderTemps.emit()">Combien de temps ?</button>
 
   @if (configuration().horsLigne) {
     <section class="indisponibles" aria-labelledby="indisponibles-titre">

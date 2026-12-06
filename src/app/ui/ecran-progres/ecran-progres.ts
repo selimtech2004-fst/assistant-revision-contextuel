@@ -8,7 +8,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
 import { CatalogueActivites, LIBELLES_LIEUX, LIBELLES_TERMINAUX, Lieu } from '../../modele';
-import { NAVIGATEUR } from '../../context/sources/navigateur';
+import { HorlogeApplication } from '../../context/horloge-application';
 import { Icone } from '../icone/icone';
 import { historiqueParJour, scoresQcm, texteAnnales } from '../suivi/progres';
 import { SuiviRevision } from '../suivi/suivi-revision';
@@ -29,7 +29,8 @@ const jour = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 })
 export class EcranProgres {
   protected readonly suivi = inject(SuiviRevision);
-  private readonly navigateur = inject(NAVIGATEUR);
+  /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
+  private readonly horlogeApp = inject(HorlogeApplication);
 
   readonly catalogue = input<CatalogueActivites | null>(null);
   /** Papier Seyès et bristol (mode standard) ; le soir garde son fond sombre. */
@@ -53,7 +54,7 @@ export class EcranProgres {
   protected readonly aRevoir = computed(() =>
     this.suivi.cartesARevoir().map((c) => ({ ...c, titreChapitre: this.titreChapitre(c.chapitre) })),
   );
-  protected readonly historique = computed(() => historiqueParJour(this.suivi.sessions(), this.navigateur.maintenant()));
+  protected readonly historique = computed(() => historiqueParJour(this.suivi.sessions(), this.horlogeApp.maintenant()));
   /** « 12 éléments maîtrisés sur 20 » */
   protected readonly bilan = computed(() => {
     const p = this.progres();

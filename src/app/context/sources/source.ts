@@ -6,13 +6,17 @@ export type EvenementSource =
   /** Nouveau départ : oublier l'historique et les états maintenus. */
   | { type: 'reinitialisation'; appareil: Appareil; preferences: Preferences }
   /** Un relevé de tous les capteurs à une heure simulée. */
-  | { type: 'echantillon'; echantillon: Echantillon };
+  | { type: 'echantillon'; echantillon: Echantillon }
+  /** Lecture de /demo : l'horloge a passé une minute entre deux états, sans nouvelle mesure des capteurs. */
+  | { type: 'heure'; heure: string };
 
 export type Auditeur = (evenement: EvenementSource) => void;
 
 export interface SourceContexte {
   /** Source en temps réel (/app, un relevé par seconde) : les relevés sans changement sont resserrés dans l'historique. */
   readonly tempsReel?: boolean;
+  /** Heure de la source (simulée, accélérée) : l'horloge de toute l'application tant qu'elle est branchée. */
+  maintenant?(aujourdhui?: Date): Date;
   /** Renvoie la fonction de désabonnement. */
   abonner(auditeur: Auditeur): () => void;
   /** Suspend la lecture jusqu'à la réponse de l'étudiant (le lecteur de scénario sait le faire, pas les curseurs). */

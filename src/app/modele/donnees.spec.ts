@@ -70,8 +70,8 @@ const idsRegles = regles.regles.map((r) => r.id);
 const typesCatalogue = new Set(catalogue.activites.map((a) => a.type));
 
 describe('rules.json', () => {
-  it('contient R1 à R7, avec des identifiants uniques', () => {
-    expect(idsRegles).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']);
+  it('contient R1, R1b et R2 à R7, avec des identifiants uniques', () => {
+    expect(idsRegles).toEqual(['R1', 'R1b', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']);
   });
 
   it('fixe le seuil de confiance à 0,60', () => {

@@ -30,7 +30,7 @@ describe('sauvegarde : lecture et validation d’un fichier importé', () => {
     const sauvegarde = await depot.exporter();
     expect(lireSauvegarde(JSON.stringify(sauvegarde))).toEqual(sauvegarde);
     expect(sauvegarde.collections.flashcards).toHaveLength(10);
-    expect(sauvegarde.collections.regles).toHaveLength(7);
+    expect(sauvegarde.collections.regles).toHaveLength(8);
   });
 
   it('une collection absente est vide', () => {
@@ -72,7 +72,7 @@ describe('initialisation de la base au premier lancement', () => {
     const cartes = await depot.flashcards.lister();
     expect(cartes.map((c) => c.id)).toEqual(['fc-01', 'fc-02', 'fc-03', 'fc-04', 'fc-05', 'fc-06', 'fc-07', 'fc-08', 'fc-09', 'fc-10']);
     expect(cartes.every((c) => c.origine === 'cours' && c.modifieeLe === null)).toBe(true);
-    expect((await depot.regles.lister()).map((r) => r.id)).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']);
+    expect((await depot.regles.lister()).map((r) => r.id)).toEqual(['R1', 'R1b', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']);
     expect(await depot.profils.lister()).toEqual([]);
     expect(await depot.lieux.lister()).toEqual([]);
     // Les réglages ne demandent rien au réseau.
@@ -81,7 +81,7 @@ describe('initialisation de la base au premier lancement', () => {
 
   it('reprend une seule fois ce que l’ancienne version gardait dans localStorage', async () => {
     const sansR3 = donneesRegles();
-    sansR3.regles[2].active = false;
+    sansR3.regles.find((r) => r.id === 'R3')!.active = false;
     const ancien = stockageMemoire({
       [ANCIENNES_CLES.profil]: JSON.stringify({ prochainCours: '09:00', dateExamen: '2026-12-10', style: 'texte' }),
       [ANCIENNES_CLES.lieux]: JSON.stringify({ maison: { latitude: 36.8, longitude: 10.18, precisionM: 15, le: '2026-12-06T21:00' }, campus: { latitude: 'non' } }),
@@ -109,12 +109,12 @@ describe('initialisation de la base au premier lancement', () => {
 
   it('règles : séparées pour la base, recomposées dans l’ordre du fichier (R10 après R9, pas après R1)', () => {
     const fichier = donneesRegles();
-    for (const id of ['R9', 'R10']) fichier.regles.push({ ...fichier.regles[6], id, nom: `Règle ${id}` });
+    for (const id of ['R9', 'R10']) fichier.regles.push({ ...fichier.regles.find((r) => r.id === 'R7')!, id, nom: `Règle ${id}` });
     const { regles, entete } = separerRegles(fichier);
-    expect(regles).toHaveLength(9);
+    expect(regles).toHaveLength(10);
     expect(entete.id).toBe(PARAMETRES.reglesFichier);
     const rangeesParLaBase = [...regles].sort((a, b) => a.id.localeCompare(b.id));
-    expect(assemblerRegles(rangeesParLaBase, entete)?.regles.map((r) => r.id)).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R9', 'R10']);
+    expect(assemblerRegles(rangeesParLaBase, entete)?.regles.map((r) => r.id)).toEqual(['R1', 'R1b', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R9', 'R10']);
     expect(assemblerRegles(regles, null)).toBeNull();
     expect(assemblerRegles([{ ...regles[0], evenement: 'inconnu' } as never], entete)).toBeNull();
   });

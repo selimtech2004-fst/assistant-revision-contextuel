@@ -32,7 +32,8 @@ export class EcranStandard {
   readonly pourquoi = output<void>();
   readonly annuler = output<string>();
   readonly commencer = output<string>();
-  readonly peuDeTemps = output<void>();
+  /** Ouvre « Combien de temps avez-vous ? ». */
+  readonly demanderTemps = output<void>({ alias: 'temps' });
   readonly contexte = output<void>();
   readonly profil = output<void>();
   readonly ouvrirActivites = output<void>({ alias: 'activites' });

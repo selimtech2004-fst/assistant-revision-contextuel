@@ -20,6 +20,8 @@ const MISES_A_JOUR: [Variable, Evenement][] = [
  * L'« ouverture de l'accueil » est ajoutée par le moteur au premier contexte fiable (voir MoteurRegles).
  */
 export function deduireEvenements(precedent: ContexteInterprete | null, courant: ContexteInterprete): Evenement[] {
+  // Relevé « heure seule » : aucun capteur n'a répondu, seule l'heure a avancé (R6, R7 à la minute près).
+  if (courant.horlogeSeule) return ['heure-mise-a-jour'];
   const evenements: Evenement[] = [];
   for (const [variable, evenement] of MISES_A_JOUR) {
     const statut = courant.details[variable].statut;

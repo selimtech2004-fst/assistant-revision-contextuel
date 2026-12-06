@@ -37,10 +37,10 @@ describe('adaptation : configuration d’écran', () => {
       son: false,
       miseEnPage: 'une-colonne',
       affichageSur: false,
-      annulables: ['R1'],
+      annulables: ['R1', 'R1b'],
       activiteRecommandee: 'flashcards-ch11',
     });
-    expect(c.pourquoi).toMatchObject({ regle: 'R1', titre: 'Mode transport', alors: 'mode transport', initiative: 'systeme' });
+    expect(c.pourquoi).toMatchObject({ regle: 'R1', titre: 'En déplacement', alors: 'mode transport', initiative: 'systeme' });
   });
 
   it('mode soir, badge d’examen, séance courte', () => {
@@ -188,7 +188,8 @@ describe('adaptation : Annuler', () => {
     traiter(frise('08:41:30', bus));
     traiter(frise('08:42:00', bus));
     const annule = adaptateur.annuler('R1');
-    expect(annule.configuration).toMatchObject({ mode: 'standard', annulables: [] });
+    // Le son reste coupé : R1b (bruit) est une autre règle.
+    expect(annule.configuration).toMatchObject({ mode: 'standard', son: false, annulables: ['R1b'] });
     expect(annule.decision.annulees).toEqual(['R1']);
     expect(traiter(frise('08:45:00', bus)).configuration.mode).toBe('standard');
     traiter(frise('08:46:00', { ...bus, vitesseKmh: 2 }));

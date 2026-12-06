@@ -34,14 +34,14 @@ describe('moteur de règles : déclenchement', () => {
     expect(fin.actives).toEqual([]);
   });
 
-  it('exige l’événement de la règle : R4 attend l’appui sur « J’ai peu de temps »', () => {
+  it('exige l’événement de la règle : R4 attend la réponse à « Combien de temps avez-vous ? »', () => {
     const { moteur, contexte } = chaine();
     const ctx = contexte(calme('12:10:00', { tempsDisponibleMin: 15 }));
     const sans = moteur.evaluer(ctx);
     expect(sans.declenchees).toEqual([]);
     expect(sans.traces.find((t) => t.regle === 'R4')).toMatchObject({
       verdict: 'sans-evenement',
-      motif: "conditions vraies, en attente de l'événement : appui sur « J'ai peu de temps »",
+      motif: "conditions vraies, en attente de l'événement : réponse à « Combien de temps avez-vous ? »",
     });
     const avec = moteur.evaluer(ctx, { evenements: ['appui-peu-de-temps'] });
     expect(avec.declenchees).toEqual(['R4']);
@@ -136,7 +136,7 @@ describe('moteur de règles : déclenchement', () => {
       motif: 'batterie < 20 % : non (70 %)',
     });
     expect(d.traces.find((t) => t.regle === 'R7')!.conditions).toEqual([
-      { texte: 'heure ≥ 22:00', variable: 'heure', valeur: '12:10:00', vraie: false },
+      { texte: 'heure entre 22:00 et 06:00', variable: 'heure', valeur: '12:10:00', vraie: false },
       { texte: 'lieu = maison', variable: 'lieu', valeur: 'campus', vraie: false },
     ]);
   });
@@ -188,12 +188,14 @@ describe('moteur de règles : scores et exclusions', () => {
     const d = evaluer(calme('08:42:00', { ...bus, examenJours: 3 }));
     const flash = d.classement.find((s) => s.activiteId === 'flashcards-ch11')!;
     expect(flash.details).toEqual([
-      { origine: 'R1', libelle: 'Mode transport', nature: 'regle', points: 40 },
+      { origine: 'R1', libelle: 'En déplacement', nature: 'regle', points: 40 },
+      { origine: 'R1b', libelle: 'Lieu bruyant', nature: 'regle', points: 20 },
       { origine: 'mobile', libelle: 'mobile', nature: 'terminal', points: 20 },
     ]);
-    expect(flash.score).toBe(60);
+    expect(flash.score).toBe(80);
     expect(d.recommandee).toBe('flashcards-ch11');
-    expect(d.alternative).toBe('annales-2025');
+    // Annales exclues par R1 (rien à rédiger en route) : le QCM (R5) est l'alternative.
+    expect(d.alternative).toBe('qcm-points-faibles');
   });
 
   it('propose la version courte en mode transport et quand la version complète ne tient pas', () => {

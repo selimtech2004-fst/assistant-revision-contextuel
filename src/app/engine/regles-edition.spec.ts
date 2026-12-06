@@ -36,9 +36,11 @@ describe('éditeur de règles : validation de rules.json', () => {
   it('accepte le rules.json publié, sans rien perdre', () => {
     const regles = donneesRegles();
     const valide = validerFichierRegles(regles);
-    expect(valide.regles.map((r) => r.id)).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']);
+    expect(valide.regles.map((r) => r.id)).toEqual(['R1', 'R1b', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']);
     expect(valide.regles[0].sortie).toEqual(regles.regles[0].sortie);
-    expect(valide.regles[6].exclut).toEqual(['annales', 'qcm']);
+    expect(valide.regles[0].confirmation).toEqual([{ variable: 'lieu', operateur: '=', valeur: 'bus' }]);
+    expect(valide.regles[7].exclut).toEqual(['annales', 'qcm']);
+    expect(valide.regles[7].conditions[0]).toEqual({ variable: 'heure', operateur: 'entre', valeur: '22:00-06:00' });
     expect(valide.bonusPreference).toEqual(regles.bonusPreference);
     // Même contenu, champ par champ.
     const trier = (x: unknown): unknown =>
@@ -51,9 +53,20 @@ describe('éditeur de règles : validation de rules.json', () => {
     ['sans règles', () => ({ ...donneesRegles(), regles: undefined }), '« regles » manquant'],
     ['seuil hors plage', () => ({ ...donneesRegles(), seuilConfiance: 3 }), 'seuilConfiance'],
     ['événement inconnu', () => modifier(0, { evenement: 'tremblement' }), 'Règle R1 : événement inconnu « tremblement »'],
-    ['action inconnue', () => modifier(2, { action: 'voler' }), 'Règle R3 : action inconnue'],
-    ['valeur impossible', () => modifier(6, { conditions: [{ variable: 'lieu', operateur: '=', valeur: 'lune' }] }), 'Règle R7, condition 1'],
-    ['sans condition', () => modifier(3, { conditions: [] }), 'Règle R4 : au moins une condition'],
+    ['action inconnue', () => modifier(3, { action: 'voler' }), 'Règle R3 : action inconnue'],
+    ['valeur impossible', () => modifier(7, { conditions: [{ variable: 'lieu', operateur: '=', valeur: 'lune' }] }), 'Règle R7, condition 1'],
+    ['sans condition', () => modifier(4, { conditions: [] }), 'Règle R4 : au moins une condition'],
+    [
+      'plage horaire mal écrite',
+      () => modifier(7, { conditions: [{ variable: 'heure', operateur: 'entre', valeur: '22h-6h' }] }),
+      'Règle R7, condition 1 : plage « 22h-6h » mal écrite',
+    ],
+    [
+      '« entre » hors de l’heure',
+      () => modifier(7, { conditions: [{ variable: 'bruitDb', operateur: 'entre', valeur: '22:00-06:00' }] }),
+      "« entre » ne s'emploie qu'avec l'heure",
+    ],
+    ['confirmation vide', () => modifier(0, { confirmation: [] }), 'Règle R1 (confirmation) : au moins une condition'],
     ['identifiant en double', () => modifier(1, { id: 'R1' }), 'Deux règles portent l\'identifiant R1'],
   ])('refuse un fichier %s, avec un message qui dit où', (_cas, fabriquer, message) => {
     expect(refus(() => validerFichierRegles(fabriquer()))).toContain(message);
@@ -82,19 +95,24 @@ describe('éditeur de règles : modifications et textes', () => {
     expect(avecR8.regles.map((r) => r.id).at(-1)).toBe('R8');
     expect(prochainId(avecR8)).toBe('R9');
     expect(() => ajouterRegle(avecR8, R8)).toThrow('La règle R8 existe déjà.');
-    expect(supprimerRegle(avecR8, 'R8').regles).toHaveLength(7);
+    expect(supprimerRegle(avecR8, 'R8').regles).toHaveLength(8);
   });
 
   it('textes du tableau et aperçu SI … ALORS …', () => {
-    const [r1, r2] = donneesRegles().regles;
-    expect(texteConditions(r1)).toBe('vitesse > 15 km/h ∧ bruit ≥ 70 dB (30 s)');
+    const [r1, r1b, r2] = donneesRegles().regles;
+    const r7 = donneesRegles().regles.find((r) => r.id === 'R7')!;
+    expect(texteConditions(r1)).toBe('vitesse > 15 km/h (30 s)');
+    expect(texteConditions(r1b)).toBe('bruit ≥ 70 dB');
     expect(texteConditions(r2)).toBe('batterie < 20 % ∧ en charge = non');
+    expect(texteConditions(r7)).toBe('heure entre 22:00 et 06:00 ∧ lieu = maison');
     expect(texteRegle(R8)).toBe('SI lieu = bibliothèque ET bruit ≤ 45 dB ALORS affichage complet (deux colonnes)');
-    expect(texteRegle(r1)).toBe('SI vitesse > 15 km/h ET bruit ≥ 70 dB pendant 30 s ALORS mode transport');
+    expect(texteRegle(r1)).toBe('SI vitesse > 15 km/h pendant 30 s ALORS mode transport');
+    expect(texteRegle(r1b)).toBe('SI bruit ≥ 70 dB ALORS son coupé, activités visuelles');
   });
 
   it('plage d’identifiants : « R1–R7 » s’ils se suivent', () => {
     expect(plageIds(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7'])).toBe('R1–R7');
+    expect(plageIds(['R1', 'R1b', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7'])).toBe('R1–R7');
     expect(plageIds(['R2', 'R3', 'R4', 'R5', 'R6', 'R7'])).toBe('R2–R7');
     expect(plageIds(['R1', 'R3', 'R4'])).toBe('R1, R3, R4');
     expect(plageIds([])).toBe('aucune règle');

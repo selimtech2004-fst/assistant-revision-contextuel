@@ -23,6 +23,7 @@ describe('journal des règles ECA', () => {
     expect(chrono.map((e) => `${e.heure} ${e.code}`)).toEqual([
       '08:30 R5',
       '08:38 —',
+      '08:41:30 R1b',
       '08:41:30 DUR',
       '08:42 R1',
       '08:45 R2',
@@ -35,6 +36,7 @@ describe('journal des règles ECA', () => {
       '08:53 CONF',
       '08:55 CONF',
       '08:55 R1↓',
+      '08:55 R1b↓',
       '08:58 R6',
     ]);
     expect(journal[0].code).toBe('R6');
@@ -46,9 +48,10 @@ describe('journal des règles ECA', () => {
       heure: '08:42',
       code: 'R1',
       nature: 'regle',
-      titre: 'Mode transport',
-      detail: 'vitesse mise à jour : vitesse 25 > 15 km/h ∧ bruit 82 ≥ 70 dB pendant 30 s → mode transport',
+      titre: 'En déplacement',
+      detail: 'vitesse mise à jour : vitesse 25 > 15 km/h pendant 30 s → mode transport',
     });
+    expect(e('08:41:30', 'R1b')).toMatchObject({ titre: 'Lieu bruyant', detail: 'bruit mis à jour : bruit 80 ≥ 70 dB → son coupé, activités visuelles' });
     expect(e('08:30', 'R5').detail).toContain('→ annales en tête, badge J-3');
     expect(e('08:45', 'R2').titre).toBe('Mode économie proposé');
     expect(e('08:48', 'ACQ')).toMatchObject({ titre: 'GPS perdu', detail: 'lieu, vitesse = null → dernier état fiable conservé' });
@@ -83,27 +86,28 @@ describe('journal : gestes de l’étudiant', () => {
     expect(dernieres(2).map((e) => `${e.code} ${e.titre}`)).toEqual(['ETU Mode économie activé', 'R2 Mode économie proposé']);
   });
 
-  it('« Campus » à 08:53 : la réponse, le retour de la confiance puis la sortie de R1', () => {
+  it('« Campus » à 08:53 : la réponse, le retour de la confiance puis la sortie de R1 et de R1b (58 dB)', () => {
     lecteur.allerA(6);
     service.corriger({ lieu: 'campus' });
-    expect(dernieres(4).map((e) => `${e.code} ${e.titre}`)).toEqual([
+    expect(dernieres(5).map((e) => `${e.code} ${e.titre}`)).toEqual([
+      'R1b↓ Fin de « Lieu bruyant »',
       'R1↓ Sortie du mode transport',
       'CONF Contexte fiable',
       "ETU Réponse de l'étudiant",
       'CONF Contexte incertain',
     ]);
-    expect(dernieres(3)[2].detail).toBe('lieu = campus → confiance 1 pendant 10 min');
+    expect(dernieres(4)[3].detail).toBe('lieu = campus → confiance 1 pendant 10 min');
   });
 
-  it('« J’ai peu de temps » puis Annuler : seule la nouvelle règle R4 apparaît, pas un second R1', () => {
+  it('« Combien de temps avez-vous ? » 10 min puis Annuler : seule la nouvelle règle R4 apparaît, pas un second R1', () => {
     lecteur.allerA(2);
-    service.signaler('appui-peu-de-temps');
+    service.declarerTemps(10);
     service.annuler('R1');
     expect(dernieres(4).map((e) => `${e.code} ${e.titre}`)).toEqual([
-      'ETU Annuler : Mode transport',
+      'ETU Annuler : En déplacement',
       'R4 Séance courte',
-      "ETU Appui sur « J'ai peu de temps »",
-      'R1 Mode transport',
+      'ETU Temps disponible : 10 min',
+      'R1 En déplacement',
     ]);
   });
 });

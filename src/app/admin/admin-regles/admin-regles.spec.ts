@@ -66,7 +66,7 @@ describe('administration des règles (/admin)', () => {
     await servir('data/scenarios/index.json', indexJson);
     await vi.waitFor(async () => {
       await fixture.whenStable();
-      expect(page.querySelectorAll('tbody tr')).toHaveLength(7);
+      expect(page.querySelectorAll('tbody tr')).toHaveLength(8);
     });
   });
 
@@ -74,21 +74,27 @@ describe('administration des règles (/admin)', () => {
 
   it('tableau R1 à R7 fidèle à la maquette, un interrupteur par règle, formulaire R8 en brouillon', () => {
     expect(textes('th')).toEqual(['Actif', 'ID', 'Nom', 'Événement', 'Condition', 'Action', 'Type · initiative', 'Poids']);
-    expect(textes('tbody .identifiant')).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']);
+    expect(textes('tbody .identifiant')).toEqual(['R1', 'R1b', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']);
     const r1 = [...page.querySelectorAll('tbody tr')][0];
     expect([...r1.querySelectorAll('td')].slice(2).map((td) => td.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
-      'Mode transport',
+      'En déplacement',
       'Vitesse mise à jour',
-      'vitesse > 15 km/h ∧ bruit ≥ 70 dB (30 s)',
-      'Une colonne, très gros boutons, flashcards texte, son coupé',
+      'vitesse > 15 km/h (30 s)',
+      'Une colonne, très gros boutons, activités courtes, sans annales à rédiger',
       'Présentation + interaction Système',
       '+40 flashcards',
     ]);
+    const r1b = [...page.querySelectorAll('tbody tr')][1];
+    expect([...r1b.querySelectorAll('td')].slice(2, 5).map((td) => td.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
+      'Lieu bruyant',
+      'Bruit mis à jour',
+      'bruit ≥ 70 dB',
+    ]);
     const interrupteurs = [...page.querySelectorAll('[role="switch"]')];
-    expect(interrupteurs.map((s) => s.getAttribute('aria-checked'))).toEqual(Array(7).fill('true'));
-    expect(interrupteurs[0].getAttribute('aria-label')).toBe('Désactiver R1 Mode transport');
-    expect(textes('.initiative')).toEqual(['Système', 'Mixte', 'Système', 'Utilisateur', 'Système', 'Système', 'Système']);
-    expect(texte('.bilan')).toBe('7 règles 7 actives dernier test : aucun seuil de confiance : 0,60 règles d\'origine (rules.json)');
+    expect(interrupteurs.map((s) => s.getAttribute('aria-checked'))).toEqual(Array(8).fill('true'));
+    expect(interrupteurs[0].getAttribute('aria-label')).toBe('Désactiver R1 En déplacement');
+    expect(textes('.initiative')).toEqual(['Système', 'Système', 'Mixte', 'Système', 'Utilisateur', 'Système', 'Système', 'Système']);
+    expect(texte('.bilan')).toBe('8 règles 8 actives dernier test : aucun seuil de confiance : 0,60 règles d\'origine (rules.json)');
     expect(texte('.note')).toContain('R1 utilise une hystérésis : sortie si vitesse < 5 km/h pendant 2 min.');
     expect(texte('.formulaire-haut')).toBe('Nouvelle règle R8 · brouillon');
     expect(champ<HTMLInputElement>('#nom-regle').value).toBe('Mode bibliothèque');
@@ -97,23 +103,29 @@ describe('administration des règles (/admin)', () => {
   });
 
   it('désactiver R1 : enregistré dans le navigateur, « Tester sur S1 » donne 4 / 8 avec les écarts ; le réactiver refait le test', async () => {
-    await cliquer('Désactiver R1 Mode transport');
-    expect(bouton('Activer R1 Mode transport')!.getAttribute('aria-checked')).toBe('false');
+    await cliquer('Désactiver R1 En déplacement');
+    expect(bouton('Activer R1 En déplacement')!.getAttribute('aria-checked')).toBe('false');
     expect(page.querySelector('tbody tr')!.classList).toContain('inactive');
-    expect(texte('.message')).toBe('R1 « Mode transport » désactivée : appliqué dans /demo et /app.');
+    expect(texte('.message')).toBe('R1 « En déplacement » désactivée : appliqué dans /demo et /app.');
     expect((await enBase()).regles[0].active).toBe(false);
-    expect(texte('.bilan')).toContain('6 actives');
+    expect(texte('.bilan')).toContain('7 actives');
     expect(texte('.etat-modifie')).toBe('modifiées dans ce navigateur : R1 désactivée');
 
     await tester('S1');
-    expect(texte('.resultat-test p')).toBe('Test sur S1 · Trajet du matin : R8 (brouillon) : jamais déclenchée sur S1, aucun conflit avec R2–R7.');
+    expect(texte('.resultat-test p')).toBe('Test sur S1 · Trajet du matin : R8 (brouillon) : jamais déclenchée sur S1, aucun conflit avec R1b–R7.');
     expect(texte('.resultat-bilan')).toBe('4 / 8 états conformes · 2 mesures cachées non conformes');
     expect(textes('.ecart-heure')).toEqual(['08:42 Bus', '08:45 Bus', '08:48 Bus, tunnel', '08:50 Bus, feu rouge']);
     expect(textes('.ecarts li:first-child .ecart')).toContain('mode : attendu transport, obtenu standard');
-    expect(textes('.ecarts li:first-child .ecart')).toContain('activité recommandée : attendu Flashcards · adaptation dynamique, obtenu QCM ciblé · points faibles');
+    // R1b reste active : les flashcards gardent la tête (40 au lieu de 80), mais ni transport ni exclusion des annales.
+    expect(textes('.ecarts li:first-child .ecart')).toEqual([
+      'règles déclenchées : attendu R1, obtenu aucune',
+      'mode : attendu transport, obtenu standard',
+      'raison de Annales 2025 · sujet complet : attendu R1 : en déplacement, obtenu 20 min > 18 min',
+      'score de Flashcards · adaptation dynamique : attendu 80, obtenu 40',
+    ]);
     expect(texte('.bilan')).toContain('dernier test : scénario S1 · 4 / 8 états conformes');
 
-    await cliquer('Activer R1 Mode transport');
+    await cliquer('Activer R1 En déplacement');
     await vi.waitFor(async () => {
       await fixture.whenStable();
       expect(texte('.resultat-bilan')).toBe('8 / 8 états conformes');
@@ -129,8 +141,8 @@ describe('administration des règles (/admin)', () => {
 
     await cliquer('Enregistrer');
     expect(texte('.message')).toBe("R8 « Mode bibliothèque » enregistrée et active : elle s'applique dans /demo et /app.");
-    expect(textes('tbody .identifiant')).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8']);
-    const r8 = [...page.querySelectorAll('tbody tr')][7];
+    expect(textes('tbody .identifiant')).toEqual(['R1', 'R1b', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8']);
+    const r8 = [...page.querySelectorAll('tbody tr')][8];
     expect(r8.querySelector('.etiquette-ajoutee')!.textContent).toBe('ajoutée');
     expect(r8.querySelector('.condition')!.textContent).toBe('lieu = bibliothèque ∧ bruit ≤ 45 dB');
     expect(r8.querySelector('.poids')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('+20 annales');
@@ -147,7 +159,7 @@ describe('administration des règles (/admin)', () => {
     expect(champ<HTMLInputElement>('#nom-regle').value).toBe('');
 
     await cliquer('Supprimer R8 Mode bibliothèque');
-    expect(page.querySelectorAll('tbody tr')).toHaveLength(7);
+    expect(page.querySelectorAll('tbody tr')).toHaveLength(8);
     expect(champ<HTMLInputElement>('#nom-regle').value).toBe('Mode bibliothèque');
   });
 
@@ -157,7 +169,7 @@ describe('administration des règles (/admin)', () => {
     expect(page.querySelectorAll('.condition-ligne')).toHaveLength(3);
     await cliquer('Enregistrer');
     expect(textes('.erreurs li')).toEqual(['Donnez un nom à la règle.', 'Condition 3 : indiquez une valeur pour « bruit ».']);
-    expect(page.querySelectorAll('tbody tr')).toHaveLength(7);
+    expect(page.querySelectorAll('tbody tr')).toHaveLength(8);
     await cliquer('Retirer la condition 3');
     await saisir(champ('#nom-regle'), 'Réseau coupé');
     expect(page.querySelector('.erreurs')).toBeNull();
@@ -215,9 +227,9 @@ describe('administration des règles (/admin)', () => {
       });
     };
     const fichier = donneesRegles();
-    fichier.regles[4].active = false;
+    fichier.regles.find((r) => r.id === 'R5')!.active = false;
     await importer(JSON.stringify(fichier), 'mes-regles.json');
-    expect(texte('.message')).toBe('mes-regles.json importé : 7 règles, 6 actives.');
+    expect(texte('.message')).toBe('mes-regles.json importé : 8 règles, 7 actives.');
     expect(bouton('Activer R5 Examen proche')).toBeDefined();
 
     fixture.componentRef.instance['message'].set(null);
@@ -239,8 +251,8 @@ describe('administration des règles (/admin)', () => {
     await cliquer('Exporter rules.json');
     expect(clic).toHaveBeenCalledTimes(1);
     const exporte = JSON.parse(await urls[0].text());
-    expect(exporte.regles[1]).toMatchObject({ id: 'R2', active: false });
-    expect(texte('.message')).toBe('rules.json exporté (7 règles). Pour le rendre définitif, remplacez public/data/rules.json.');
+    expect(exporte.regles[2]).toMatchObject({ id: 'R2', active: false });
+    expect(texte('.message')).toBe('rules.json exporté (8 règles). Pour le rendre définitif, remplacez public/data/rules.json.');
     clic.mockRestore();
   });
 });

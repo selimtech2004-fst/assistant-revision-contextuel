@@ -2,6 +2,8 @@
  * Carte « Décision du moteur » de la console et code de chaque état de la frise.
  * Priorité : contexte incertain (CONF) > règle déclenchée > hystérésis (HYS) > fin de règle (R1↓)
  * > durée en cours (DUR) > anomalie de capteur (ACQ) > contexte confirmé par l'étudiant (ETU) > rien (—).
+ * Une règle qui s'arrête parce que sa valeur est devenue inconnue ou a été rejetée (micro refusé : fin de R1b)
+ * laisse la place à l'anomalie (ACQ), la fin de règle passe dans « autres ».
  */
 
 import {
@@ -98,6 +100,13 @@ export function resumerDecision(etape: EtapeAssistant, regles: FichierRegles): D
     };
   }
 
+  // Une anomalie réglée par la réponse de l'étudiant (micro refusé, puis « Calme ») ne compte plus.
+  const anomalies = ctx.anomalies.filter((x) => ctx.details[x.variable].statut !== 'corrigee');
+  const anomalie = anomalies[0];
+  const finParAnomalie =
+    anomalie && terminees.length > 0 && terminees.every((r) => r.conditions.some((c) => anomalies.some((a) => a.variable === c.variable)));
+  if (anomalie && finParAnomalie) return resumeAnomalie(anomalies, etape, terminees.map((x) => `${x.id}↓`));
+
   if (terminees.length) {
     const [r, ...autres] = terminees;
     const trace = d.traces.find((t) => t.regle === r.id);
@@ -128,21 +137,7 @@ export function resumerDecision(etape: EtapeAssistant, regles: FichierRegles): D
     };
   }
 
-  // Une anomalie réglée par la réponse de l'étudiant (micro refusé, puis « Calme ») ne compte plus.
-  const anomalies = ctx.anomalies.filter((x) => ctx.details[x.variable].statut !== 'corrigee');
-  const anomalie = anomalies[0];
-  if (anomalie) {
-    return {
-      code: 'ACQ',
-      nature: 'alerte',
-      titre: TITRES_ANOMALIE[anomalie.code],
-      condition: anomalie.detail,
-      initiative: '—',
-      type: '—',
-      action: consequence(anomalie, etape),
-      autres: anomalies.slice(1).map((a) => TITRES_ANOMALIE[a.code]),
-    };
-  }
+  if (anomalie) return resumeAnomalie(anomalies, etape, []);
 
   const corrigees = VARIABLES_BRUTES.filter((v) => ctx.details[v].statut === 'corrigee');
   if (corrigees.length) {
@@ -167,6 +162,20 @@ export function resumerDecision(etape: EtapeAssistant, regles: FichierRegles): D
     type: '—',
     action: "Variation non significative : l'écran reste stable",
     autres: [],
+  };
+}
+
+function resumeAnomalie(anomalies: readonly Anomalie[], etape: EtapeAssistant, fins: string[]): DecisionResumee {
+  const [a, ...suite] = anomalies;
+  return {
+    code: 'ACQ',
+    nature: 'alerte',
+    titre: TITRES_ANOMALIE[a.code],
+    condition: a.detail,
+    initiative: '—',
+    type: '—',
+    action: consequence(a, etape),
+    autres: [...fins, ...suite.map((x) => TITRES_ANOMALIE[x.code])],
   };
 }
 
@@ -213,12 +222,15 @@ export function regleEnAttenteDeDuree(etape: EtapeAssistant, regles: FichierRegl
 /** Conditions fausses de la première règle dont l'événement est survenu : « vitesse 5 ≤ 15 km/h · bruit 65 < 70 dB ». */
 export function pourquoiRien(etape: EtapeAssistant, regles: FichierRegles): string {
   const { contexte: ctx, decision: d } = etape;
+  // Les deux premières règles concernées (R1 et R1b à 08:38 : « vitesse 5 ≤ 15 km/h · bruit 65 < 70 dB »).
+  const textes: string[] = [];
   for (const t of d.traces) {
     if (t.verdict !== 'inactive' || !t.evenementSurvenu) continue;
     const fausses = conditionsFausses(regleParId(regles, t.regle), ctx);
-    if (fausses.length) return fausses.join(' · ');
+    if (fausses.length) textes.push(fausses.join(' · '));
+    if (textes.length === 2) break;
   }
-  return 'aucune règle concernée par les événements de cet instant';
+  return textes.length ? textes.join(' · ') : 'aucune règle concernée par les événements de cet instant';
 }
 
 function trier(regles: RegleEca[]): RegleEca[] {

@@ -6,7 +6,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, computed, inject, input, output } from '@angular/core';
 
 import { Profil } from '../../modele';
-import { NAVIGATEUR } from '../../context/sources/navigateur';
+import { HorlogeApplication } from '../../context/horloge-application';
 import { joursJusqua } from '../../context/sources/releve-navigateur';
 import { Avatar } from '../avatar/avatar';
 
@@ -42,12 +42,13 @@ export function rappelProfil(profil: Profil, maintenant: Date): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EcranBienvenue {
-  private readonly navigateur = inject(NAVIGATEUR);
+  /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
+  private readonly horlogeApp = inject(HorlogeApplication);
 
   readonly profil = input.required<Profil>();
   readonly continuer = output<void>();
 
-  protected readonly rappel = computed(() => rappelProfil(this.profil(), this.navigateur.maintenant()));
+  protected readonly rappel = computed(() => rappelProfil(this.profil(), this.horlogeApp.maintenant()));
 
   constructor() {
     const minuterie = setTimeout(() => this.continuer.emit(), inject(DUREE_BIENVENUE_MS));

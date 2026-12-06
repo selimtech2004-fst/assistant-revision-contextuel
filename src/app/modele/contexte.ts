@@ -16,6 +16,9 @@ export type Reseau = (typeof RESEAUX)[number];
 export const LIEUX = ['maison', 'rue', 'bus', 'campus', 'salle', 'bibliotheque', 'cafeteria'] as const;
 export type Lieu = (typeof LIEUX)[number];
 
+/** Lieux où l'on ne roule pas : y être à plus de 15 km/h est une contradiction (le lieu devient incertain). */
+export const LIEUX_FIXES: readonly Lieu[] = ['maison', 'salle', 'bibliotheque', 'cafeteria'];
+
 /** Ambiance déclarée par l'étudiant quand le micro ne peut pas mesurer le bruit. */
 export const AMBIANCES = ['calme', 'bruyant'] as const;
 export type Ambiance = (typeof AMBIANCES)[number];
@@ -148,10 +151,12 @@ export type Variable = (typeof VARIABLES)[number];
 
 export type ValeurVariable = number | string | boolean | null;
 
-/** Correction envoyée par l'étudiant (écran « Où êtes-vous ? »). */
+/** Correction envoyée par l'étudiant (« Où êtes-vous ? », « Combien de temps avez-vous ? »). */
 export interface Correction {
   lieu?: Lieu;
   ambiance?: Ambiance;
+  /** Temps déclaré (5, 10, 15, 20 min) : il se décompte avec l'horloge simulée. */
+  tempsDisponibleMin?: number;
 }
 
 export const STATUTS_VALEUR = ['mesuree', 'estimee', 'corrigee', 'inconnue'] as const;
@@ -212,8 +217,10 @@ export interface EtatMaintenu {
   depuis: string | null;
   /** Depuis combien de secondes les conditions d'entrée sont vraies (null si fausses). */
   dureeEntreeS: number | null;
-  /** Depuis combien de secondes les conditions de sortie sont vraies (null si fausses ou absentes). */
+  /** Depuis combien de secondes les conditions de sortie sont vraies (null si fausses ou absentes), au plus depuis l'entrée. */
   dureeSortieS: number | null;
+  /** Entrée sans attendre la durée, sur confirmation de l'étudiant (initiative utilisateur). */
+  parEtudiant?: boolean;
 }
 
 export interface Transition {
@@ -243,4 +250,9 @@ export interface ContexteInterprete {
   maintenus: Record<string, EtatMaintenu>;
   /** Entrées et sorties des états maintenus à cet instant. */
   transitions: Transition[];
+  /**
+   * Relevé « heure seule » (lecture de /demo, entre deux états) : seule l'heure a avancé. Aucun capteur n'a
+   * répondu, donc ni historique, ni durée, ni décroissance ; le moteur n'y voit que « heure mise à jour ».
+   */
+  horlogeSeule?: boolean;
 }

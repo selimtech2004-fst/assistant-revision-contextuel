@@ -19,18 +19,23 @@ import {
   nombre,
   texteValeur,
 } from '../modele';
+import { evaluerCondition } from '../context/context-manager/conditions';
 
-const CONTRAIRE: Record<Operateur, Operateur> = { '<': '>=', '<=': '>', '>': '<=', '>=': '<', '=': '!=', '!=': '=' };
+const CONTRAIRE: Record<Exclude<Operateur, 'entre'>, Operateur> = { '<': '>=', '<=': '>', '>': '<=', '>=': '<', '=': '!=', '!=': '=' };
 
 /**
  * Condition avec la valeur mesurée : « vitesse 25 > 15 km/h », « réseau = aucun ».
  * `vraie` false : la comparaison contraire, qui explique pourquoi la règle ne part pas (« vitesse 5 ≤ 15 km/h »).
  */
 export function conditionChiffree(c: Condition, valeur: ValeurVariable, vraie = true): string {
-  const operateur = vraie ? c.operateur : CONTRAIRE[c.operateur];
   const { nom } = LIBELLES_VARIABLES[c.variable];
-  const seuil = texteValeur(c.variable, c.valeur);
   if (valeur === null || valeur === undefined) return `${nom} inconnu`;
+  if (c.operateur === 'entre') {
+    const [debut, fin] = String(c.valeur).split('-');
+    return `${nom} ${texteValeur(c.variable, valeur)} ${vraie ? 'entre' : 'hors de'} ${debut}–${fin}`;
+  }
+  const operateur = vraie ? c.operateur : CONTRAIRE[c.operateur];
+  const seuil = texteValeur(c.variable, c.valeur);
   if (operateur === '=') return `${nom} = ${seuil}`;
   const mesure = typeof valeur === 'number' ? nombre(Math.round(valeur * 10) / 10) : texteValeur(c.variable, valeur);
   return `${nom} ${mesure} ${SYMBOLES_OPERATEURS[operateur]} ${seuil}`;
@@ -39,26 +44,8 @@ export function conditionChiffree(c: Condition, valeur: ValeurVariable, vraie = 
 /** Conditions fausses d'une règle, avec leurs valeurs : « vitesse 5 ≤ 15 km/h · bruit 65 < 70 dB ». */
 export function conditionsFausses(regle: RegleEca, ctx: ContexteInterprete, conditions = regle.conditions): string[] {
   return conditions
-    .filter((c) => !comparer(ctx.valeurs[c.variable], c.operateur, c.valeur))
+    .filter((c) => !evaluerCondition(c, ctx.valeurs))
     .map((c) => conditionChiffree(c, ctx.valeurs[c.variable], false));
-}
-
-function comparer(valeur: ValeurVariable, operateur: Operateur, seuil: Condition['valeur']): boolean {
-  if (valeur === null || valeur === undefined) return false;
-  switch (operateur) {
-    case '=':
-      return valeur === seuil;
-    case '!=':
-      return valeur !== seuil;
-    case '<':
-      return valeur < seuil;
-    case '<=':
-      return valeur <= seuil;
-    case '>':
-      return valeur > seuil;
-    case '>=':
-      return valeur >= seuil;
-  }
 }
 
 /** « GPS « campus » ≠ Wi-Fi « maison » », ou le motif du conflit quand les deux lectures portent sur des variables différentes. */
@@ -99,7 +86,8 @@ export function texteTypes(types: readonly TypeAdaptation[]): string {
 
 /** Ce que l'étudiant voit changer quand la règle s'applique. */
 const EFFETS: Record<Action, string> = {
-  'mode-transport': 'Une colonne, très gros boutons, flashcards texte, son coupé',
+  'mode-transport': 'Une colonne, très gros boutons, activités courtes, sans annales à rédiger',
+  'couper-son': 'Son coupé, activités visuelles en tête (sous-titres pour les vidéos)',
   'proposer-economie': "Proposer le mode économie : l'étudiant accepte ou refuse",
   'contenus-hors-ligne': 'Seulement les contenus téléchargés ; le reste est hachuré',
   'seance-courte': 'Séance courte de 10 cartes',

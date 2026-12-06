@@ -132,6 +132,12 @@ function entreeGeste(geste: GesteEtudiant, regles: FichierRegles): Omit<EntreeJo
   const etudiant = (titre: string, detail: string) => ({ code: 'ETU', nature: 'etudiant' as const, titre, detail });
   switch (geste.type) {
     case 'corriger':
+      if (geste.correction.tempsDisponibleMin !== undefined) {
+        return etudiant(
+          `Temps disponible : ${geste.correction.tempsDisponibleMin} min`,
+          'réponse à « Combien de temps avez-vous ? » → décompté avec l’horloge, activités reclassées',
+        );
+      }
       return etudiant(
         "Réponse de l'étudiant",
         `${Object.entries(geste.correction)

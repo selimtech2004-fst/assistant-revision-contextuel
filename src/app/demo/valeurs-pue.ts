@@ -142,8 +142,9 @@ export interface Pastille {
 }
 
 /** « Transport · éco proposé », « Transport (maintenu) », « Affichage sûr », « Standard · fin de session »… */
-export function pastilleEcran(c: ConfigurationInterface, maintenu: boolean): Pastille {
-  if (c.affichageSur) return { texte: 'Affichage sûr', ton: 'sur' };
+export function pastilleEcran(c: ConfigurationInterface, maintenu: boolean, question = false, etroit = false): Pastille {
+  // « Où êtes-vous ? » à l'écran (proposé, ou ouvert par l'étudiant : `question`) : « Affichage sûr », comme l'écran.
+  if (c.affichageSur || question || c.proposition?.type === 'confirmation-lieu') return { texte: 'Affichage sûr', ton: 'sur' };
   const base = { standard: 'Standard', transport: 'Transport', soir: 'Soir' }[c.mode];
   const suites: string[] = [];
   if (c.proposition?.type === 'economie') suites.push('éco proposé');
@@ -151,7 +152,7 @@ export function pastilleEcran(c: ConfigurationInterface, maintenu: boolean): Pas
   if (c.horsLigne) suites.push('hors ligne');
   if (c.seanceCourte) suites.push('séance courte');
   if (c.proposition?.type === 'reprise') suites.push('fin de session');
-  if (c.miseEnPage === 'deux-colonnes') suites.push('deux colonnes');
+  if (c.miseEnPage === 'deux-colonnes' && !etroit) suites.push('deux colonnes');
   const titre = c.mode === 'transport' && maintenu ? `${base} (maintenu)` : base;
   return { texte: [titre, ...suites].join(' · '), ton: c.mode };
 }

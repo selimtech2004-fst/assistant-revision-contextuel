@@ -18,6 +18,7 @@ import {
   TypeProposition,
 } from '../../modele';
 import { ContexteService } from '../../context/contexte.service';
+import { HorlogeApplication } from '../../context/horloge-application';
 import { EvenementSource, SourceContexte } from '../../context/sources/source';
 import { Adaptateur } from './adaptateur';
 
@@ -63,6 +64,7 @@ function routine(etape: EtapeAssistant): string | null {
 @Injectable({ providedIn: 'root' })
 export class AdaptationService {
   private readonly contexte = inject(ContexteService);
+  private readonly horloge = inject(HorlogeApplication);
   private regles: FichierRegles | null = null;
   private adaptateur: Adaptateur | null = null;
   private source: SourceContexte | null = null;
@@ -73,6 +75,8 @@ export class AdaptationService {
   private readonly _deroulement = signal<Publication[]>([]);
   private readonly _catalogue = signal<CatalogueActivites | null>(null);
   private readonly _session = signal(0);
+  private readonly _correctionOuverte = signal(false);
+  private readonly _ecranEtroit = signal(false);
   private echantillon: Echantillon | null = null;
 
   readonly etape = this._etape.asReadonly();
@@ -87,6 +91,10 @@ export class AdaptationService {
   readonly catalogue = this._catalogue.asReadonly();
   /** Augmente à chaque réinitialisation de la source (nouveau scénario, saut en arrière) : l'écran repart de l'accueil. */
   readonly session = this._session.asReadonly();
+  /** L'étudiant a ouvert « Où êtes-vous ? » de lui-même : l'écran montre l'affichage sûr pendant qu'il répond. */
+  readonly correctionOuverte = this._correctionOuverte.asReadonly();
+  /** Un écran d'une colonne est ouvert par-dessus l'accueil (Pourquoi ?, Progrès, une activité…) : pas de « deux colonnes ». */
+  readonly ecranEtroit = this._ecranEtroit.asReadonly();
   readonly decision = computed(() => this._etape()?.decision ?? null);
   readonly configuration = computed(() => this._etape()?.configuration ?? null);
 
@@ -107,10 +115,29 @@ export class AdaptationService {
   ecouter(source: SourceContexte): void {
     this.desabonner?.();
     this.source = source;
+    this.horloge.brancher(source);
     this.desabonner = source.abonner((evenement) => this.recevoir(evenement));
   }
 
   recevoir(evenement: EvenementSource): void {
+    if (evenement.type === 'heure') {
+      // Entre deux états de la frise : seule l'heure avance (relevé « heure seule », sans mesure des capteurs).
+      if (!this.echantillon || !this.adaptateur) return;
+      this.contexte.recevoir(evenement);
+      const { heure } = evenement;
+      const echantillon: Echantillon = {
+        heure,
+        libelle: `Horloge ${heure.slice(0, 5)}`,
+        plateforme: this.echantillon.plateforme,
+        utilisateur: this.echantillon.utilisateur,
+        environnement: this.echantillon.environnement,
+        cachee: true,
+        horloge: true,
+      };
+      this.echantillon = echantillon;
+      this.publier(this.adaptateur.traiter(this.contexte.courant()!, echantillon), null);
+      return;
+    }
     this.contexte.recevoir(evenement);
     if (evenement.type === 'reinitialisation') {
       const catalogue = this._catalogue();
@@ -135,6 +162,24 @@ export class AdaptationService {
       ...(correction.lieu ? { lieu: correction.lieu } : {}),
       ...(correction.ambiance && typeof bruit === 'number' ? { bruitDb: bruit } : {}),
     });
+  }
+
+  /**
+   * Réponse à « Combien de temps avez-vous ? » (5, 10, 15 ou 20 min) : le temps disponible est réglé (il se décompte
+   * ensuite avec l'horloge), les activités sont reclassées, et R4 (séance courte) reçoit son événement.
+   */
+  declarerTemps(minutes: number): void {
+    const adaptateur = this.exiger();
+    const correction: Correction = { tempsDisponibleMin: minutes };
+    this.contexte.corriger(correction);
+    adaptateur.retraiter(this.contexte.courant()!);
+    this.publier(adaptateur.signaler('appui-peu-de-temps'), { type: 'corriger', correction });
+  }
+
+  /** Écran affiché par la coque : « Où êtes-vous ? » ouvert par l'étudiant, écran d'une colonne (pour la pastille). */
+  signalerEcran(ecran: { correction: boolean; etroit: boolean }): void {
+    this._correctionOuverte.set(ecran.correction);
+    this._ecranEtroit.set(ecran.etroit);
   }
 
   /** Geste de l'étudiant, ex. « appui-peu-de-temps ». */

@@ -22,7 +22,7 @@ import {
 } from '@angular/core';
 
 import { CatalogueActivites, ConfigurationInterface } from '../../modele';
-import { NAVIGATEUR } from '../../context/sources/navigateur';
+import { HorlogeApplication } from '../../context/horloge-application';
 import { LecteurVocal, phrasesDuResume, texteVitesse } from '../audio/lecteur-vocal';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
@@ -44,8 +44,9 @@ export class EcranResume {
   private readonly contenus = inject(ContenusRevision);
   protected readonly lecteur = inject(LecteurVocal);
   private readonly suivi = inject(SuiviRevision);
-  private readonly navigateur = inject(NAVIGATEUR);
-  private readonly ouverture = this.navigateur.maintenant();
+  /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
+  private readonly horlogeApp = inject(HorlogeApplication);
+  private readonly ouverture = this.horlogeApp.maintenant();
   /** Chapitres dont la page a été affichée. */
   private readonly pagesVues = new Set<number>();
 
@@ -110,7 +111,7 @@ export class EcranResume {
       if (page) this.pagesVues.add(page.chapitre);
     });
     inject(DestroyRef).onDestroy(() => {
-      const duree = (this.navigateur.maintenant().getTime() - this.ouverture.getTime()) / 1000;
+      const duree = (this.horlogeApp.maintenant().getTime() - this.ouverture.getTime()) / 1000;
       if (duree < DUREE_MIN_LECTURE_S || !this.pagesVues.size) return;
       const chapitres = [...this.pagesVues].sort((a, b) => a - b).join(', ');
       const titre = `${this.ecoute() ? 'Écoute du résumé' : 'Résumé'} · ch. ${chapitres}`;

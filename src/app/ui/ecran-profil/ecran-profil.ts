@@ -19,7 +19,8 @@ import {
   confiancePosition,
   nomLieu,
 } from '../../context/sources/mes-lieux';
-import { ErreurPosition, NAVIGATEUR } from '../../context/sources/navigateur';
+import { HorlogeApplication } from '../../context/horloge-application';
+import { ErreurPosition } from '../../context/sources/navigateur';
 import { NOM_MAX, ProfilEtudiant, estDate } from '../../context/sources/profil-etudiant';
 import { joursJusqua } from '../../context/sources/releve-navigateur';
 import { Avatar } from '../avatar/avatar';
@@ -84,7 +85,8 @@ function dateCourte(le: string): string {
 })
 export class EcranProfil {
   private readonly profil = inject(ProfilEtudiant);
-  private readonly navigateur = inject(NAVIGATEUR);
+  /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
+  private readonly horlogeApp = inject(HorlogeApplication);
   private readonly localisation = inject(Localisation);
   private readonly reducteur = inject(REDUCTEUR_PHOTO);
   private readonly donnees = inject(DonneesEtudiant);
@@ -114,7 +116,7 @@ export class EcranProfil {
     { valeur: 'texte', titre: 'Texte', detail: 'résumés à lire · résumés +10' },
   ];
 
-  private readonly maintenant = this.navigateur.maintenant();
+  private readonly maintenant = this.horlogeApp.maintenant();
   /** Pas de date d'examen dans le passé. */
   protected readonly aujourdhui = `${this.maintenant.getFullYear()}-${deux(this.maintenant.getMonth() + 1)}-${deux(this.maintenant.getDate())}`;
   /** « J-3 » sous la date choisie. */
@@ -183,7 +185,7 @@ export class EcranProfil {
   protected async exporter(): Promise<void> {
     this.donneesEnCours.set(true);
     try {
-      const f = await this.donnees.exporter(this.navigateur.maintenant());
+      const f = await this.donnees.exporter(this.horlogeApp.maintenant());
       telecharger(this.document, f.nom, f.texte);
       this.messageDonnees.set({ texte: `${f.nom} : ${f.resume}.`, erreur: false });
     } catch (e) {

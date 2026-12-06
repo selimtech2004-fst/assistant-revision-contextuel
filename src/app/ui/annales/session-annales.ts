@@ -6,7 +6,7 @@
 
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { NAVIGATEUR } from '../../context/sources/navigateur';
+import { HorlogeApplication } from '../../context/horloge-application';
 import { Depot } from '../../donnees/depot';
 import { PARAMETRES } from '../../donnees/initialisation';
 import { ajouterSecondes } from './annales';
@@ -38,7 +38,8 @@ export function validerBrouillon(brut: unknown): BrouillonAnnales | null {
 @Injectable({ providedIn: 'root' })
 export class SessionAnnales {
   private readonly depot = inject(Depot);
-  private readonly navigateur = inject(NAVIGATEUR);
+  /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
+  private readonly horlogeApp = inject(HorlogeApplication);
 
   private readonly _question = signal(1);
   private readonly _reponses = signal<Record<string, string>>({});
@@ -82,7 +83,7 @@ export class SessionAnnales {
 
   /** Lance le chronomètre (une seule fois par session). */
   demarrer(heureContexte: string): void {
-    if (!this._debut()) this._debut.set({ ms: this.navigateur.maintenant().getTime(), heure: heureContexte });
+    if (!this._debut()) this._debut.set({ ms: this.horlogeApp.maintenant().getTime(), heure: heureContexte });
   }
 
   /** Nouvelle session (scénario rejoué, profil enregistré) : le chronomètre repart ; le brouillon reste. */

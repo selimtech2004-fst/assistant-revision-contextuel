@@ -52,24 +52,24 @@ describe('rejeu complet de S1 « Trajet du matin »', () => {
     expect(annales).toMatchObject({ version: 'courte', dureeMin: 20, exclue: false });
   });
 
-  it('08:42 : le classement de l’écran Pourquoi (flashcards 60, QCM rapide 30, annales et audio exclus)', () => {
+  it('08:42 : le classement de l’écran Pourquoi (flashcards 80, QCM rapide 30, annales et audio exclus)', () => {
     const { configuration: c, decision: d } = a('08:42:00', pas);
     expect(c.pourquoi.regle).toBe('R1');
-    expect(c.pourquoi.si).toEqual(['vitesse > 15 km/h', 'bruit ≥ 70 dB']);
+    expect(c.pourquoi.si).toEqual(['vitesse > 15 km/h']);
     expect(c.pourquoi.pendant).toBe('30 s');
     expect(c.pourquoi.depuis).toBe('08:42:00');
+    expect(c.pourquoi.initiative).toBe('systeme');
     expect(c.pourquoi.valeurs.map((v) => `${v.libelle} ${v.texte} ${v.source} ${v.confiance}`)).toEqual([
       'Vitesse 25 km/h gps 0.92',
-      'Bruit 82 dB micro 0.88',
       'Temps libre 18 min agenda 1',
     ]);
     const ligne = (id: string) => d.classement.find((s) => s.activiteId === id)!;
-    expect(ligne('flashcards-ch11').details.map((x) => `${x.origine} +${x.points}`)).toEqual(['R1 +40', 'mobile +20']);
+    expect(ligne('flashcards-ch11').details.map((x) => `${x.origine} +${x.points}`)).toEqual(['R1 +40', 'R1b +20', 'mobile +20']);
     expect(ligne('qcm-points-faibles')).toMatchObject({ titre: 'QCM rapide', version: 'courte', dureeMin: 5, score: 30 });
-    expect(ligne('annales-2025').raisonsExclusion).toEqual(['20 min > 18 min']);
+    expect(ligne('annales-2025').raisonsExclusion).toEqual(['20 min > 18 min', 'R1 : en déplacement']);
     expect(ligne('audio-ch8').raisonsExclusion).toEqual(['bruit trop fort (82 dB)']);
     expect(c.son).toBe(false);
-    expect(c.annulables).toEqual(['R1', 'R5']);
+    expect(c.annulables).toEqual(['R1', 'R1b', 'R5']);
   });
 
   it('08:45 : R2 arrête la frise avec un message, sans imposer l’économie', () => {

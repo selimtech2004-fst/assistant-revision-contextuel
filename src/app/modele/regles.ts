@@ -15,12 +15,14 @@ export const EVENEMENTS = [
 ] as const;
 export type Evenement = (typeof EVENEMENTS)[number];
 
-export const OPERATEURS = ['<', '<=', '>', '>=', '=', '!='] as const;
+/** `entre` : plage horaire « 22:00-06:00 » (heure seulement), qui peut passer minuit. */
+export const OPERATEURS = ['<', '<=', '>', '>=', '=', '!=', 'entre'] as const;
 export type Operateur = (typeof OPERATEURS)[number];
 
 /** Actions connues de la couche d'adaptation. */
 export const ACTIONS = [
   'mode-transport',
+  'couper-son',
   'proposer-economie',
   'contenus-hors-ligne',
   'seance-courte',
@@ -41,7 +43,7 @@ export type Initiative = (typeof INITIATIVES)[number];
 export interface Condition {
   variable: Variable;
   operateur: Operateur;
-  /** Nombre, booléen, chaîne (lieu, réseau) ou heure « HH:MM ». */
+  /** Nombre, booléen, chaîne (lieu, réseau), heure « HH:MM » ou plage « HH:MM-HH:MM » (opérateur `entre`). */
   valeur: number | string | boolean;
 }
 
@@ -61,6 +63,11 @@ export interface RegleEca {
   pendantS?: number;
   /** Hystérésis : condition de sortie distincte de la condition d'entrée. */
   sortie?: { conditions: Condition[]; pendantS: number };
+  /**
+   * Confirmation de l'étudiant : si sa réponse (« Où êtes-vous ? ») rend ces conditions vraies, la règle à durée
+   * entre tout de suite, sans attendre `pendantS` (initiative de l'utilisateur). Ex. R1 : lieu = bus.
+   */
+  confirmation?: Condition[];
   action: Action;
   typesAdaptation: TypeAdaptation[];
   initiative: Initiative;

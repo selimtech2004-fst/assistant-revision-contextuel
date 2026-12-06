@@ -41,6 +41,8 @@ const VARIABLES_NUMERIQUES: readonly Variable[] = [
   'minutesAvantCours',
 ];
 const HEURE = /^\d{2}:\d{2}(:\d{2})?$/;
+/** Plage horaire de l'opérateur `entre` : « 22:00-06:00 ». */
+const PLAGE = /^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/;
 
 const estObjet = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const dans = <T extends string>(liste: readonly T[], x: unknown): x is T => typeof x === 'string' && (liste as readonly string[]).includes(x);
@@ -71,7 +73,12 @@ function validerConditions(brut: unknown, ou: string): Condition[] {
     if (!estObjet(c)) throw new RefusRegles(`${ici} : condition illisible.`);
     if (!dans(VARIABLES, c['variable'])) throw new RefusRegles(`${ici} : variable inconnue « ${String(c['variable'])} ».`);
     if (!dans(OPERATEURS, c['operateur'])) throw new RefusRegles(`${ici} : opérateur inconnu « ${String(c['operateur'])} ».`);
-    if (!valeurValide(c['variable'], c['valeur'])) {
+    if (c['operateur'] === 'entre') {
+      if (c['variable'] !== 'heure') throw new RefusRegles(`${ici} : « entre » ne s'emploie qu'avec l'heure.`);
+      if (typeof c['valeur'] !== 'string' || !PLAGE.test(c['valeur'])) {
+        throw new RefusRegles(`${ici} : plage « ${String(c['valeur'])} » mal écrite (attendu : 22:00-06:00).`);
+      }
+    } else if (!valeurValide(c['variable'], c['valeur'])) {
       throw new RefusRegles(`${ici} : valeur « ${String(c['valeur'])} » impossible pour ${c['variable']}.`);
     }
     return { variable: c['variable'], operateur: c['operateur'], valeur: c['valeur'] as Condition['valeur'] };
@@ -119,6 +126,9 @@ export function validerRegle(brut: unknown, position = 1): RegleEca {
   if (sortie !== undefined) {
     if (!estObjet(sortie) || !nombreValide(sortie['pendantS'])) throw new RefusRegles(`${ou} : sortie invalide.`);
     regle.sortie = { conditions: validerConditions(sortie['conditions'], `${ou} (sortie)`), pendantS: sortie['pendantS'] };
+  }
+  if (brut['confirmation'] !== undefined) {
+    regle.confirmation = validerConditions(brut['confirmation'], `${ou} (confirmation)`);
   }
   const exclut = brut['exclut'];
   if (exclut !== undefined) {
@@ -266,10 +276,12 @@ export function analyserRegle(scenario: Scenario, fichier: FichierRegles, catalo
   return { declenchements, conflits: [...conflits.values()] };
 }
 
-/** « R1–R7 » si les identifiants se suivent, sinon « R1, R3, R5 ». */
+/** « R1–R7 » si les identifiants se suivent (R1b compris, entre R1 et R2), sinon « R1, R3, R5 ». */
 export function plageIds(ids: readonly string[]): string {
-  const numeros = ids.map((id) => /^R(\d+)$/.exec(id)?.[1]).map(Number);
-  if (ids.length > 2 && numeros.every((n, i) => Number.isInteger(n) && (i === 0 || n === numeros[i - 1] + 1))) {
+  const numeros = ids.map((id) => /^R(\d+)[a-z]?$/.exec(id)?.[1]).map(Number);
+  const suivent = (n: number, i: number) =>
+    i === 0 || n === numeros[i - 1] + 1 || (n === numeros[i - 1] && /[a-z]$/.test(ids[i]));
+  if (ids.length > 2 && numeros.every((n, i) => Number.isInteger(n) && suivent(n, i))) {
     return `${ids[0]}–${ids.at(-1)}`;
   }
   return ids.join(', ') || 'aucune règle';

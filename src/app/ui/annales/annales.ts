@@ -3,6 +3,9 @@
 import { QuestionAnnale, SujetAnnales } from '../../modele';
 
 /** Version courte (« partie 1 ») : les premières questions tant que leur durée tient dans `dureeMin`. */
+/** Rafraîchissement des chronomètres : l'horloge peut être accélérée (×60 : un quart de minute par pas). */
+export const PAS_CHRONO_MS = 250;
+
 export function questionsDuSujet(sujet: SujetAnnales, dureeMin: number | null): QuestionAnnale[] {
   if (dureeMin === null || dureeMin >= sujet.dureeMin) return sujet.questions;
   const retenues: QuestionAnnale[] = [];

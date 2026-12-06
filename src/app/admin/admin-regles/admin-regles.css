@@ -769,3 +769,14 @@ select.mono {
     transition: none;
   }
 }
+
+/* Plage horaire (« entre 22:00 et 06:00 ») : deux heures côte à côte. */
+.plage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plage input {
+  min-width: 0;
+}

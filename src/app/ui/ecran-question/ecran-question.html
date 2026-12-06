@@ -1,56 +1,77 @@
-<div class="dessous seyes" aria-hidden="true">
-  <div class="puces mono">
-    @for (p of puces(); track $index) {
-      <span>{{ p.texte }}</span>
+<div class="cadre">
+  <div class="dessous seyes">
+    <div class="puces mono" aria-hidden="true">
+      @for (p of puces(); track $index) {
+        <span>{{ p.texte }}</span>
+      }
+    </div>
+    <span class="dessous-titre">Affichage sûr</span>
+    <span class="dessous-texte">Texte simple, sans son, en attendant votre confirmation.</span>
+    <span class="dessous-carte" aria-hidden="true"></span>
+
+    <!-- Ordinateur : ce que disent les capteurs, à côté de la question. -->
+    <dl class="capteurs" aria-label="Ce que disent les capteurs">
+      @for (c of capteurs(); track c.nom) {
+        <div class="capteur" [class.doute]="c.doute">
+          <dt>{{ c.nom }}</dt>
+          <dd>
+            <span class="mono valeur">{{ c.valeur }}</span>
+            <span class="mono detail">{{ c.detail }}</span>
+          </dd>
+        </div>
+      }
+    </dl>
+    @for (m of motifs(); track m) {
+      <p class="motif">{{ m }}</p>
     }
   </div>
-  <span class="dessous-titre">Affichage sûr</span>
-  <span class="dessous-texte">Texte simple, sans son, en attendant votre confirmation.</span>
-  <span class="dessous-carte"></span>
+
+  <section class="feuille" role="dialog" aria-labelledby="question-titre">
+    <span class="poignee" aria-hidden="true"></span>
+    <span class="mono etiquette" [class.correction]="!proposition()">{{ etiquette() }}</span>
+    <div class="titres">
+      <h1 id="question-titre">{{ titre() }}</h1>
+      <p>{{ message() }}</p>
+    </div>
+
+    @if (questions().includes('lieu')) {
+      <fieldset>
+        <legend>Lieu</legend>
+        <div class="grille">
+          @for (l of lieux(); track l.valeur) {
+            <button type="button" class="choix" [attr.aria-pressed]="lieuChoisi() === l.valeur" (click)="choisirLieu(l.valeur)">
+              <span>{{ l.texte }}</span>
+              @if (l.suggestion) {
+                &ngsp;<span class="mono suggestion">{{ l.suggestion }}</span>
+              }
+            </button>
+          }
+        </div>
+        @if (lieuxMasques()) {
+          <button type="button" class="lien autre-lieu" (click)="tousLesLieux.set(true)">Autre lieu</button>
+        }
+      </fieldset>
+    }
+
+    @if (ambianceVisible()) {
+      <fieldset>
+        <legend>Autour de vous</legend>
+        <div class="segments">
+          @for (a of ambiances; track a.valeur) {
+            <button type="button" [attr.aria-pressed]="ambianceChoisie() === a.valeur" (click)="choisirAmbiance(a.valeur)">
+              {{ a.texte }}
+            </button>
+          }
+        </div>
+        @if (mesureBruit(); as m) {
+          <span class="mono mesure">{{ m }}</span>
+        }
+      </fieldset>
+    }
+
+    <div class="boutons">
+      <button type="button" class="principal" [disabled]="!pret()" (click)="envoyer()">{{ accepter() }}</button>
+      <button type="button" class="lien" (click)="refuser.emit()">{{ refus() }}</button>
+    </div>
+  </section>
 </div>
-
-<section class="feuille" role="dialog" aria-labelledby="question-titre">
-  <span class="poignee" aria-hidden="true"></span>
-  <span class="mono etiquette" [class.correction]="!proposition()">{{ etiquette() }}</span>
-  <div class="titres">
-    <h1 id="question-titre">{{ titre() }}</h1>
-    <p>{{ message() }}</p>
-  </div>
-
-  @if (questions().includes('lieu')) {
-    <fieldset>
-      <legend>Lieu</legend>
-      <div class="grille">
-        @for (l of lieux(); track l.valeur) {
-          <button type="button" class="choix" [attr.aria-pressed]="lieuChoisi() === l.valeur" (click)="lieuChoisi.set(l.valeur)">
-            <span>{{ l.texte }}</span>
-            @if (l.suggestion) {
-              &ngsp;<span class="mono suggestion">{{ l.suggestion }}</span>
-            }
-          </button>
-        }
-      </div>
-      @if (lieuxMasques()) {
-        <button type="button" class="lien autre-lieu" (click)="tousLesLieux.set(true)">Autre lieu</button>
-      }
-    </fieldset>
-  }
-
-  @if (ambianceVisible()) {
-    <fieldset>
-      <legend>Autour de vous</legend>
-      <div class="segments">
-        @for (a of ambiances; track a.valeur) {
-          <button type="button" [attr.aria-pressed]="ambianceChoisie() === a.valeur" (click)="ambianceChoisie.set(a.valeur)">
-            {{ a.texte }}
-          </button>
-        }
-      </div>
-    </fieldset>
-  }
-
-  <div class="boutons">
-    <button type="button" class="principal" [disabled]="!pret()" (click)="envoyer()">{{ accepter() }}</button>
-    <button type="button" class="lien" (click)="refuser.emit()">{{ refus() }}</button>
-  </div>
-</section>

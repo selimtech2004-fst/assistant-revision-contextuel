@@ -10,6 +10,7 @@
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+  container: coque / inline-size;
   background: var(--fond);
   color: var(--texte);
 }
@@ -206,4 +207,64 @@
   border: 0;
   background: var(--texte);
   color: var(--fond);
+}
+
+/* Retour de « Combien de temps avez-vous ? » : une ligne sous l'accueil, au-dessus de la barre de navigation. */
+.retour {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 16px;
+  border-top: 1px solid var(--bordure);
+  background: var(--surface-accent);
+  color: var(--texte);
+  animation: montee-feuille var(--duree-apparition) ease-out;
+}
+
+.retour svg {
+  flex: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.retour p {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.retour button {
+  flex: none;
+  min-width: var(--cible-min);
+  min-height: var(--cible-min);
+  border: 1.5px solid var(--texte);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texte);
+  font-weight: 700;
+}
+
+/* Ordinateur : les écrans pensés pour une colonne (lecture, activités, réglages) restent une colonne centrée. */
+@container coque (min-width: 1000px) {
+  app-ecran-pourquoi,
+  app-ecran-profil,
+  app-ecran-progres,
+  app-ecran-activites,
+  app-ecran-mes-cartes,
+  app-ecran-flashcard,
+  app-ecran-qcm,
+  app-ecran-resume,
+  app-ecran-annales {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+    border-inline: 1px solid var(--bordure-douce);
+  }
 }

@@ -19,7 +19,7 @@ import {
 } from '@angular/core';
 
 import { CatalogueActivites } from '../../modele';
-import { NAVIGATEUR } from '../../context/sources/navigateur';
+import { HorlogeApplication } from '../../context/horloge-application';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
 import { SuiviRevision } from '../suivi/suivi-revision';
@@ -38,8 +38,9 @@ export class EcranQcm {
   private readonly contenus = inject(ContenusRevision);
   private readonly injector = inject(Injector);
   private readonly suivi = inject(SuiviRevision);
-  private readonly navigateur = inject(NAVIGATEUR);
-  private debut = this.navigateur.maintenant();
+  /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
+  private readonly horlogeApp = inject(HorlogeApplication);
+  private debut = this.horlogeApp.maintenant();
 
   readonly titre = input('QCM');
   /** QCM rapide : les premières questions seulement. */
@@ -117,7 +118,7 @@ export class EcranQcm {
   protected recommencer(): void {
     this.index.set(0);
     this.reponses.set([]);
-    this.debut = this.navigateur.maintenant();
+    this.debut = this.horlogeApp.maintenant();
     afterNextRender(() => this.enonce()?.nativeElement.focus(), { injector: this.injector });
   }
 

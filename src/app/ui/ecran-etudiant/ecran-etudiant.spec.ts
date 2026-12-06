@@ -107,11 +107,25 @@ describe('écran de l’étudiant', () => {
     expect(vue()).toBe('app-ecran-standard');
   });
 
-  it('« J’ai peu de temps » déclenche R4 (séance courte)', async () => {
+  it('« Combien de temps avez-vous ? » : 5, 10, 15, 20 min ; règle le temps disponible, reclasse, et répond toujours', async () => {
     await ouvrir(s1Json, 2);
-    await cliquer("J'ai peu de temps");
+    await cliquer('Combien de temps ?');
+    expect(vue()).toBe('app-ecran-temps');
+    expect(texte('#temps-titre')).toBe('Combien de temps avez-vous ?');
+    expect(textes('.duree')).toEqual(['5 min', '10 min', '15 min', '20 min']);
+    await cliquer('10 min');
+    expect(vue()).toBe('app-ecran-transport');
+    expect(service.etape()?.contexte.valeurs.tempsDisponibleMin).toBe(10);
     expect(service.configuration()?.seanceCourte).toBe(true);
-    expect(bouton("J'ai peu de temps")).toBeUndefined();
+    expect(texte('.retour p')).toMatch(/^Avec 10 min : .+ en tête · séance courte de 10 cartes/);
+
+    // Même réponse une seconde fois : rien ne change, mais l'écran le dit.
+    await cliquer('OK');
+    expect(ecran.querySelector('.retour')).toBeNull();
+    await cliquer('Combien de temps ?');
+    expect(texte('.actuel')).toBe('Votre dernière réponse : il reste 10 min.');
+    await cliquer('10 min');
+    expect(texte('.retour p')).toMatch(/^Avec 10 min : rien ne change, .+ reste en tête\.$/);
   });
 
   it('« Pourquoi ? » : règle, valeurs avec confiance, conditions, classement avec scores et exclusions', async () => {
@@ -124,15 +138,15 @@ describe('écran de l’étudiant', () => {
       'Règle R1 · 08:42 · décidé par le système',
       'Adaptation : présentation + interaction',
     ]);
-    expect(textes('.valeur-nom').slice(0, 2)).toEqual(['Vitesse · GPS', 'Bruit · micro']);
-    expect(textes('.valeur-texte').slice(0, 2)).toEqual(['25 km/h', '82 dB']);
+    expect(textes('.valeur-nom')[0]).toBe('Vitesse · GPS');
+    expect(textes('.valeur-texte')[0]).toBe('25 km/h');
     expect(textes('.confiance .mono')[0]).toMatch(/^0,\d\d$/);
-    expect(texte('.condition')).toBe('SI vitesse > 15 km/h ET bruit ≥ 70 dB pendant 30 s ALORS mode transport');
+    expect(texte('.condition')).toBe('SI vitesse > 15 km/h pendant 30 s ALORS mode transport');
     expect(textes('.activite-nom')[0]).toBe('Flashcards');
-    expect(textes('.activite-barre')[0]).toBe('R1 +40 · mobile +20');
-    expect(textes('.activite-score')[0]).toBe('60');
+    expect(textes('.activite-barre')[0]).toBe('R1 +40 · R1b +20 · mobile +20');
+    expect(textes('.activite-score')[0]).toBe('80');
     const annales = textes('.activite-nom').indexOf('Annales 2025');
-    expect([textes('.activite-barre')[annales], textes('.activite-score')[annales]]).toEqual(['exclue : 20 min > 18 min', '—']);
+    expect([textes('.activite-barre')[annales], textes('.activite-score')[annales]]).toEqual(['exclue : 20 min > 18 min · R1 : en déplacement', '—']);
     expect(ecran.querySelectorAll('.activite.exclue .hachure').length).toBeGreaterThan(0);
     expect(textes('.boutons button')).toEqual(['Affichage standard', 'Garder ce mode']);
     await cliquer('Garder ce mode');

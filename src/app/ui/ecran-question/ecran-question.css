@@ -1,10 +1,23 @@
-/* Maquette EcranIncertain : la feuille monte sur un affichage sûr voilé. Uniquement des variables. */
+/*
+ * Maquette EcranIncertain : la feuille monte sur un affichage sûr voilé. Uniquement des variables.
+ * Tout l'écran défile d'un bloc (la feuille ne défile pas seule) : le haut de la question reste toujours atteignable,
+ * même sur un écran court. Ordinateur (conteneur ≥ 760 px) : deux colonnes, capteurs à gauche, question à droite.
+ */
 :host {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--encre);
+  overflow-y: auto;
   color: var(--texte);
+  container: question / inline-size;
+}
+
+.cadre {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+  background: var(--encre);
 }
 
 .dessous {
@@ -12,7 +25,10 @@
   flex: none;
   flex-direction: column;
   gap: 16px;
-  height: 268px;
+  box-sizing: border-box;
+  /* Plus court sur un petit écran, pour laisser la place à la question. */
+  height: min(268px, 30vh);
+  min-height: 150px;
   padding: 22px 20px 0 60px;
   color: var(--encre);
   opacity: 0.42;
@@ -53,17 +69,21 @@
   background: var(--papier);
 }
 
+/* Capteurs et motifs : seulement sur ordinateur. */
+.capteurs,
+.motif {
+  display: none;
+}
+
 .feuille {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 14px;
-  min-height: 0;
   margin-top: -20px;
   padding: 10px 20px 16px;
   border-radius: 20px 20px 0 0;
   background: var(--fond);
-  overflow-y: auto;
   animation: montee-feuille var(--duree-apparition) ease-out;
 }
 
@@ -185,6 +205,13 @@ legend {
   border-left: 1.5px solid var(--bordure);
 }
 
+.mesure {
+  display: block;
+  margin-top: 6px;
+  color: var(--texte-doux);
+  font-size: 11px;
+}
+
 .boutons {
   display: flex;
   flex-direction: column;
@@ -222,4 +249,111 @@ legend {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Ordinateur : l'affichage sûr devient une colonne lisible (capteurs, motif du doute), la question une carte. */
+@container question (min-width: 760px) {
+  .cadre {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 520px);
+    align-items: start;
+    gap: 40px;
+    width: 100%;
+    max-width: 1120px;
+    min-height: auto;
+    margin: 0 auto;
+    padding: 48px 40px;
+    background: transparent;
+  }
+
+  .dessous {
+    height: auto;
+    min-height: 0;
+    padding: 0 0 0 28px;
+    background: transparent;
+    color: var(--texte);
+    opacity: 1;
+    overflow: visible;
+  }
+
+  .dessous-titre {
+    font-size: 40px;
+  }
+
+  .dessous-carte {
+    display: none;
+  }
+
+  .capteurs {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    border: 1px solid var(--bordure);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+
+  .capteur {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .capteur + .capteur {
+    border-top: 1px solid var(--bordure-douce);
+  }
+
+  .capteur dt {
+    color: var(--texte-doux);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .capteur dd {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+  }
+
+  .valeur {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .detail {
+    color: var(--texte-doux);
+    font-size: 11px;
+  }
+
+  .capteur.doute .valeur {
+    color: var(--alerte-texte);
+  }
+
+  .motif {
+    display: block;
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: var(--alerte-fond);
+    color: var(--alerte-texte);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .feuille {
+    flex: none;
+    margin-top: 0;
+    padding: 24px 28px 18px;
+    border: 1px solid var(--bordure);
+    border-radius: 16px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+  }
+
+  .poignee {
+    display: none;
+  }
 }

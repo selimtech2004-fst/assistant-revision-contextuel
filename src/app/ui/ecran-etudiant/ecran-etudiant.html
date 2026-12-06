@@ -38,6 +38,9 @@
             (refuser)="accueil()"
           />
         }
+        @case ('temps') {
+          <app-ecran-temps class="vue" [attr.data-mode]="modeFeuille()" [etape]="e" (choisir)="declarerTemps($event)" (fermer)="accueil()" />
+        }
         @case ('pourquoi') {
           <app-ecran-pourquoi
             class="vue"
@@ -134,7 +137,8 @@
               (pourquoi)="ouvrir('pourquoi')"
               (annuler)="annuler($event)"
               (commencer)="commencer($event)"
-              (peuDeTemps)="peuDeTemps()"
+              (temps)="ouvrir('temps')"
+              (contexte)="ouvrir('contexte')"
               (reessayer)="reessayer.emit()"
             />
           } @else if (bureau()) {
@@ -148,6 +152,7 @@
               (pourquoi)="ouvrir('pourquoi')"
               (annuler)="annuler($event)"
               (commencer)="commencer($event)"
+              (temps)="ouvrir('temps')"
               (contexte)="ouvrir('contexte')"
               (profil)="ouvrir('profil')"
               (activites)="ouvrir('activites')"
@@ -165,7 +170,7 @@
               (pourquoi)="ouvrir('pourquoi')"
               (annuler)="annuler($event)"
               (commencer)="commencer($event)"
-              (peuDeTemps)="peuDeTemps()"
+              (temps)="ouvrir('temps')"
               (contexte)="ouvrir('contexte')"
               (profil)="ouvrir('profil')"
               (activites)="ouvrir('activites')"
@@ -174,6 +179,16 @@
             />
           }
         }
+      }
+    }
+
+    @if (retour(); as r) {
+      @if (vue() === 'accueil' && !propositionEcran()) {
+        <div class="retour" role="status">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          <p>{{ r }}</p>
+          <button type="button" (click)="retour.set(null)">OK</button>
+        </div>
       }
     }
 

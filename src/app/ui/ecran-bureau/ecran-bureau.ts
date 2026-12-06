@@ -19,9 +19,9 @@ import {
   untracked,
 } from '@angular/core';
 
-import { NAVIGATEUR } from '../../context/sources/navigateur';
+import { HorlogeApplication } from '../../context/horloge-application';
 import { CatalogueActivites, EtapeAssistant, LIBELLES_LIEUX, LIBELLES_RESEAUX, Lieu, Reseau } from '../../modele';
-import { chrono, dureeCourte, dureeLongue, enParties, planDuTemps, questionsDuSujet } from '../annales/annales';
+import { PAS_CHRONO_MS, chrono, dureeCourte, dureeLongue, enParties, planDuTemps, questionsDuSujet } from '../annales/annales';
 import { SessionAnnales } from '../annales/session-annales';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
@@ -45,7 +45,8 @@ export const DELAI_BROUILLON_MS = 1500;
 export class EcranBureau {
   private readonly session = inject(SessionAnnales);
   private readonly contenus = inject(ContenusRevision);
-  private readonly navigateur = inject(NAVIGATEUR);
+  /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
+  private readonly horlogeApp = inject(HorlogeApplication);
   private readonly suivi = inject(SuiviRevision);
   /** Épreuve rendue dans cette ouverture (la rendre de nouveau remplace le résultat). */
   private rendue: IdsEnregistrement | undefined;
@@ -63,6 +64,8 @@ export class EcranBureau {
   readonly pourquoi = output<void>();
   readonly annuler = output<string>();
   readonly commencer = output<string>();
+  /** Ouvre « Combien de temps avez-vous ? ». */
+  readonly demanderTemps = output<void>({ alias: 'temps' });
   readonly contexte = output<void>();
   readonly profil = output<void>();
   readonly ouvrirActivites = output<void>({ alias: 'activites' });
@@ -76,7 +79,7 @@ export class EcranBureau {
   /** Activité ouverte dans la colonne principale ; null : la recommandée. */
   private readonly ouverte = signal<string | null>(null);
   /** Horloge réelle, une fois par seconde, pour le chronomètre. */
-  private readonly maintenant = signal(this.navigateur.maintenant());
+  private readonly maintenant = signal(this.horlogeApp.maintenant());
   private brouillonEnAttente: ReturnType<typeof setTimeout> | null = null;
 
   private readonly contexteCourant = computed(() => this.etape().contexte);
@@ -208,7 +211,7 @@ export class EcranBureau {
         if (!this.numeros().includes(this.session.question())) this.session.aller(this.numeros()[0], this.numeros());
       });
     });
-    const tic = setInterval(() => this.maintenant.set(this.navigateur.maintenant()), 1000);
+    const tic = setInterval(() => this.maintenant.set(this.horlogeApp.maintenant()), PAS_CHRONO_MS);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(tic);
       if (this.brouillonEnAttente) this.enregistrer();
@@ -231,7 +234,7 @@ export class EcranBureau {
   protected rendre(): void {
     this.enregistrer();
     const t = this.travail();
-    const maintenant = this.navigateur.maintenant();
+    const maintenant = this.horlogeApp.maintenant();
     const ecoulees = this.session.ecoulees(maintenant);
     const questions = this.questions();
     const repondues = questions.filter((q) => this.session.reponse(q.numero).trim()).length;
@@ -262,7 +265,7 @@ export class EcranBureau {
   protected enregistrer(): void {
     if (this.brouillonEnAttente) clearTimeout(this.brouillonEnAttente);
     this.brouillonEnAttente = null;
-    this.session.enregistrer(this.session.horloge(this.navigateur.maintenant()));
+    this.session.enregistrer(this.session.horloge(this.horlogeApp.maintenant()));
   }
 
   protected ouvrir(id: string, type: string): void {

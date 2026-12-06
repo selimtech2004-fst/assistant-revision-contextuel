@@ -51,7 +51,7 @@ describe('ReglesLocales : règles modifiées gardées dans la base locale', () =
 
   it('premier lancement : rules.json est copié dans la base, et rien n’est « modifié »', async () => {
     const regles = await creer();
-    expect(regles.regles).toHaveLength(7);
+    expect(regles.regles).toHaveLength(8);
     expect(service.modifiees()).toBe(false);
     expect(await enBase()).toEqual(regles);
     expect(await service.charger()).toBe(regles);
@@ -75,11 +75,11 @@ describe('ReglesLocales : règles modifiées gardées dans la base locale', () =
     expect(service.ajoutees()).toEqual(['R8']);
     expect(service.differences()).toEqual(['R8 ajoutée']);
     // L'ordre du fichier est gardé (la base, elle, range par identifiant).
-    expect((await enBase())!.regles.map((r) => r.id)).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8']);
+    expect((await enBase())!.regles.map((r) => r.id)).toEqual(['R1', 'R1b', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8']);
     service.revenirAOrigine();
-    expect(service.regles()!.regles).toHaveLength(7);
+    expect(service.regles()!.regles).toHaveLength(8);
     expect(service.ajoutees()).toEqual([]);
-    expect((await enBase())!.regles).toHaveLength(7);
+    expect((await enBase())!.regles).toHaveLength(8);
   });
 
   it('les règles modifiées reviennent au lancement suivant', async () => {
@@ -90,19 +90,19 @@ describe('ReglesLocales : règles modifiées gardées dans la base locale', () =
     http.verify();
 
     await creer({ moteur: memeBase });
-    expect(service.regles()!.regles[2].active).toBe(false);
+    expect(service.regles()!.regles[3].active).toBe(false);
     expect(service.differences()).toEqual(['R3 désactivée']);
   });
 
   it('reprend les règles modifiées par l’ancienne version (localStorage), si elles sont valides', async () => {
     const sansR3 = donneesRegles();
-    sansR3.regles[2].active = false;
+    sansR3.regles[3].active = false;
     const regles = await creer({ ancien: { [ANCIENNES_CLES.regles]: JSON.stringify(sansR3) } });
-    expect(regles.regles[2].active).toBe(false);
+    expect(regles.regles[3].active).toBe(false);
     expect(service.differences()).toEqual(['R3 désactivée']);
     http.verify();
 
-    expect((await creer({ ancien: { [ANCIENNES_CLES.regles]: '{"regles": "non"}' } })).regles).toHaveLength(7);
+    expect((await creer({ ancien: { [ANCIENNES_CLES.regles]: '{"regles": "non"}' } })).regles).toHaveLength(8);
     expect(service.modifiees()).toBe(false);
   });
 
@@ -113,7 +113,7 @@ describe('ReglesLocales : règles modifiées gardées dans la base locale', () =
     http.verify();
     await creer({ moteur });
     expect(service.modifiees()).toBe(false);
-    expect(service.regles()!.regles).toHaveLength(7);
+    expect(service.regles()!.regles).toHaveLength(8);
   });
 
   it('rules.json republié alors que rien n’avait été modifié : la nouvelle version s’applique et remplace la copie', async () => {
@@ -131,13 +131,13 @@ describe('ReglesLocales : règles modifiées gardées dans la base locale', () =
   it('import : un rules.json valide remplace les règles ; un fichier invalide est refusé sans rien changer', async () => {
     await creer();
     const importe = donneesRegles();
-    importe.regles = importe.regles.slice(0, 3);
-    expect(service.importer(JSON.stringify(importe)).regles).toHaveLength(3);
+    importe.regles = importe.regles.slice(0, 4);
+    expect(service.importer(JSON.stringify(importe)).regles).toHaveLength(4);
     expect(service.differences()).toEqual(['R4 supprimée', 'R5 supprimée', 'R6 supprimée', 'R7 supprimée']);
     expect(() => service.importer('pas du json')).toThrow('Le fichier n’est pas du JSON valide.');
     expect(() => service.importer('{"regles": []}')).toThrow('seuilConfiance');
-    expect(service.regles()!.regles).toHaveLength(3);
-    expect((await enBase())!.regles).toHaveLength(3);
+    expect(service.regles()!.regles).toHaveLength(4);
+    expect((await enBase())!.regles).toHaveLength(4);
   });
 
   it('export : le rules.json en vigueur, relisible tel quel', async () => {
@@ -146,7 +146,7 @@ describe('ReglesLocales : règles modifiées gardées dans la base locale', () =
     const texte = service.exporter();
     expect(texte.endsWith('}\n')).toBe(true);
     const relu = JSON.parse(texte);
-    expect(relu.regles[6]).toMatchObject({ id: 'R7', active: false });
+    expect(relu.regles[7]).toMatchObject({ id: 'R7', active: false });
     service.revenirAOrigine();
     service.importer(texte);
     expect(service.differences()).toEqual(['R7 désactivée']);
@@ -164,7 +164,7 @@ describe('ReglesLocales : règles modifiées gardées dans la base locale', () =
     await admin.charger();
     admin.basculer('R2');
     await admin.enregistrement();
-    await vi.waitFor(() => expect(ici.regles()!.regles[1].active).toBe(false));
+    await vi.waitFor(() => expect(ici.regles()!.regles[2].active).toBe(false));
     expect(ici.differences()).toEqual(['R2 désactivée']);
     admin.revenirAOrigine();
     await admin.enregistrement();

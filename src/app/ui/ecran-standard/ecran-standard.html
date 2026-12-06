@@ -51,6 +51,7 @@
 </header>
 
 <div class="corps">
+  <div class="principale">
   @for (n of notes(); track n.texte) {
     @if (n.icone === 'hors-ligne' && reessai(); as r) {
       <div class="note note--action">
@@ -122,12 +123,14 @@
 
   <div class="actions">
     <button type="button" class="secondaire" (click)="pourquoi.emit()">Pourquoi ?</button>
-    @if (!configuration().seanceCourte && !configuration().affichageSur) {
-      <button type="button" class="secondaire" (click)="peuDeTemps.emit()">J'ai peu de temps</button>
+    @if (!configuration().affichageSur) {
+      <button type="button" class="secondaire" (click)="demanderTemps.emit()">Combien de temps ?</button>
     }
     @for (a of annulations(); track a.regle) {
       <button type="button" class="secondaire annuler" (click)="annuler.emit(a.regle)">{{ a.texte }}</button>
     }
+  </div>
+
   </div>
 
   <section class="autres" aria-labelledby="autres-titre">

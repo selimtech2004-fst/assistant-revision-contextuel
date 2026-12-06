@@ -62,6 +62,7 @@ import {
   brouillonVide,
   genreValeur,
   nouvelleCle,
+  PLAGE_PAR_DEFAUT,
   operateursPour,
   regleDuBrouillon,
   valeurParDefaut,
@@ -348,6 +349,9 @@ export class AdminRegles implements OnInit {
           suite.valeur = valeurParDefaut(changement.variable);
           if (!operateursPour(changement.variable).includes(suite.operateur)) suite.operateur = '=';
         }
+        // Plage horaire : deux heures « 22:00-06:00 » ; en la quittant, on garde l'heure de début.
+        if (changement.operateur === 'entre' && c.operateur !== 'entre') suite.valeur = PLAGE_PAR_DEFAUT;
+        else if (changement.operateur && changement.operateur !== 'entre' && c.operateur === 'entre') suite.valeur = c.valeur.split('-')[0];
         return suite;
       }),
     }));

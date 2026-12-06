@@ -70,6 +70,8 @@ export interface Echantillon extends ContexteBrut {
   cachee?: boolean;
   /** Pourquoi cette mesure cachée existe. */
   note?: string;
+  /** Relevé « heure seule » envoyé par le lecteur entre deux états (jamais écrit dans un scénario JSON). */
+  horloge?: boolean;
   /** Phrase affichée sous le téléphone pendant la démo. */
   legende?: string;
   /** Réponse de l'étudiant à cet instant, appliquée avant le traitement du relevé. */

@@ -67,7 +67,7 @@ export interface LecturesReelles {
 
 @Injectable({ providedIn: 'root' })
 export class SourceNavigateur implements SourceContexte {
-  /** Un relevé par seconde d'horloge réelle. */
+  /** Un relevé par seconde d'horloge réelle au plus, et un à chaque minute pleine de l'horloge (22:00:00 pile en ×60). */
   static readonly PERIODE_MS = 1000;
   static readonly DELAI_VERIFICATION_MS = 4000;
   /** Niveaux du micro moyennés (un toutes les 500 ms) : 2 s. */
@@ -81,7 +81,7 @@ export class SourceNavigateur implements SourceContexte {
   private readonly localisation = inject(Localisation);
   private readonly stockage = inject(STOCKAGE);
   private readonly diffuseur = new Diffuseur();
-  private minuterie: ReturnType<typeof setInterval> | null = null;
+  private minuterie: ReturnType<typeof setTimeout> | null = null;
   private desabonnerNavigateur: (() => void) | null = null;
   private arretMicro: (() => void) | null = null;
   private niveauxMicro: number[] = [];
@@ -126,11 +126,11 @@ export class SourceNavigateur implements SourceContexte {
     this.localisation.suivre(() => this.publier());
     this.actualiserCapteursReels();
     void this.lireBatterie();
-    this.minuterie = setInterval(() => this.publier(), SourceNavigateur.PERIODE_MS);
+    this.planifier();
   }
 
   arreter(): void {
-    if (this.minuterie !== null) clearInterval(this.minuterie);
+    if (this.minuterie !== null) clearTimeout(this.minuterie);
     this.minuterie = null;
     this.desabonnerNavigateur?.();
     this.desabonnerNavigateur = null;
@@ -171,6 +171,7 @@ export class SourceNavigateur implements SourceContexte {
       depuis: this.navigateur.maintenant().getTime(),
     });
     this.publier();
+    this.planifier();
   }
 
   /** Règle l'horloge (« HH:MM ») le même jour : la session repart de cette heure, à la même vitesse. */
@@ -181,12 +182,14 @@ export class SourceNavigateur implements SourceContexte {
     cible.setHours(Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60, 0);
     this._horloge.update((h) => ({ ...h, reel: false, base: cible.getTime(), depuis: this.navigateur.maintenant().getTime() }));
     this.reinitialiser();
+    this.planifier();
   }
 
   /** Retour à l'heure réelle, à vitesse normale : la session repart. */
   heureReelle(): void {
     this._horloge.set({ reel: true, acceleration: 1, base: 0, depuis: 0 });
     this.reinitialiser();
+    this.planifier();
   }
 
   /** Change une valeur simulée et envoie aussitôt un relevé (nouvelle session si le terminal ou l'examen change). */
@@ -328,6 +331,24 @@ export class SourceNavigateur implements SourceContexte {
         this.publier();
         return;
     }
+  }
+
+  /**
+   * Prochain relevé : dans une seconde réelle, ou plus tôt si l'horloge passe une minute pleine avant
+   * (en ×60, chaque relevé tombe sur hh:mm:00 : le mode soir arrive à 22:00:00, pas à 22:00:40).
+   */
+  private planifier(): void {
+    if (this.minuterie !== null) clearTimeout(this.minuterie);
+    this.minuterie = null;
+    if (!this._actif()) return;
+    const { acceleration } = this._horloge();
+    const avantMinuteMs = 60_000 - (this.maintenant().getTime() % 60_000);
+    const delai = Math.min(SourceNavigateur.PERIODE_MS, Math.ceil(avantMinuteMs / acceleration) + 2);
+    this.minuterie = setTimeout(() => {
+      this.minuterie = null;
+      this.publier();
+      this.planifier();
+    }, delai);
   }
 
   private async lireBatterie(): Promise<void> {

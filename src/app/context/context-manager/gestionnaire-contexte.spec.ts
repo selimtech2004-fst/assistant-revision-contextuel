@@ -261,6 +261,7 @@ describe('gestionnaire de contexte : règles de fonctionnement', () => {
     const g = new GestionnaireContexte(regles, mobile);
     const bus = (h: string) =>
       releve(h, (r) => {
+        r.environnement.lieu.valeur = 'bus';
         r.environnement.vitesseKmh.valeur = 25;
         r.environnement.bruitDb.valeur = 82;
       });

@@ -51,7 +51,7 @@
             <span class="lieu">{{ courant()?.libelle ?? 'Chargement…' }}</span>
             <span class="mono discret">État {{ indice() + 1 }} / {{ etats().length }} · t = {{ courant()?.t ?? 0 }} s</span>
             @if (defilement(); as d) {
-              <span class="mono accelere">TEMPS ACCÉLÉRÉ · ×{{ d.facteur }} jusqu'à {{ etats()[indice() + 1]?.heure?.slice(0, 5) }}</span>
+              <span class="mono accelere">TEMPS ACCÉLÉRÉ · ×{{ d.facteur }} jusqu'à {{ d.jusqua }}</span>
             }
           </div>
         </div>

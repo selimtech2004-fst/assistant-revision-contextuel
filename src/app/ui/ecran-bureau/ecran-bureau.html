@@ -41,6 +41,7 @@
       <span class="affichage-texte"><strong>Affichage complet.</strong> {{ phraseAffichage() }}</span>
       <div class="affichage-boutons">
         <button type="button" class="contour-bleu" (click)="pourquoi.emit()">Pourquoi ?</button>
+        <button type="button" class="contour-bleu" (click)="demanderTemps.emit()">Combien de temps ?</button>
         @for (a of annulations(); track a.regle) {
           <button type="button" class="contour-bleu discret" (click)="annuler.emit(a.regle)">{{ a.texte }}</button>
         }

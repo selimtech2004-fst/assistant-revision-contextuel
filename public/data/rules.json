@@ -11,11 +11,7 @@
     "batterieFaible": 20,
     "coursImminentMin": 3
   },
-  "exclusions": {
-    "dureeSuperieureAuTemps": true,
-    "audioSiBruitDbAuMoins": 70,
-    "enLigneSiHorsLigne": true
-  },
+  "exclusions": { "dureeSuperieureAuTemps": true, "audioSiBruitDbAuMoins": 70, "enLigneSiHorsLigne": true },
   "bonusTerminal": [
     { "terminal": "mobile", "type": "flashcards", "points": 20 },
     { "terminal": "tablette", "type": "resume", "points": 20 },
@@ -28,23 +24,34 @@
   "regles": [
     {
       "id": "R1",
-      "nom": "Mode transport",
+      "nom": "En déplacement",
       "active": true,
       "evenement": "vitesse-mise-a-jour",
-      "conditions": [
-        { "variable": "vitesseKmh", "operateur": ">", "valeur": 15 },
-        { "variable": "bruitDb", "operateur": ">=", "valeur": 70 }
-      ],
+      "conditions": [{ "variable": "vitesseKmh", "operateur": ">", "valeur": 15 }],
       "pendantS": 30,
       "sortie": {
         "conditions": [{ "variable": "vitesseKmh", "operateur": "<", "valeur": 5 }],
         "pendantS": 120
       },
+      "confirmation": [{ "variable": "lieu", "operateur": "=", "valeur": "bus" }],
       "action": "mode-transport",
       "typesAdaptation": ["presentation", "interaction"],
       "initiative": "systeme",
       "poids": [{ "type": "flashcards", "points": 40 }],
-      "explication": "Trajet détecté dans un lieu bruyant : écran simplifié, gros boutons, son coupé."
+      "exclut": ["annales"],
+      "explication": "Vous vous déplacez depuis 30 s : une colonne, gros boutons, activités courtes, pas d'annales à rédiger."
+    },
+    {
+      "id": "R1b",
+      "nom": "Lieu bruyant",
+      "active": true,
+      "evenement": "bruit-mis-a-jour",
+      "conditions": [{ "variable": "bruitDb", "operateur": ">=", "valeur": 70 }],
+      "action": "couper-son",
+      "typesAdaptation": ["presentation", "contenu"],
+      "initiative": "systeme",
+      "poids": [{ "type": "flashcards", "points": 20 }],
+      "explication": "Lieu bruyant (70 dB ou plus) : son coupé, activités visuelles en tête."
     },
     {
       "id": "R2",
@@ -83,7 +90,7 @@
       "typesAdaptation": ["contenu"],
       "initiative": "utilisateur",
       "poids": [{ "type": "flashcards", "points": 30 }],
-      "explication": "Vous avez demandé une séance courte : 10 cartes."
+      "explication": "Vous avez indiqué peu de temps : séance courte de 10 cartes."
     },
     {
       "id": "R5",
@@ -94,10 +101,7 @@
       "action": "annales-en-tete",
       "typesAdaptation": ["contenu"],
       "initiative": "systeme",
-      "poids": [
-        { "type": "annales", "points": 30 },
-        { "type": "qcm", "points": 30 }
-      ],
+      "poids": [{ "type": "annales", "points": 30 }, { "type": "qcm", "points": 30 }],
       "explication": "Examen dans 3 jours ou moins : l'entraînement à l'examen passe en tête, avec le badge J-n."
     },
     {
@@ -118,7 +122,7 @@
       "active": true,
       "evenement": "heure-mise-a-jour",
       "conditions": [
-        { "variable": "heure", "operateur": ">=", "valeur": "22:00" },
+        { "variable": "heure", "operateur": "entre", "valeur": "22:00-06:00" },
         { "variable": "lieu", "operateur": "=", "valeur": "maison" }
       ],
       "action": "mode-soir",
@@ -126,7 +130,7 @@
       "initiative": "systeme",
       "poids": [{ "type": "resume", "points": 20 }],
       "exclut": ["annales", "qcm"],
-      "explication": "Tard le soir à la maison : écran chaud, on relit l'essentiel sans nouvel exercice."
+      "explication": "La nuit à la maison (de 22:00 à 06:00) : écran chaud, on relit l'essentiel sans nouvel exercice."
     }
   ]
 }

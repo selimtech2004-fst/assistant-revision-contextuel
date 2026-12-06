@@ -40,7 +40,7 @@
         }
       } @else {
         <p class="score">Rien à reprendre</p>
-        <span class="mono detail">Aucune carte commencée pendant ce trajet.</span>
+        <span class="mono detail">Aucune carte commencée pendant {{ trajet().some((a) => a.ton === 'transport') ? 'ce trajet' : 'cette session' }}.</span>
       }
     </div>
   </article>
@@ -55,6 +55,12 @@
           </li>
         }
       </ol>
+    </section>
+  } @else {
+    <!-- Ordinateur seulement : la colonne de droite dit qu'il n'y a pas eu d'adaptation (pas de colonne vide). -->
+    <section class="trajet trajet--vide" aria-labelledby="trajet-titre">
+      <h2 id="trajet-titre">Votre session</h2>
+      <p>Aucune adaptation pendant cette session : l'écran est resté tel quel jusqu'au rappel du cours.</p>
     </section>
   }
   <div class="boutons">

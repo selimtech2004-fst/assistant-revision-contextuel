@@ -212,6 +212,9 @@ export class MoteurRegles {
     if (!r.active) return ['desactivee', 'désactivée dans rules.json'];
     if (active && this._annulees.has(r.id)) return ['annulee', "effet annulé par l'étudiant jusqu'à la fin de la règle"];
     if (active && !etaitActive) {
+      if (maintenu?.parEtudiant && r.confirmation) {
+        return ['declenchee', `confirmé par l'étudiant (${r.confirmation.map(texteCondition).join(' et ')}), sans attendre ${texteDuree(r.pendantS ?? 0)}`];
+      }
       if (maintenu) return ['declenchee', `conditions vraies depuis ${texteDuree(maintenu.dureeEntreeS ?? 0)}`];
       return ['declenchee', `${LIBELLES_EVENEMENTS[r.evenement]} et conditions vraies`];
     }

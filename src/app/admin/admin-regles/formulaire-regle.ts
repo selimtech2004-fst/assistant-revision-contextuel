@@ -42,10 +42,15 @@ export function genreValeur(variable: Variable): GenreValeur {
   }
 }
 
-/** Lieu, réseau, oui/non : seulement = et ≠. */
+/** Lieu, réseau, oui/non : seulement = et ≠. « entre » (plage horaire, ex. 22:00-06:00) : seulement pour l'heure. */
 export function operateursPour(variable: Variable): readonly Operateur[] {
-  return genreValeur(variable) === 'nombre' || genreValeur(variable) === 'heure' ? OPERATEURS : ['=', '!='];
+  const genre = genreValeur(variable);
+  if (genre === 'heure') return OPERATEURS;
+  return genre === 'nombre' ? OPERATEURS.filter((o) => o !== 'entre') : ['=', '!='];
 }
+
+/** Plage proposée quand on choisit « entre » : la nuit de R7. */
+export const PLAGE_PAR_DEFAUT = '22:00-06:00';
 
 /** Valeur proposée quand on choisit une variable. */
 export function valeurParDefaut(variable: Variable): string {
@@ -131,6 +136,11 @@ function convertir(c: ConditionSaisie, numero: number): Condition | string {
     case 'reseau':
       return (RESEAUX as readonly string[]).includes(texte) ? { variable: c.variable, operateur: c.operateur, valeur: texte } : `Condition ${numero} : réseau inconnu.`;
     case 'heure':
+      if (c.operateur === 'entre') {
+        return /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(texte)
+          ? { variable: c.variable, operateur: c.operateur, valeur: texte }
+          : `Condition ${numero} : plage HH:MM-HH:MM attendue.`;
+      }
       return /^\d{2}:\d{2}$/.test(texte) ? { variable: c.variable, operateur: c.operateur, valeur: texte } : `Condition ${numero} : heure HH:MM attendue.`;
   }
 }

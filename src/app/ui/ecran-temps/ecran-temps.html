@@ -1,0 +1,19 @@
+<section class="feuille" role="dialog" aria-labelledby="temps-titre">
+  <span class="poignee" aria-hidden="true"></span>
+  <span class="mono etiquette">R4 · INITIATIVE UTILISATEUR</span>
+  <div class="titres">
+    <h1 id="temps-titre">Combien de temps <span class="insecable">avez-vous&nbsp;?</span></h1>
+    <p>Les activités sont reclassées selon votre réponse. Le temps se décompte ensuite avec l’horloge.</p>
+    <p class="mono actuel">{{ actuel() }}</p>
+  </div>
+
+  <div class="durees">
+    @for (m of durees; track m) {
+      <button type="button" class="duree" [class.proche]="proche() === m" (click)="choisir.emit(m)">
+        <span class="mono nombre">{{ m }}</span>&ngsp;<span class="unite">min</span>
+      </button>
+    }
+  </div>
+
+  <button type="button" class="lien" (click)="fermer.emit()">Retour</button>
+</section>

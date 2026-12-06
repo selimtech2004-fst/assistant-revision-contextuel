@@ -3,6 +3,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  container: transport / inline-size;
   background: var(--fond);
   color: var(--texte);
 }
@@ -57,11 +58,32 @@
   overflow-y: auto;
 }
 
+.ligne-contexte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .ligne {
   color: var(--accent);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+.corriger {
+  flex: none;
+  min-width: var(--cible-min);
+  min-height: var(--cible-min);
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--texte);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .hors-ligne {
@@ -176,8 +198,10 @@
   letter-spacing: 0.1em;
 }
 
+/* Le mot le plus long (--lettres) tient dans la largeur : « FLASHCARDS » ne déborde plus sur un téléphone de 360 px. */
 .grand {
-  font-size: 66px;
+  font-size: clamp(30px, calc((100cqi - 48px) / (var(--lettres, 10) * 0.58)), 66px);
+  overflow-wrap: anywhere;
   font-weight: 900;
   font-stretch: 68%;
   letter-spacing: -0.01em;

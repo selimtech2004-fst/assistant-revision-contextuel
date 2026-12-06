@@ -58,10 +58,12 @@ export const SYMBOLES_OPERATEURS: Record<Operateur, string> = {
   '>=': '≥',
   '=': '=',
   '!=': '≠',
+  entre: 'entre',
 };
 
 export const LIBELLES_ACTIONS: Record<Action, string> = {
   'mode-transport': 'mode transport',
+  'couper-son': 'son coupé, activités visuelles',
   'proposer-economie': 'proposer le mode économie',
   'contenus-hors-ligne': 'contenus téléchargés seuls',
   'seance-courte': 'séance courte (10 cartes)',
@@ -79,7 +81,7 @@ export const LIBELLES_EVENEMENTS: Record<Evenement, string> = {
   'reseau-modifie': 'réseau modifié',
   'heure-mise-a-jour': 'heure mise à jour',
   'ouverture-accueil': "ouverture de l'accueil",
-  'appui-peu-de-temps': "appui sur « J'ai peu de temps »",
+  'appui-peu-de-temps': 'réponse à « Combien de temps avez-vous ? »',
 };
 
 /** Les 5 types d'adaptation du cours. */
@@ -116,9 +118,13 @@ export function texteValeur(variable: Variable, valeur: ValeurVariable): string 
   return valeur;
 }
 
-/** « vitesse > 15 km/h », « en charge = non », « heure ≥ 22:00 ». */
+/** « vitesse > 15 km/h », « en charge = non », « heure ≥ 22:00 », « heure entre 22:00 et 06:00 ». */
 export function texteCondition(condition: Condition): string {
   const { nom } = LIBELLES_VARIABLES[condition.variable];
+  if (condition.operateur === 'entre') {
+    const [debut, fin] = String(condition.valeur).split('-');
+    return `${nom} entre ${debut} et ${fin}`;
+  }
   return `${nom} ${SYMBOLES_OPERATEURS[condition.operateur]} ${texteValeur(condition.variable, condition.valeur)}`;
 }
 

@@ -26,7 +26,10 @@ export class EcranTransport {
   readonly pourquoi = output<void>();
   readonly annuler = output<string>();
   readonly commencer = output<string>();
-  readonly peuDeTemps = output<void>();
+  /** Ouvre « Combien de temps avez-vous ? ». */
+  readonly demanderTemps = output<void>({ alias: 'temps' });
+  /** « Corriger » : lieu et ambiance (« Calme » retire R1b, un autre lieu que le bus fait sortir du mode). */
+  readonly contexte = output<void>();
   readonly reessayer = output<void>();
 
   protected readonly configuration = computed(() => this.etape().configuration);
@@ -35,6 +38,8 @@ export class EcranTransport {
   protected readonly heure = computed(() => this.etape().contexte.heure.slice(0, 5));
   protected readonly ligne = computed(() => ligneTransport(this.etape().contexte));
   protected readonly activites = computed(() => activitesEcran(this.etape(), this.catalogue()));
+  /** Lettres du mot le plus long du grand titre : sa taille suit la largeur de l'écran. */
+  protected readonly lettresGrand = computed(() => Math.max(1, ...this.grand().split(/\s+/).map((m) => m.length)));
   protected readonly grand = computed(() => {
     const r = this.activites().recommandee;
     return r ? libelleType(r.type).toUpperCase() : '';

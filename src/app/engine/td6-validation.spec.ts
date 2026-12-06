@@ -5,6 +5,8 @@
  *
  * V01–V04 : lignes de la copie du TD 6 (situation, problème constaté, correction).
  * V05–V29 : lignes ajoutées à partir du brief (règles R1–R7, seuils, exclusions, égalités, Annuler, confiance).
+ * V30–V34 : séparation de R1 (déplacement) et R1b (bruit), lieu fixe à grande vitesse, confirmations immédiates,
+ *           mode soir jusqu'à 06:00.
  */
 
 import { donneesCatalogue, donneesRegles, etat, Modifs, scenarioDe } from '../../testing/fabriques';
@@ -40,6 +42,8 @@ const desaccordLieu: Modifs = {
   lieu: { valeur: 'campus', source: 'gps', confiance: 0.7, conflit: { source: 'wifi', valeur: 'maison' } },
 };
 const soirMaison: Modifs = { lieu: 'maison', prochainCours: null };
+/** Le GPS place l'étudiant à la maison, mais il roule à 77 km/h. */
+const maisonRapide: Modifs = { lieu: { valeur: 'maison', source: 'gps', confiance: 0.9 }, vitesseKmh: 77, bruitDb: 60 };
 
 const TABLEAU_TD6: LigneTd6[] = [
   // Copie du TD 6
@@ -54,7 +58,8 @@ const TABLEAU_TD6: LigneTd6[] = [
       mode: 'transport',
       son: false,
       recommandee: 'flashcards-ch11',
-      scores: { 'flashcards-ch11': 60 },
+      // R1 +40, R1b +20 (bruit), mobile +20
+      scores: { 'flashcards-ch11': 80 },
     },
   },
   {
@@ -104,7 +109,7 @@ const TABLEAU_TD6: LigneTd6[] = [
     },
   },
 
-  // R1 — durée, seuil de bruit, sortie
+  // R1 (déplacement) et R1b (bruit) — durée, indépendance, sortie
   {
     id: 'V05',
     situation: 'Bus depuis 20 s seulement → pas encore de mode transport',
@@ -114,10 +119,10 @@ const TABLEAU_TD6: LigneTd6[] = [
   },
   {
     id: 'V06',
-    situation: '25 km/h mais 65 dB → pas de mode transport (bruit sous 70 dB)',
+    situation: '25 km/h à 65 dB → mode transport (R1), le son reste (pas de R1b sous 70 dB)',
     origine: 'brief',
     etapes: [ici('08:41:30', busArrete(25, 65)), ici('08:42:00', busArrete(25, 65))],
-    attendu: { declenchees: [], mode: 'standard' },
+    attendu: { declenchees: ['R1'], mode: 'transport', son: true, exclues: ['annales-2025'] },
   },
   {
     id: 'V07',
@@ -291,10 +296,16 @@ const TABLEAU_TD6: LigneTd6[] = [
   // Exclusions
   {
     id: 'V23',
-    situation: '82 dB à l’arrêt → résumé audio exclu (bruit trop fort), sans mode transport',
+    situation: '82 dB à l’arrêt → R1b : son coupé, résumé audio exclu, sans mode transport',
     origine: 'brief',
     etapes: [ici('12:10:00', { bruitDb: 82 })],
-    attendu: { declenchees: [], mode: 'standard', exclues: ['audio-ch8'], raisons: { 'audio-ch8': 'bruit trop fort (82 dB)' } },
+    attendu: {
+      declenchees: ['R1b'],
+      mode: 'standard',
+      son: false,
+      exclues: ['audio-ch8'],
+      raisons: { 'audio-ch8': 'bruit trop fort (82 dB)' },
+    },
   },
   {
     id: 'V24',
@@ -332,14 +343,14 @@ const TABLEAU_TD6: LigneTd6[] = [
   // Annuler, règles modifiables, terminal
   {
     id: 'V27',
-    situation: 'L’étudiant annule le mode transport → écran standard, flashcards sans les +40, jusqu’à la fin de R1',
+    situation: 'L’étudiant annule le mode transport → écran standard, flashcards sans les +40 (R1b reste), jusqu’à la fin de R1',
     origine: 'brief',
     etapes: [
       ici('08:41:30', bus),
       ici('08:42:00', bus, { actions: [{ type: 'annuler', regle: 'R1' }] }),
       ici('08:43:00', bus),
     ],
-    attendu: { declenchees: [], mode: 'standard', scores: { 'flashcards-ch11': 20 } },
+    attendu: { declenchees: [], mode: 'standard', son: false, scores: { 'flashcards-ch11': 40 } },
   },
   {
     id: 'V28',
@@ -366,6 +377,51 @@ const TABLEAU_TD6: LigneTd6[] = [
       scores: { 'annales-2025': 20 },
     },
   },
+  // Cohérence lieu et vitesse, confirmations de l'étudiant, nuit
+  {
+    id: 'V30',
+    situation: 'Maison à 77 km/h → contradiction : lieu sous 0,60, affichage sûr, « Où êtes-vous ? »',
+    origine: 'brief',
+    etapes: [ici('09:00:00', maisonRapide), ici('09:00:40', maisonRapide)],
+    attendu: {
+      declenchees: [],
+      mode: 'standard',
+      affichageSur: true,
+      proposition: 'confirmation-lieu',
+      contexte: { fiable: false, anomalies: ['lieu:contradiction'], questions: ['lieu'], confiances: { lieu: 0.54 } },
+    },
+  },
+  {
+    id: 'V31',
+    situation: 'L’étudiant confirme « Bus » → mode transport tout de suite, sans attendre 30 s (initiative utilisateur)',
+    origine: 'brief',
+    etapes: [ici('09:00:00', maisonRapide), ici('09:00:05', maisonRapide, { correction: { lieu: 'bus' } })],
+    attendu: { declenchees: ['R1'], mode: 'transport', affichageSur: false, contexte: { fiable: true, confiances: { lieu: 1 } } },
+  },
+  {
+    id: 'V32',
+    situation: 'Micro refusé, l’étudiant répond « Bruyant » → R1b tout de suite : son coupé',
+    origine: 'brief',
+    etapes: [
+      ici('12:12:00', { bruitDb: { valeur: null, confiance: 0, refus: true } }),
+      ici('12:12:10', { bruitDb: { valeur: null, confiance: 0, refus: true } }, { correction: { ambiance: 'bruyant' } }),
+    ],
+    attendu: { declenchees: ['R1b'], son: false, contexte: { valeurs: { bruitDb: 70 } } },
+  },
+  {
+    id: 'V33',
+    situation: '82 dB, l’étudiant répond « Calme » → R1b retirée, le son revient',
+    origine: 'brief',
+    etapes: [ici('12:10:00', { bruitDb: 82 }), ici('12:10:10', { bruitDb: 82 }, { correction: { ambiance: 'calme' } })],
+    attendu: { declenchees: [], terminees: ['R1b'], son: true, contexte: { valeurs: { bruitDb: 45 } } },
+  },
+  {
+    id: 'V34',
+    situation: '04:00 à la maison → mode soir (de 22:00 à 06:00)',
+    origine: 'brief',
+    etapes: [ici('04:00:00', soirMaison)],
+    attendu: { declenchees: ['R7'], mode: 'soir' },
+  },
 ];
 
 describe('tableau de validation du TD 6', () => {
@@ -390,7 +446,7 @@ describe('tableau de validation du TD 6', () => {
     expect([...couvertes].sort()).toEqual(donneesRegles().regles.map((r) => r.id));
   });
 
-  it('numérote les lignes de V01 à V29, sans trou', () => {
+  it('numérote les lignes de V01 à V34, sans trou', () => {
     expect(TABLEAU_TD6.map((l) => l.id)).toEqual(TABLEAU_TD6.map((_, i) => `V${String(i + 1).padStart(2, '0')}`));
   });
 });

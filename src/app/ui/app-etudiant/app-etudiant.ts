@@ -61,8 +61,8 @@ export class AppEtudiant implements OnInit, OnDestroy {
   protected readonly erreur = signal<string | null>(null);
   /** Le fond autour de l'écran suit le mode (standard, transport, soir). */
   protected readonly mode = computed(() => this.assistant.configuration()?.mode ?? 'standard');
-  /** Écran PC (deux colonnes) : toute la largeur de la fenêtre. */
-  protected readonly large = computed(() => affichageBureau(this.assistant.configuration()));
+  /** Ordinateur hors transport (deux colonnes) : toute la largeur ; chaque écran y a sa mise en page d'ordinateur. */
+  protected readonly large = computed(() => this.assistant.configuration()?.miseEnPage === 'deux-colonnes');
   /** Terminal du contexte (réel ou simulé) : une tablette a une colonne plus large qu'un téléphone. */
   protected readonly terminal = computed(() => this.assistant.configuration()?.terminal ?? null);
 

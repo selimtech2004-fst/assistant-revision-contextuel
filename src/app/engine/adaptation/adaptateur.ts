@@ -55,6 +55,8 @@ export class Adaptateur {
   private economie = false;
   /** Clé de la confirmation que l'étudiant a choisi d'ignorer. */
   private ignoree: string | null = null;
+  /** Heure (secondes) du dernier état visible de la frise traité. */
+  private etatPrecedentS: number | null = null;
 
   constructor(
     private readonly regles: FichierRegles,
@@ -71,7 +73,12 @@ export class Adaptateur {
   /** Nouveau relevé interprété : décision, configuration, puis gestes de l'étudiant prévus par le scénario. */
   traiter(contexte: ContexteInterprete, echantillon: Echantillon | null = null): EtapeAssistant {
     return this.operer(() => {
-      if (echantillon?.t !== undefined) this.expirer(enSecondes(contexte.heure));
+      if (echantillon?.t !== undefined) {
+        // Nouvel état de la frise : une proposition déjà là à l'état précédent est passée sans réponse (« Plus tard »).
+        // Celle qui est apparue depuis (mesure cachée, heure qui avance pendant la lecture) reste affichée.
+        if (this.etatPrecedentS !== null) this.expirer(this.etatPrecedentS);
+        this.etatPrecedentS = enSecondes(contexte.heure);
+      }
       this.contexte = contexte;
       this.evaluer();
       for (const action of echantillon?.actions ?? []) this.appliquer(action);
@@ -172,9 +179,10 @@ export class Adaptateur {
   }
 
   /** La frise est passée à un état suivant sans réponse : « Plus tard ». */
-  private expirer(secondes: number): void {
+  /** Propositions ouvertes à l'état `etatS` ou avant : sans réponse, elles valent « Plus tard ». */
+  private expirer(etatS: number): void {
     for (const [type, a] of this.attentes) {
-      if (a.secondes < secondes) {
+      if (a.secondes <= etatS) {
         this.attentes.delete(type);
         this.repondues.add(a.regle);
       }

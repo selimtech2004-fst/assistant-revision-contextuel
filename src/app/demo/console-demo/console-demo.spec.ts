@@ -174,7 +174,7 @@ describe('console de démonstration (/demo)', () => {
     expect(texte('.lecture')).toBe('Lecture');
   });
 
-  it('lecture : entre deux états, l’horloge défile en accéléré avec la mention « temps accéléré » ; à l’arrêt, l’heure de l’état', () => {
+  it('lecture : entre deux états, l’horloge défile en accéléré avec la mention « temps accéléré » ; en pause, elle s’arrête où elle est', () => {
     vi.useFakeTimers();
     const avancer = (ms: number) => {
       vi.advanceTimersByTime(ms);
@@ -198,7 +198,25 @@ describe('console de démonstration (/demo)', () => {
     expect(texte('.heure')).toBe('08:39');
     lecture();
     expect(page.querySelector('.accelere')).toBeNull();
-    expect(texte('.heure')).toBe('08:38');
+    expect(texte('.heure')).toBe('08:39');
+  });
+
+  it('lecture : une minute de plus sans règle ne change pas la carte Décision (R3 reste affichée à 08:49)', async () => {
+    await cliquer(noeuds()[4]);
+    expect(texte('.decision .code')).toBe('R3');
+    vi.useFakeTimers();
+    const avancer = (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      fixture.detectChanges();
+    };
+    page.querySelector<HTMLButtonElement>('.lecture')!.click();
+    // 08:48 → 08:50 en 5 s : 08:49:00 à 2,5 s (relevé « heure seule »), mesure cachée 08:49:20 à 3,33 s.
+    avancer(2600);
+    expect(texte('.heure')).toBe('08:49');
+    expect(texte('.decision .code')).toBe('R3');
+    avancer(800);
+    expect(texte('.decision .code')).toBe('HYS');
+    page.querySelector<HTMLButtonElement>('.lecture')!.click();
   });
 
   it('08:53 : « Où êtes-vous ? » sur le téléphone ; « Campus » puis Confirmer lève l’affichage sûr', async () => {
@@ -212,7 +230,10 @@ describe('console de démonstration (/demo)', () => {
     await cliquer(bouton('Confirmer'));
     expect(texte('.pastille')).toBe('Standard');
     expect(texte('.decision .code')).toBe('R1↓');
-    expect(texte('.journal li')).toContain('Sortie du mode transport');
+    // Le plus récent en haut : fin de R1b (58 dB) juste après la sortie de R1.
+    const journal = [...page.querySelectorAll('.journal li')].slice(0, 2).map((li) => li.textContent!);
+    expect(journal[0]).toContain('Fin de « Lieu bruyant »');
+    expect(journal[1]).toContain('Sortie du mode transport');
   });
 
   it('lien vers /admin ; des règles modifiées (autre onglet) s’appliquent aussitôt : frise, téléphone et pastille', async () => {
@@ -244,7 +265,7 @@ describe('console de démonstration (/demo)', () => {
     await fixture.whenStable();
     expect(noeuds()).toHaveLength(5);
     expect(texte('.fichier')).toBe('scenario_s4_erreurs.json · 5 états');
-    expect(noeuds().map((n) => n.querySelector('.noeud-code')!.textContent)).toEqual(['stable', 'ACQ', 'ACQ', 'CONF', 'ETU']);
+    expect(noeuds().map((n) => n.querySelector('.noeud-code')!.textContent)).toEqual(['R1b', 'ACQ', 'ACQ', 'CONF', 'ETU']);
   });
 });
 

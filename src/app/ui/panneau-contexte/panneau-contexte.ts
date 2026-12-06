@@ -219,7 +219,7 @@ export class PanneauContexte {
     const maintenu =
       ctx.fiable &&
       Object.values(ctx.maintenus).some((m) => m.actif && m.dureeSortieS !== null && !etape.decision.terminees.includes(m.regle));
-    const ecran = pastilleEcran(etape.configuration, maintenu);
+    const ecran = pastilleEcran(etape.configuration, maintenu, this.assistant.correctionOuverte(), this.assistant.ecranEtroit());
     return { texte: `${terminal}${simule} · ${ecran.texte}`, ton: ecran.ton };
   });
 

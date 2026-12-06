@@ -24,8 +24,8 @@ import {
 } from '@angular/core';
 
 import { EtapeAssistant } from '../../modele';
-import { NAVIGATEUR } from '../../context/sources/navigateur';
-import { chrono, dureeCourte, enParties, questionsDuSujet } from '../annales/annales';
+import { HorlogeApplication } from '../../context/horloge-application';
+import { PAS_CHRONO_MS, chrono, dureeCourte, enParties, questionsDuSujet } from '../annales/annales';
 import { SessionAnnales } from '../annales/session-annales';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
@@ -44,7 +44,8 @@ const DELAI_BROUILLON_MS = 1500;
 export class EcranAnnales {
   private readonly contenus = inject(ContenusRevision);
   protected readonly session = inject(SessionAnnales);
-  private readonly navigateur = inject(NAVIGATEUR);
+  /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
+  private readonly horlogeApp = inject(HorlogeApplication);
   private readonly injector = inject(Injector);
   private readonly suivi = inject(SuiviRevision);
   /** Épreuve déjà rendue dans cette ouverture : la rendre de nouveau remplace le résultat. */
@@ -57,7 +58,7 @@ export class EcranAnnales {
   readonly fermer = output<void>();
 
   private readonly enonce = viewChild<ElementRef<HTMLElement>>('enonce');
-  private readonly maintenant = signal(this.navigateur.maintenant());
+  private readonly maintenant = signal(this.horlogeApp.maintenant());
   private brouillonEnAttente: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly enParties = enParties;
@@ -101,7 +102,7 @@ export class EcranAnnales {
         if (!this.numeros().includes(this.session.question())) this.session.aller(this.numeros()[0], this.numeros());
       });
     });
-    const tic = setInterval(() => this.maintenant.set(this.navigateur.maintenant()), 1000);
+    const tic = setInterval(() => this.maintenant.set(this.horlogeApp.maintenant()), PAS_CHRONO_MS);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(tic);
       if (this.brouillonEnAttente) this.enregistrer();
@@ -134,7 +135,7 @@ export class EcranAnnales {
   protected terminer(): void {
     this.enregistrer();
     this.bilan.set(true);
-    const maintenant = this.navigateur.maintenant();
+    const maintenant = this.horlogeApp.maintenant();
     const ecoulees = this.session.ecoulees(maintenant);
     void this.suivi
       .terminerAnnales(
@@ -158,7 +159,7 @@ export class EcranAnnales {
   private enregistrer(): void {
     if (this.brouillonEnAttente) clearTimeout(this.brouillonEnAttente);
     this.brouillonEnAttente = null;
-    this.session.enregistrer(this.session.horloge(this.navigateur.maintenant()));
+    this.session.enregistrer(this.session.horloge(this.horlogeApp.maintenant()));
   }
 
   private focaliser(): void {

@@ -54,7 +54,7 @@
       "cachee": true,
       "heure": "08:41:30",
       "libelle": "Bus, départ",
-      "note": "Mesure cachée : le bus roule dans le bruit, début des 30 s exigées par R1.",
+      "note": "Mesure cachée : le bus roule dans le bruit. R1b (lieu bruyant) coupe le son ; début des 30 s exigées par R1 (déplacement).",
       "plateforme": {
         "batterie": { "valeur": 20, "source": "systeme", "confiance": 1 },
         "enCharge": { "valeur": false, "source": "systeme", "confiance": 1 },
@@ -70,7 +70,7 @@
         "bruitDb": { "valeur": 80, "source": "micro", "confiance": 0.88 },
         "vitesseKmh": { "valeur": 24, "source": "gps", "confiance": 0.92 }
       },
-      "attendu": { "declenchees": [], "mode": "standard" }
+      "attendu": { "declenchees": ["R1b"], "mode": "standard", "son": false }
     },
     {
       "t": 10,
@@ -91,15 +91,17 @@
         "bruitDb": { "valeur": 82, "source": "micro", "confiance": 0.88 },
         "vitesseKmh": { "valeur": 25, "source": "gps", "confiance": 0.92 }
       },
-      "legende": "Mode transport : une seule action, gros boutons, son coupé, avec Pourquoi ? et Annuler.",
+      "legende": "Mode transport (R1, en déplacement) : une seule action, gros boutons, pas d'annales ; son coupé par R1b (82 dB). Pourquoi ? et Annuler.",
       "attendu": {
         "declenchees": ["R1"],
         "mode": "transport",
+        "miseEnPage": "une-colonne",
+        "son": false,
         "recommandee": "flashcards-ch11",
         "alternative": "qcm-points-faibles",
         "exclues": ["annales-2025", "audio-ch8"],
-        "raisons": { "annales-2025": "20 min > 18 min", "audio-ch8": "bruit trop fort" },
-        "scores": { "flashcards-ch11": 60, "qcm-points-faibles": 30 }
+        "raisons": { "annales-2025": "R1 : en déplacement", "audio-ch8": "bruit trop fort" },
+        "scores": { "flashcards-ch11": 80, "qcm-points-faibles": 30 }
       }
     },
     {
@@ -243,7 +245,7 @@
         "bruitDb": { "valeur": 48, "source": "micro", "confiance": 0.9 },
         "vitesseKmh": { "valeur": 4, "source": "gps", "confiance": 0.9 }
       },
-      "attendu": { "declenchees": [], "terminees": ["R1"], "mode": "standard" }
+      "attendu": { "declenchees": [], "terminees": ["R1", "R1b"], "mode": "standard" }
     },
     {
       "t": 35,

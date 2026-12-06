@@ -1,8 +1,9 @@
-/* Maquette EcranFinSession. Uniquement des variables. */
+/* Maquette EcranFinSession. Uniquement des variables. Ordinateur (≥ 900 px) : deux colonnes. */
 :host {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  container: fin / inline-size;
   background: var(--fond);
   color: var(--texte);
 }
@@ -201,6 +202,17 @@ h1 {
   gap: 10px;
 }
 
+.trajet--vide {
+  display: none;
+}
+
+.trajet--vide p {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
 .trajet h2 {
   margin: 0;
   color: var(--texte-doux);
@@ -308,4 +320,54 @@ h1 {
   color: var(--texte);
   font-size: 15px;
   font-weight: 700;
+}
+
+/* Ordinateur : la séance et les cartes à revoir à gauche, la frise du trajet à droite, sur toute la largeur. */
+@container fin (min-width: 900px) {
+  .entete {
+    padding: 32px 56px 24px 88px;
+  }
+
+  h1 {
+    font-size: 34px;
+  }
+
+  .grand {
+    font-size: 88px;
+  }
+
+  .corps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: 24px 48px;
+    padding: 32px 56px;
+  }
+
+  .carte,
+  .boutons {
+    grid-column: 1;
+  }
+
+  .trajet {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .trajet--vide {
+    display: flex;
+  }
+
+  .trajet ol {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+
+  .boutons {
+    flex-direction: row;
+  }
+
+  .boutons button {
+    flex: 1;
+  }
 }

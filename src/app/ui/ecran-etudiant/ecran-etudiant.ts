@@ -42,14 +42,25 @@ import { EcranQcm } from '../ecran-qcm/ecran-qcm';
 import { EcranQuestion } from '../ecran-question/ecran-question';
 import { EcranResume } from '../ecran-resume/ecran-resume';
 import { EcranStandard } from '../ecran-standard/ecran-standard';
+import { EcranTemps } from '../ecran-temps/ecran-temps';
 import { EcranTransport } from '../ecran-transport/ecran-transport';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
-import { Annulation, EtatReessai, LIBELLES_ANNULER, affichageBureau, interdictionAudio } from '../presentation';
+import { Annulation, EtatReessai, LIBELLES_ANNULER, affichageBureau, interdictionAudio, retourTemps } from '../presentation';
 import { SuiviRevision } from '../suivi/suivi-revision';
 import { adaptationsDuTrajet } from '../trajet';
 
 /** Écran ouvert par l'étudiant ; l'accueil suit le mode (standard, transport, soir). */
-type Vue = 'accueil' | 'flashcards' | 'pourquoi' | 'contexte' | 'activite' | 'profil' | 'activites' | 'progres' | 'mes-cartes';
+type Vue =
+  | 'accueil'
+  | 'flashcards'
+  | 'pourquoi'
+  | 'contexte'
+  | 'temps'
+  | 'activite'
+  | 'profil'
+  | 'activites'
+  | 'progres'
+  | 'mes-cartes';
 
 /**
  * Activité ouverte (hors flashcards), figée à l'ouverture : un QCM rapide ouvert dans le bus reste à 5 questions
@@ -65,8 +76,11 @@ interface ActiviteOuverte {
   dureeMin: number;
 }
 
+/** Écrans d'une colonne (lecture, activités) : centrés sur ordinateur, sans « deux colonnes » dans la pastille. */
+const VUES_ETROITES: readonly Vue[] = ['flashcards', 'pourquoi', 'activite', 'profil', 'activites', 'progres', 'mes-cartes', 'temps'];
+
 /** Écrans d'information : ils décrivent le contexte d'avant et se referment quand le mode change. */
-const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'profil', 'activites', 'progres'];
+const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'temps', 'profil', 'activites', 'progres'];
 
 @Component({
   selector: 'app-ecran-etudiant',
@@ -85,6 +99,7 @@ const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'profil', 'act
     EcranActivites,
     EcranProgres,
     EcranMesCartes,
+    EcranTemps,
   ],
   templateUrl: './ecran-etudiant.html',
   styleUrl: './ecran-etudiant.css',
@@ -128,6 +143,9 @@ export class EcranEtudiant {
     const e = this.etape();
     return e ? interdictionAudio(e) : null;
   });
+
+  /** Retour de « Combien de temps avez-vous ? », affiché sur l'accueil jusqu'au prochain geste. */
+  protected readonly retour = signal<string | null>(null);
 
   protected readonly proposition = computed(() => this.configuration()?.proposition ?? null);
   /** « Où êtes-vous ? » et la fin de session remplacent l'écran. */
@@ -176,13 +194,21 @@ export class EcranEtudiant {
       this.assistant.session();
       untracked(() => {
         this.activiteOuverte.set(null);
+        this.retour.set(null);
         this.seance.recommencer();
         this.annales.reinitialiserChrono();
       });
     });
+    // « Où êtes-vous ? » ouvert par l'étudiant : la pastille du panneau dit « Affichage sûr », comme l'écran.
+    effect(() => {
+      const correction = this.vue() === 'contexte' && !this.propositionEcran();
+      const etroit = !this.propositionEcran() && VUES_ETROITES.includes(this.vue());
+      untracked(() => this.assistant.signalerEcran({ correction, etroit }));
+    });
   }
 
   protected ouvrir(vue: Vue): void {
+    this.retour.set(null);
     this.vue.set(vue);
   }
 
@@ -228,8 +254,13 @@ export class EcranEtudiant {
     this.accueil();
   }
 
-  protected peuDeTemps(): void {
-    this.assistant.signaler('appui-peu-de-temps');
+  /** Réponse à « Combien de temps avez-vous ? » : retour à l'accueil, avec ce qui a changé (ou pas). */
+  protected declarerTemps(minutes: number): void {
+    const avant = this.etape();
+    this.assistant.declarerTemps(minutes);
+    const apres = this.etape();
+    this.accueil();
+    if (apres) this.retour.set(retourTemps(avant, apres, minutes));
   }
 
   protected repondre(type: TypeProposition, accepte: boolean): void {

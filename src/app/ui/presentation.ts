@@ -137,6 +137,7 @@ export interface Annulation {
 /** Libellé du bouton Annuler de chaque adaptation forte. */
 export const LIBELLES_ANNULER: Partial<Record<Action, string>> = {
   'mode-transport': 'Affichage standard',
+  'couper-son': 'Remettre le son',
   'mode-soir': 'Affichage standard',
   'seance-courte': 'Séance normale',
   'annales-en-tete': 'Ne plus mettre les annales en tête',
@@ -146,6 +147,7 @@ export const LIBELLES_ANNULER: Partial<Record<Action, string>> = {
 /** Titre de l'écran « Pourquoi ? ». */
 export const QUESTIONS_POURQUOI: Record<Action, string> = {
   'mode-transport': 'Pourquoi le mode transport ?',
+  'couper-son': 'Pourquoi le son coupé ?',
   'proposer-economie': 'Pourquoi le mode économie ?',
   'contenus-hors-ligne': 'Pourquoi le mode hors ligne ?',
   'seance-courte': 'Pourquoi une séance courte ?',
@@ -214,4 +216,38 @@ export function confiance(x: number): string {
 
 export function majuscule(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+/** Durées proposées par « Combien de temps avez-vous ? ». */
+export const TEMPS_PROPOSES = [5, 10, 15, 20] as const;
+
+/** Raison d'exclusion « durée > temps disponible » du moteur : « 20 min > 18 min ». */
+const TROP_LONGUE = /^\d+ min > \d+ min$/;
+
+/**
+ * Retour affiché après « Combien de temps avez-vous ? » : toujours une phrase, même quand rien ne change.
+ * « Avec 10 min : Flashcards (10 min) en tête · séance courte de 10 cartes · 3 activités trop longues mises de côté. »
+ * « Avec 20 min : rien ne change, Flashcards (10 min) reste en tête. »
+ */
+export function retourTemps(avant: EtapeAssistant | null, apres: EtapeAssistant, minutes: number): string {
+  const enTete = (e: EtapeAssistant | null) =>
+    e?.decision.classement.find((s) => s.activiteId === e.configuration.activiteRecommandee) ?? null;
+  const tropLongues = (e: EtapeAssistant | null) =>
+    e ? e.decision.classement.filter((s) => s.raisonsExclusion.some((r) => TROP_LONGUE.test(r))).length : 0;
+  const tete = enTete(apres);
+  const debut = `Avec ${minutes} min`;
+  if (!tete) return `${debut} : aucune activité ne tient dans ce temps.`;
+  const activite = `${tete.titre} (${tete.dureeMin} min)`;
+  const nouvelles = Math.max(0, tropLongues(apres) - tropLongues(avant));
+  const courte = apres.configuration.seanceCourte && !avant?.configuration.seanceCourte;
+  if (enTete(avant)?.activiteId === tete.activiteId && !nouvelles && !courte) {
+    return `${debut} : rien ne change, ${activite} reste en tête.`;
+  }
+  const suites = [`${activite} en tête`];
+  if (courte) suites.push('séance courte de 10 cartes');
+  if (nouvelles) {
+    const s = nouvelles > 1 ? 's' : '';
+    suites.push(`${nouvelles} activité${s} trop longue${s} mise${s} de côté`);
+  }
+  return `${debut} : ${suites.join(' · ')}.`;
 }
