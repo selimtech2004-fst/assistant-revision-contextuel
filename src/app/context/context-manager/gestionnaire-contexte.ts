@@ -3,7 +3,8 @@
  *
  * - Dernier état fiable : une valeur rejetée ou un capteur muet est remplacé par la dernière valeur fiable,
  *   dont la confiance baisse de 10 % par minute. Un capteur refusé n'est jamais remplacé.
- * - Corrections de l'étudiant : confiance 1 pendant 10 minutes d'horloge simulée.
+ * - Corrections de l'étudiant : confiance 1 pendant 10 minutes d'horloge simulée, tant que le capteur ne change pas
+ *   d'avis. Si sa mesure change (l'étudiant a bougé, le présentateur a réglé un autre lieu), la nouvelle mesure l'emporte.
  * - Durées : mesurées sur l'historique de l'horloge simulée (« pendant 30 s », « pendant 2 min »).
  * - États maintenus : les règles à durée ou à hystérésis (R1) n'entrent et ne sortent que si le contexte est fiable.
  * - Sécurité : sous le seuil de confiance, affichage sûr ; bruit inconnu, pas d'audio ; questions à l'étudiant.
@@ -43,6 +44,11 @@ interface Retenue {
   heure: string;
 }
 
+/** Correction de l'étudiant, avec la dernière mesure du capteur vue depuis (undefined : pas encore vue). */
+interface CorrectionRetenue extends Retenue {
+  derniereMesure?: ValeurVariable;
+}
+
 interface PointHistorique {
   secondes: number;
   valeurs: Record<Variable, ValeurVariable>;
@@ -53,7 +59,7 @@ const fr = (x: number) => x.toFixed(2).replace('.', ',');
 export class GestionnaireContexte {
   private historique: PointHistorique[] = [];
   private readonly fiables = new Map<VariableBrute, Retenue>();
-  private readonly corrections = new Map<VariableBrute, Retenue>();
+  private readonly corrections = new Map<VariableBrute, CorrectionRetenue>();
   private readonly maintenus = new Map<string, EtatMaintenu>();
   private readonly reglesMaintenues: RegleEca[];
   private dernierFiable: string | null = null;
@@ -175,7 +181,7 @@ export class GestionnaireContexte {
   }
 
   private interpreter(v: VariableBrute, m: MesureAcquise, heure: string, s: number): ValeurInterpretee {
-    const correction = this.corrections.get(v);
+    const correction = this.correctionEnVigueur(v, m);
     if (correction) {
       return { valeur: correction.valeur, source: 'etudiant', confiance: 1, statut: 'corrigee', mesureeA: correction.heure };
     }
@@ -235,6 +241,28 @@ export class GestionnaireContexte {
       valeur = Number.isNaN(ecart) || ecart < 0 ? null : Math.ceil(ecart);
     }
     return { ...cours, valeur };
+  }
+
+  /**
+   * La réponse de l'étudiant tient tant que le capteur répète ce qu'il disait (le GPS qui se trompe de lieu).
+   * Une nouvelle mesure valide, différente de la précédente et de la réponse, met fin à la correction :
+   * le contexte a vraiment changé (sinon le lieu réglé dans le simulateur de /app attendait 10 min).
+   */
+  private correctionEnVigueur(v: VariableBrute, m: MesureAcquise): CorrectionRetenue | null {
+    const correction = this.corrections.get(v);
+    if (!correction) return null;
+    const mesure = m.statut === 'valide' ? m.valeur : null;
+    const change =
+      correction.derniereMesure !== undefined &&
+      m.statut === 'valide' &&
+      mesure !== correction.derniereMesure &&
+      mesure !== correction.valeur;
+    if (change) {
+      this.corrections.delete(v);
+      return null;
+    }
+    correction.derniereMesure = mesure;
+    return correction;
   }
 
   private expirerCorrections(s: number): void {

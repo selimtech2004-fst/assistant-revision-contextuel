@@ -57,14 +57,15 @@ describe('source de contexte « navigateur » (/app)', () => {
     expect(source.actif()).toBe(true);
   });
 
-  it('envoie un relevé toutes les 5 s, à l’heure réelle', () => {
+  it('envoie un relevé chaque seconde, à l’heure réelle', () => {
     vi.useFakeTimers();
     source.demarrer();
     const avant = releves().length;
-    faux.avancer(5);
+    faux.avancer(1);
     vi.advanceTimersByTime(SourceNavigateur.PERIODE_MS);
+    expect(SourceNavigateur.PERIODE_MS).toBe(1000);
     expect(releves()).toHaveLength(avant + 1);
-    expect(dernier().heure).toBe('08:30:05');
+    expect(dernier().heure).toBe('08:30:01');
   });
 
   it('panneau : lieu, bruit et vitesse partent aussitôt et sont gardés dans le navigateur', () => {
@@ -75,11 +76,11 @@ describe('source de contexte « navigateur » (/app)', () => {
       bruitDb: { valeur: 82, source: 'micro', confiance: 0.9 },
       vitesseKmh: { valeur: 25, source: 'gps', confiance: 0.9 },
     });
-    expect(JSON.parse(stockage.contenu.get(CLE_CAPTEURS)!)).toEqual({ lieu: 'bus', bruitDb: 82, vitesseKmh: 25 });
+    expect(JSON.parse(stockage.contenu.get(CLE_CAPTEURS)!).valeurs).toMatchObject({ lieu: 'bus', bruitDb: 82, vitesseKmh: 25 });
     source.arreter();
     TestBed.resetTestingModule();
     creer();
-    expect(source.capteurs()).toEqual({ lieu: 'bus', bruitDb: 82, vitesseKmh: 25 });
+    expect(source.reglages().valeurs).toMatchObject({ lieu: 'bus', bruitDb: 82, vitesseKmh: 25 });
   });
 
   it('réseau perdu puis retrouvé : un relevé immédiat à chaque fois', () => {
@@ -132,7 +133,7 @@ describe('source de contexte « navigateur » (/app)', () => {
     const avant = releves().length;
     source.retenirCorrection({ lieu: 'bibliotheque', bruitDb: 45 });
     expect(releves()).toHaveLength(avant);
-    expect(source.capteurs()).toEqual({ lieu: 'bibliotheque', bruitDb: 45, vitesseKmh: 0 });
+    expect(source.reglages().valeurs).toMatchObject({ lieu: 'bibliotheque', bruitDb: 45, vitesseKmh: 0 });
   });
 
   it('arrêtée, elle se désabonne du navigateur et n’envoie plus rien', () => {
@@ -214,7 +215,7 @@ describe('source « navigateur » : Mes lieux et position', () => {
 
     faux.deplacer({ ...POSITION_MAISON, precisionM: 90 });
     expect(lieu()).toEqual({ valeur: 'maison', source: 'gps', confiance: 0.7 });
-    // Même lieu, même confiance : pas de relevé de plus (le relevé des 5 s suffit).
+    // Même lieu, même confiance : pas de relevé de plus (celui de chaque seconde suffit).
     const avant = releves.length;
     faux.deplacer({ ...POSITION_MAISON, latitude: 36.8001, precisionM: 90 });
     expect(releves).toHaveLength(avant);
@@ -259,5 +260,153 @@ describe('source « navigateur » : Mes lieux et position', () => {
     expect(faux.suivisPosition).toBe(0);
     expect(stockage.contenu.has(CLE_LIEUX)).toBe(false);
     expect(lieu()).toEqual({ valeur: 'maison', source: 'gps', confiance: 0.9 });
+  });
+});
+
+describe('source « navigateur » : simulateur de capteurs et horloge', () => {
+  let faux: FauxNavigateur;
+  let stockage: ReturnType<typeof stockageMemoire>;
+  let source: SourceNavigateur;
+  let recus: EvenementSource[];
+
+  const releves = () => recus.filter((e) => e.type === 'echantillon').map((e) => (e as { echantillon: Echantillon }).echantillon);
+  const dernier = () => releves().at(-1)!;
+  const reinitialisations = () => recus.filter((e) => e.type === 'reinitialisation') as Extract<EvenementSource, { type: 'reinitialisation' }>[];
+  /** Une seconde réelle : l'horloge du navigateur avance et la minuterie envoie le relevé. */
+  const seconde = (n = 1) => {
+    for (let i = 0; i < n; i++) {
+      faux.avancer(1);
+      vi.advanceTimersByTime(SourceNavigateur.PERIODE_MS);
+    }
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    faux = new FauxNavigateur();
+    stockage = stockageMemoire();
+    recus = [];
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: NAVIGATEUR, useValue: faux },
+        { provide: STOCKAGE, useValue: stockage },
+      ],
+    });
+    source = TestBed.inject(SourceNavigateur);
+    source.abonner((e) => recus.push(e));
+    source.demarrer();
+  });
+
+  afterEach(() => {
+    source.arreter();
+    vi.useRealTimers();
+  });
+
+  it('horloge ×10 puis ×60 : chaque seconde réelle avance l’heure de 10 s, puis d’une minute', () => {
+    source.accelerer(10);
+    expect(source.horloge()).toEqual({ reel: false, acceleration: 10 });
+    seconde();
+    expect(dernier().heure).toBe('08:30:10');
+    source.accelerer(60);
+    seconde(2);
+    expect(dernier().heure).toBe('08:32:10');
+    source.accelerer(1);
+    seconde();
+    expect(dernier().heure).toBe('08:32:11');
+    expect(reinitialisations()).toHaveLength(1);
+  });
+
+  it('régler l’heure rouvre la session à cette heure ; « réel » revient à l’heure du système', () => {
+    source.reglerHeure('21:59');
+    expect(reinitialisations()).toHaveLength(2);
+    expect(dernier().heure).toBe('21:59:00');
+    seconde();
+    expect(dernier().heure).toBe('21:59:01');
+    source.heureReelle();
+    expect(source.horloge()).toEqual({ reel: true, acceleration: 1 });
+    expect(dernier().heure).toBe('08:30:01');
+    expect(reinitialisations()).toHaveLength(3);
+  });
+
+  it('l’horloge passe minuit : nouvelle journée, nouvelle session (l’examen se rapproche d’un jour)', () => {
+    source.basculer('examen', false);
+    source.regler({ dateExamen: '2026-12-10' });
+    source.reglerHeure('23:59');
+    source.accelerer(60);
+    expect(dernier().utilisateur.examenJours.valeur).toBe(3);
+    const avant = reinitialisations().length;
+    seconde();
+    expect(dernier().heure).toBe('00:00:00');
+    expect(dernier().utilisateur.examenJours.valeur).toBe(2);
+    expect(reinitialisations()).toHaveLength(avant + 1);
+  });
+
+  it('terminal simulé : tablette, puis PC ; la session repart, la fenêtre ne compte plus', () => {
+    source.basculer('terminal', false);
+    expect(reinitialisations()).toHaveLength(1);
+    source.regler({ terminal: 'tablette' });
+    expect(reinitialisations().at(-1)!.appareil).toEqual({ terminal: 'tablette', largeur: 820, hauteur: 1180 });
+    faux.ecranCourant = { largeur: 1440, hauteur: 900, tactile: false };
+    faux.changer('ecran');
+    expect(reinitialisations()).toHaveLength(2);
+    expect(source.lu()?.appareil.terminal).toBe('pc');
+    source.basculer('terminal', true);
+    expect(reinitialisations().at(-1)!.appareil.terminal).toBe('pc');
+  });
+
+  it('date d’examen simulée : la session repart (R5 se décide à l’ouverture de l’accueil)', () => {
+    source.basculer('examen', false);
+    expect(reinitialisations()).toHaveLength(1);
+    source.regler({ dateExamen: '2026-12-09' });
+    expect(reinitialisations()).toHaveLength(2);
+    expect(dernier().utilisateur.examenJours.valeur).toBe(2);
+  });
+
+  it('valeurs simulées et pannes partent aussitôt, sans attendre la seconde suivante ; les pannes ne sont pas enregistrées', () => {
+    const avant = releves().length;
+    source.basculer('batterie', false);
+    source.regler({ batterie: 12, enCharge: false });
+    source.simulerPanne('bruit', 'refus');
+    expect(releves()).toHaveLength(avant + 3);
+    expect(dernier().plateforme.batterie.valeur).toBe(12);
+    expect(dernier().environnement.bruitDb).toEqual({ valeur: null, source: 'micro', confiance: 0, refus: true });
+    expect(source.reglages().pannes).toEqual({ bruit: 'refus' });
+    expect(JSON.parse(stockage.contenu.get(CLE_CAPTEURS)!)).not.toHaveProperty('pannes');
+    source.retirerPannes();
+    expect(dernier().environnement.bruitDb.valeur).toBe(45);
+  });
+
+  it('bruit réel : le micro n’est demandé qu’au passage sur « réel » ; niveau moyen, refus, arrêt', () => {
+    expect(faux.micros.size).toBe(0);
+    source.basculer('bruit', true);
+    expect(faux.micros.size).toBe(1);
+    expect(source.micro()).toEqual({ etat: 'attente' });
+    expect(dernier().environnement.bruitDb.valeur).toBeNull();
+    faux.entendre(60);
+    expect(dernier().environnement.bruitDb).toEqual({ valeur: 60, source: 'micro', confiance: 0.7 });
+    faux.entendre(70);
+    expect(source.micro()).toEqual({ etat: 'mesure', db: 65 });
+    seconde();
+    expect(dernier().environnement.bruitDb.valeur).toBe(65);
+    faux.entendre({ ok: false, erreur: 'refusee' });
+    expect(dernier().environnement.bruitDb.refus).toBe(true);
+    source.basculer('bruit', false);
+    expect(faux.micros.size).toBe(0);
+    expect(dernier().environnement.bruitDb.valeur).toBe(45);
+  });
+
+  it('vitesse réelle : la position est suivie même sans lieu enregistré, la vitesse du GPS part aussitôt', async () => {
+    expect(faux.suivisPosition).toBe(0);
+    source.basculer('vitesse', true);
+    expect(faux.suivisPosition).toBe(1);
+    faux.deplacer({ ...POSITION_MAISON, vitesseMs: 7 });
+    expect(dernier().environnement.vitesseKmh).toEqual({ valeur: 25, source: 'gps', confiance: 0.8 });
+    source.basculer('vitesse', false);
+    expect(faux.suivisPosition).toBe(0);
+  });
+
+  it('onglet revenu au premier plan : relevé immédiat', () => {
+    const avant = releves().length;
+    faux.changer('visibilite');
+    expect(releves()).toHaveLength(avant + 1);
   });
 });

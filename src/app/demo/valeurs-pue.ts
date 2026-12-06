@@ -80,9 +80,9 @@ function calculer(ctx: ContexteInterprete, appareil: Appareil, seuil: number): L
   const plateforme: LigneValeur[] = [
     {
       libelle: 'Terminal',
-      valeur: appareil.terminal === 'mobile' ? 'Smartphone' : 'PC',
+      valeur: { mobile: 'Smartphone', tablette: 'Tablette', pc: 'PC' }[appareil.terminal],
       jauge: 100,
-      source: `système · écran ${appareil.largeur} px · ${appareil.terminal === 'mobile' ? 'tactile' : 'clavier et souris'}`,
+      source: `système · écran ${appareil.largeur} px · ${appareil.terminal === 'pc' ? 'clavier et souris' : 'tactile'}`,
       change: false,
       faible: false,
     },

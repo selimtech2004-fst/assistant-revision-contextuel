@@ -1,30 +1,54 @@
 /**
- * Source « navigateur » de /app : le contexte réel du navigateur (terminal, heure, réseau, batterie),
- * le profil de l'étudiant, le lieu reconnu par la position (« Mes lieux ») et les capteurs que le navigateur
- * ne mesure pas (lieu hors de vos lieux, bruit, vitesse) réglés dans le panneau « Contexte ».
+ * Source « navigateur » de /app, avec son simulateur de capteurs : chaque capteur est lu dans le vrai navigateur
+ * (terminal, heure, réseau, batterie, position, micro) ou dans « Mon profil », ou bien simulé dans le panneau
+ * « Contexte », avec des pannes simulables (voir releve-navigateur.ts).
  *
- * Un relevé toutes les 5 s (l'heure avance, les durées des règles s'écoulent en temps réel) et un relevé
- * immédiat à chaque changement : réseau perdu ou retrouvé, batterie, panneau, profil, terminal, lieu reconnu.
+ * - Horloge : un relevé par seconde. Elle suit l'heure réelle, ou une heure réglée qui avance ×1, ×10 ou ×60.
+ *   Régler l'heure (ou revenir à l'heure réelle) rouvre la session ; passer minuit aussi.
+ * - Réactivité : tout changement (réglage, panne, réseau, batterie, profil, lieu reconnu, micro, retour de l'onglet
+ *   au premier plan) envoie aussitôt un relevé. Seules les durées des règles (R1 30 s, sortie 2 min) attendent.
+ * - Terminal ou date d'examen changés : la session repart (l'accueil est rouvert, R5 peut se déclencher).
  */
 
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { Appareil, Echantillon, Lieu } from '../../modele';
+import { Appareil, Echantillon, Lieu, Reseau } from '../../modele';
+import { enSecondes } from '../horloge';
 import { Localisation } from './localisation';
-import { Batterie, Changement, NAVIGATEUR } from './navigateur';
+import { Batterie, Changement, NAVIGATEUR, ResultatMicro } from './navigateur';
 import { ProfilEtudiant } from './profil-etudiant';
 import {
-  CapteursSimules,
+  CapteurReglable,
+  LectureMicro,
+  Panne,
+  ReglagesCapteurs,
+  ValeursSimulees,
   appareilDe,
+  appareilRegle,
   heureLocale,
+  reglagesAEnregistrer,
   releveNavigateur,
   reseauDe,
-  validerCapteurs,
+  validerReglages,
 } from './releve-navigateur';
 import { Auditeur, Diffuseur, SourceContexte } from './source';
 import { STOCKAGE, ecrireJson, lireJson } from './stockage';
 
 export const CLE_CAPTEURS = 'revision-contexte.capteurs';
+
+export const ACCELERATIONS = [1, 10, 60] as const;
+export type Acceleration = (typeof ACCELERATIONS)[number];
+
+/** Horloge de /app : réelle, ou simulée (heure `base` à l'instant réel `depuis`, puis × acceleration). */
+export interface EtatHorloge {
+  reel: boolean;
+  acceleration: Acceleration;
+}
+
+interface Horloge extends EtatHorloge {
+  base: number;
+  depuis: number;
+}
 
 /** Bouton « Réessayer » : vérification en cours, puis résultat et heure. */
 export interface VerificationConnexion {
@@ -34,10 +58,23 @@ export interface VerificationConnexion {
   heure: string | null;
 }
 
+/** Ce que le vrai navigateur a lu au dernier relevé, même pour un capteur simulé (le panneau l'affiche). */
+export interface LecturesReelles {
+  appareil: Appareil;
+  reseau: { valeur: Reseau; confiance: number };
+  batterie: Batterie | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SourceNavigateur implements SourceContexte {
-  static readonly PERIODE_MS = 5000;
+  /** Un relevé par seconde d'horloge réelle. */
+  static readonly PERIODE_MS = 1000;
   static readonly DELAI_VERIFICATION_MS = 4000;
+  /** Niveaux du micro moyennés (un toutes les 500 ms) : 2 s. */
+  static readonly NIVEAUX_MICRO = 4;
+
+  /** Relevé chaque seconde : AdaptationService resserre les relevés identiques. */
+  readonly tempsReel = true;
 
   private readonly navigateur = inject(NAVIGATEUR);
   private readonly profil = inject(ProfilEtudiant);
@@ -46,21 +83,35 @@ export class SourceNavigateur implements SourceContexte {
   private readonly diffuseur = new Diffuseur();
   private minuterie: ReturnType<typeof setInterval> | null = null;
   private desabonnerNavigateur: (() => void) | null = null;
+  private arretMicro: (() => void) | null = null;
+  private niveauxMicro: number[] = [];
   private batterie: Batterie | null = null;
   /** Résultat du dernier « Réessayer » ; oublié dès que le navigateur signale un changement de réseau. */
   private serveurJoignable: boolean | null = null;
+  /** Seconde du dernier relevé : une heure qui recule (minuit passé) rouvre la session. */
+  private derniereSeconde: number | null = null;
 
   private readonly _actif = signal(false);
   private readonly _courant = signal<Echantillon | null>(null);
   private readonly _appareil = signal<Appareil | null>(null);
-  private readonly _capteurs = signal<CapteursSimules>(validerCapteurs(lireJson(this.stockage, CLE_CAPTEURS)));
+  private readonly _lu = signal<LecturesReelles | null>(null);
+  private readonly _reglages = signal<ReglagesCapteurs>(validerReglages(lireJson(this.stockage, CLE_CAPTEURS)));
+  private readonly _horloge = signal<Horloge>({ reel: true, acceleration: 1, base: 0, depuis: 0 });
+  private readonly _micro = signal<LectureMicro | null>(null);
   private readonly _verification = signal<VerificationConnexion>({ enCours: false, resultat: null, heure: null });
 
   readonly actif = this._actif.asReadonly();
   /** Dernier relevé envoyé. */
   readonly courant = this._courant.asReadonly();
+  /** Terminal du relevé (réel ou simulé). */
   readonly appareil = this._appareil.asReadonly();
-  readonly capteurs = this._capteurs.asReadonly();
+  readonly lu = this._lu.asReadonly();
+  readonly reglages = this._reglages.asReadonly();
+  readonly horloge = computed<EtatHorloge>(() => {
+    const { reel, acceleration } = this._horloge();
+    return { reel, acceleration };
+  });
+  readonly micro = this._micro.asReadonly();
   readonly verification = this._verification.asReadonly();
 
   abonner(auditeur: Auditeur): () => void {
@@ -73,6 +124,7 @@ export class SourceNavigateur implements SourceContexte {
     this.desabonnerNavigateur = this.navigateur.surChangement((quoi) => this.surChangement(quoi));
     this.reinitialiser();
     this.localisation.suivre(() => this.publier());
+    this.actualiserCapteursReels();
     void this.lireBatterie();
     this.minuterie = setInterval(() => this.publier(), SourceNavigateur.PERIODE_MS);
   }
@@ -84,13 +136,15 @@ export class SourceNavigateur implements SourceContexte {
     this.desabonnerNavigateur = null;
     this.localisation.arreterSuivi();
     this._actif.set(false);
+    this.actualiserCapteursReels();
   }
 
-  /** Nouveau départ (démarrage, profil enregistré, autre terminal) : l'accueil est rouvert avec les nouvelles valeurs. */
+  /** Nouveau départ (démarrage, profil enregistré, autre terminal, heure réglée) : l'accueil est rouvert. */
   reinitialiser(): void {
     if (!this._actif()) return;
-    const appareil = appareilDe(this.navigateur.ecran());
+    const appareil = appareilRegle(this._reglages(), this.navigateur.ecran());
     this._appareil.set(appareil);
+    this.derniereSeconde = null;
     this.diffuseur.emettre({
       type: 'reinitialisation',
       appareil,
@@ -99,15 +153,69 @@ export class SourceNavigateur implements SourceContexte {
     this.publier();
   }
 
-  /** Panneau « Contexte » : change un capteur simulé et envoie aussitôt un relevé. */
-  regler(modifs: Partial<CapteursSimules>): void {
-    this.memoriser(modifs);
+  /** Heure de l'horloge de /app : réelle, ou simulée et accélérée. */
+  maintenant(): Date {
+    const h = this._horloge();
+    const reelle = this.navigateur.maintenant();
+    return h.reel ? reelle : new Date(h.base + (reelle.getTime() - h.depuis) * h.acceleration);
+  }
+
+  /** ×1, ×10, ×60 : l'horloge part de l'heure affichée et avance plus vite que l'heure réelle. */
+  accelerer(acceleration: Acceleration): void {
+    const h = this._horloge();
+    if (h.acceleration === acceleration) return;
+    this._horloge.set({
+      reel: h.reel && acceleration === 1,
+      acceleration,
+      base: this.maintenant().getTime(),
+      depuis: this.navigateur.maintenant().getTime(),
+    });
     this.publier();
+  }
+
+  /** Règle l'horloge (« HH:MM ») le même jour : la session repart de cette heure, à la même vitesse. */
+  reglerHeure(heure: string): void {
+    const s = enSecondes(heure);
+    if (Number.isNaN(s)) return;
+    const cible = this.maintenant();
+    cible.setHours(Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60, 0);
+    this._horloge.update((h) => ({ ...h, reel: false, base: cible.getTime(), depuis: this.navigateur.maintenant().getTime() }));
+    this.reinitialiser();
+  }
+
+  /** Retour à l'heure réelle, à vitesse normale : la session repart. */
+  heureReelle(): void {
+    this._horloge.set({ reel: true, acceleration: 1, base: 0, depuis: 0 });
+    this.reinitialiser();
+  }
+
+  /** Change une valeur simulée et envoie aussitôt un relevé (nouvelle session si le terminal ou l'examen change). */
+  regler(modifs: Partial<ValeursSimulees>): void {
+    this.changer((r) => ({ ...r, valeurs: { ...r.valeurs, ...modifs } }));
+  }
+
+  /** Capteur lu dans le navigateur (réel) ou simulé dans le panneau. */
+  basculer(capteur: CapteurReglable, reel: boolean): void {
+    this.changer((r) => ({ ...r, reels: { ...r.reels, [capteur]: reel } }));
+  }
+
+  /** Panne simulée sur un capteur (null : plus de panne). */
+  simulerPanne(capteur: CapteurReglable, panne: Panne | null): void {
+    this.changer((r) => {
+      const pannes = { ...r.pannes };
+      if (panne) pannes[capteur] = panne;
+      else delete pannes[capteur];
+      return { ...r, pannes };
+    });
+  }
+
+  retirerPannes(): void {
+    this.changer((r) => ({ ...r, pannes: {} }));
   }
 
   /** Réponse de l'étudiant (« Où êtes-vous ? ») : le panneau la garde, elle tient au-delà des 10 min de la correction. */
   retenirCorrection(valeurs: { lieu?: Lieu; bruitDb?: number }): void {
-    this.memoriser(valeurs);
+    this.memoriser({ ...this._reglages(), valeurs: { ...this._reglages().valeurs, ...valeurs } });
   }
 
   /** « Réessayer » : revérifie la vraie connexion en interrogeant le serveur de l'application, puis envoie un relevé. */
@@ -125,17 +233,66 @@ export class SourceNavigateur implements SourceContexte {
     this.publier();
   }
 
-  private memoriser(modifs: Partial<CapteursSimules>): void {
-    const capteurs = validerCapteurs({ ...this._capteurs(), ...modifs });
-    this._capteurs.set(capteurs);
-    ecrireJson(this.stockage, CLE_CAPTEURS, capteurs);
+  private changer(modifier: (r: ReglagesCapteurs) => ReglagesCapteurs): void {
+    const avant = this._reglages();
+    const apres = modifier(avant);
+    this.memoriser(apres);
+    this.actualiserCapteursReels();
+    const ecran = this.navigateur.ecran();
+    const terminalChange = appareilRegle(apres, ecran).terminal !== this._appareil()?.terminal;
+    if (terminalChange || this.dateExamen(apres) !== this.dateExamen(avant)) this.reinitialiser();
+    else this.publier();
+  }
+
+  private memoriser(reglages: ReglagesCapteurs): void {
+    const propres = validerReglages(reglagesAEnregistrer(reglages));
+    const complets = { ...propres, pannes: reglages.pannes };
+    this._reglages.set(complets);
+    ecrireJson(this.stockage, CLE_CAPTEURS, reglagesAEnregistrer(complets));
+  }
+
+  /** Date d'examen en vigueur : celle du profil, ou la date simulée. */
+  private dateExamen(r: ReglagesCapteurs): string | null {
+    return r.reels.examen ? this.profil.profil().dateExamen : r.valeurs.dateExamen;
+  }
+
+  /** Micro et suivi de la vitesse : demandés seulement quand ces capteurs sont sur « réel » et que la source tourne. */
+  private actualiserCapteursReels(): void {
+    const r = this._reglages().reels;
+    const actif = this._actif();
+    this.localisation.suivreVitesse(actif && r.vitesse);
+    if (actif && r.bruit && !this.arretMicro) {
+      this.niveauxMicro = [];
+      this._micro.set({ etat: 'attente' });
+      this.arretMicro = this.navigateur.ecouterMicro((resultat) => this.recevoirMicro(resultat));
+    } else if (!(actif && r.bruit) && this.arretMicro) {
+      this.arretMicro();
+      this.arretMicro = null;
+      this._micro.set(null);
+    }
+  }
+
+  private recevoirMicro(resultat: ResultatMicro): void {
+    if (!this.arretMicro) return;
+    const avant = this._micro();
+    if (!resultat.ok) {
+      this._micro.set({ etat: 'erreur', erreur: resultat.erreur });
+    } else {
+      this.niveauxMicro = [...this.niveauxMicro, resultat.db].slice(-SourceNavigateur.NIVEAUX_MICRO);
+      const db = Math.round(this.niveauxMicro.reduce((a, b) => a + b, 0) / this.niveauxMicro.length);
+      this._micro.set({ etat: 'mesure', db });
+    }
+    // Premier niveau ou erreur : relevé immédiat ; ensuite, le relevé de chaque seconde suit le micro.
+    if (avant?.etat !== this._micro()?.etat) this.publier();
   }
 
   private surChangement(quoi: Changement): void {
     switch (quoi) {
       case 'ecran': {
         // Redimensionner la fenêtre ne change rien, sauf si l'on passe d'un téléphone à un ordinateur (ou l'inverse).
-        const appareil = appareilDe(this.navigateur.ecran());
+        const ecran = this.navigateur.ecran();
+        this._lu.update((lu) => lu && { ...lu, appareil: appareilDe(ecran) });
+        const appareil = appareilRegle(this._reglages(), ecran);
         if (appareil.terminal !== this._appareil()?.terminal) this.reinitialiser();
         else this._appareil.set(appareil);
         return;
@@ -146,6 +303,10 @@ export class SourceNavigateur implements SourceContexte {
       case 'reseau':
         this.serveurJoignable = null;
         this._verification.set({ enCours: false, resultat: null, heure: null });
+        this.publier();
+        return;
+      case 'visibilite':
+        // Onglet revenu au premier plan : ses minuteries étaient ralenties, le contexte est relu tout de suite.
         this.publier();
         return;
     }
@@ -159,16 +320,27 @@ export class SourceNavigateur implements SourceContexte {
   private publier(): void {
     if (!this._actif()) return;
     const n = this.navigateur;
+    const reseau = reseauDe(n.enLigne(), n.typeConnexion(), this.serveurJoignable);
     const echantillon = releveNavigateur(
       {
-        maintenant: n.maintenant(),
-        reseau: reseauDe(n.enLigne(), n.typeConnexion(), this.serveurJoignable),
+        maintenant: this.maintenant(),
+        reseau,
         batterie: this.batterie,
+        micro: this._micro(),
+        vitesseGps: this.localisation.vitesseKmh(),
       },
-      this._capteurs(),
+      this._reglages(),
       this.profil.profil(),
       this.localisation.reconnu(),
     );
+    const s = enSecondes(echantillon.heure);
+    if (this.derniereSeconde !== null && s < this.derniereSeconde) {
+      // L'horloge est repassée par minuit : nouvelle journée, nouvelle session.
+      this.reinitialiser();
+      return;
+    }
+    this.derniereSeconde = s;
+    this._lu.set({ appareil: appareilDe(n.ecran()), reseau, batterie: this.batterie });
     this._courant.set(echantillon);
     this.diffuseur.emettre({ type: 'echantillon', echantillon });
   }

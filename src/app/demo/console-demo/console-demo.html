@@ -46,10 +46,13 @@
     <section class="console" aria-label="Console de simulation">
       <div class="carte commande">
         <div class="instant">
-          <span class="heure mono">{{ courant()?.heure?.slice(0, 5) ?? '--:--' }}</span>
+          <span class="heure mono" [class.defile]="defilement() !== null">{{ heureAffichee() }}</span>
           <div class="instant-texte">
             <span class="lieu">{{ courant()?.libelle ?? 'Chargement…' }}</span>
             <span class="mono discret">État {{ indice() + 1 }} / {{ etats().length }} · t = {{ courant()?.t ?? 0 }} s</span>
+            @if (defilement(); as d) {
+              <span class="mono accelere">TEMPS ACCÉLÉRÉ · ×{{ d.facteur }} jusqu'à {{ etats()[indice() + 1]?.heure?.slice(0, 5) }}</span>
+            }
           </div>
         </div>
         <div class="boutons">

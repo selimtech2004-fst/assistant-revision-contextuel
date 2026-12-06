@@ -1,24 +1,32 @@
-<button
-  type="button"
-  class="bascule"
-  aria-controls="panneau-contexte"
-  [attr.aria-expanded]="ouvert()"
-  (click)="ouvert.set(!ouvert())"
->
-  <app-icone nom="curseurs" [taille]="18" />
-  <span class="titre">Contexte</span>
-  <span class="mono resume">{{ resume() }}</span>
-  <svg class="chevron" [class.ouvert]="ouvert()" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6 9l6 6 6-6" />
-  </svg>
-</button>
+<div class="barre">
+  <button
+    type="button"
+    class="bascule"
+    aria-controls="panneau-contexte"
+    [attr.aria-expanded]="ouvert()"
+    (click)="ouvert.set(!ouvert())"
+  >
+    <app-icone nom="curseurs" [taille]="18" />
+    <span class="titre">Contexte</span>
+    <span class="mono resume">{{ resume() }}</span>
+    <svg class="chevron" [class.ouvert]="ouvert()" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  </button>
+  @if (pastille(); as p) {
+    <span [class]="'mono pastille pastille--' + p.ton" role="status" aria-live="polite">
+      <span class="visuellement-cache">Terminal et mode actifs :</span>
+      {{ p.texte }}
+    </span>
+  }
+</div>
 
 @if (ouvert()) {
-  <div id="panneau-contexte" class="contenu" role="region" aria-label="Réglages du contexte">
+  <div id="panneau-contexte" class="contenu" role="region" aria-label="Simulateur de capteurs">
     <label class="ligne">
       <span class="libelle">Source</span>
       <select name="source" (change)="choisir.emit($any($event.target).value)">
-        <option value="navigateur" [selected]="!enScenario()">Navigateur (réel)</option>
+        <option value="navigateur" [selected]="!enScenario()">Navigateur et simulateur</option>
         @for (r of references(); track r.id) {
           <option [value]="r.id" [selected]="source() === r.id">Scénario {{ r.id }} · {{ r.nom }}</option>
         }
@@ -26,68 +34,290 @@
     </label>
 
     @if (!enScenario()) {
-      <section aria-labelledby="lu-titre">
-        <h2 id="lu-titre" class="mono">LU DANS LE NAVIGATEUR</h2>
-        @if (lectures(); as l) {
-          <dl class="lectures">
-            <div><dt>Terminal</dt><dd class="mono">{{ l.terminal }}</dd></div>
-            <div><dt>Heure</dt><dd class="mono">{{ l.heure }}</dd></div>
-            <div><dt>Réseau</dt><dd class="mono">{{ l.reseau }}</dd></div>
-            <div><dt>Batterie</dt><dd class="mono">{{ l.batterie }}</dd></div>
-            <div><dt>Position</dt><dd class="mono">{{ position() }}</dd></div>
-          </dl>
-        }
-      </section>
-
-      <section aria-labelledby="simule-titre">
-        <h2 id="simule-titre" class="mono">SIMULÉ ICI · CONFIANCE 0,9</h2>
-        @if (reconnu(); as lieu) {
-          <div class="ligne">
-            <span class="libelle">Lieu</span>
-            <span class="mono lieu-reconnu">{{ lieu }} · par la position</span>
+      <section aria-labelledby="horloge-titre">
+        <h2 id="horloge-titre" class="mono">HORLOGE · UN RELEVÉ PAR SECONDE</h2>
+        <app-ligne-capteur
+          capteur="heure"
+          nom="Heure"
+          origine="horloge du système"
+          [reel]="horloge().reel"
+          [lecture]="texteHorloge()"
+          (choisirReel)="horlogeReelle($event)"
+        >
+          <div class="segments" role="group" aria-label="Vitesse de l'horloge">
+            @for (a of accelerations; track a) {
+              <button
+                type="button"
+                [attr.aria-pressed]="horloge().acceleration === a"
+                [attr.aria-label]="a === 1 ? 'Vitesse normale (×1)' : 'Accélérer ×' + a"
+                (click)="accelerer(a)"
+              >×{{ a }}</button>
+            }
           </div>
-        } @else {
-          <label class="ligne">
-            <span class="libelle">Lieu</span>
-            <select name="lieu" (change)="regler({ lieu: $any($event.target).value })">
-              @for (l of lieux; track l.valeur) {
-                <option [value]="l.valeur" [selected]="capteurs().lieu === l.valeur">{{ l.texte }}</option>
-              }
-            </select>
-          </label>
-        }
-        <label class="ligne curseur">
-          <span class="libelle">Bruit</span>
-          <input
-            type="range"
-            name="bruit"
-            [min]="plages.bruit.min"
-            [max]="plages.bruit.max"
-            step="1"
-            [value]="capteurs().bruitDb"
-            (input)="apercu.set({ bruitDb: +$any($event.target).value })"
-            (change)="regler({ bruitDb: +$any($event.target).value })"
-          />
-          <span class="mono valeur">{{ capteurs().bruitDb }} dB</span>
-        </label>
-        <label class="ligne curseur">
-          <span class="libelle">Vitesse</span>
-          <input
-            type="range"
-            name="vitesse"
-            min="0"
-            [max]="plages.vitesseMax"
-            step="1"
-            [value]="capteurs().vitesseKmh"
-            (input)="apercu.set({ vitesseKmh: +$any($event.target).value })"
-            (change)="regler({ vitesseKmh: +$any($event.target).value })"
-          />
-          <span class="mono valeur">{{ capteurs().vitesseKmh }} km/h</span>
-        </label>
-        <p class="aide">Transport : vitesse &gt; 15 km/h et bruit ≥ 70 dB pendant 30 s. Hors ligne : coupez le réseau.</p>
+          @if (!horloge().reel) {
+            <div class="ligne">
+              <label class="libelle" for="heure-simulee">Aller à</label>
+              <input
+                id="heure-simulee"
+                name="heure-simulee"
+                type="time"
+                [value]="heureVisee()"
+                (input)="heureVisee.set($any($event.target).value)"
+                (keydown.enter)="reglerHeure()"
+              />
+              <button type="button" class="action" (click)="reglerHeure()">Régler</button>
+            </div>
+          }
+        </app-ligne-capteur>
       </section>
 
-      <p class="mono profil">Profil : {{ resumeProfil() }}</p>
+      <section aria-labelledby="p-titre">
+        <h2 id="p-titre" class="mono">PLATEFORME (P)</h2>
+        <app-ligne-capteur
+          capteur="terminal"
+          nom="Terminal"
+          [reel]="reels().terminal"
+          [lecture]="reels().terminal ? lectures().terminal : null"
+          (choisirReel)="basculer('terminal', $event)"
+        >
+          @if (!reels().terminal) {
+            <div class="segments" role="group" aria-label="Terminal simulé">
+              @for (t of terminaux; track t.valeur) {
+                <button type="button" [attr.aria-pressed]="valeurs().terminal === t.valeur" (click)="regler({ terminal: t.valeur })">
+                  {{ t.texte }}
+                </button>
+              }
+            </div>
+          }
+        </app-ligne-capteur>
+
+        <app-ligne-capteur
+          capteur="batterie"
+          nom="Batterie"
+          [reel]="reels().batterie"
+          [lecture]="reels().batterie ? lectures().batterie : null"
+          [pannes]="pannesPossibles.batterie"
+          [panne]="pannes().batterie ?? null"
+          (choisirReel)="basculer('batterie', $event)"
+          (choisirPanne)="panne('batterie', $event)"
+        >
+          @if (!reels().batterie) {
+            <div class="ligne">
+              <input
+                type="range"
+                name="batterie"
+                aria-label="Niveau de batterie"
+                min="0"
+                max="100"
+                step="1"
+                [value]="valeurs().batterie"
+                (input)="apercu.set({ batterie: +$any($event.target).value })"
+                (change)="regler({ batterie: +$any($event.target).value })"
+              />
+              <span class="mono valeur">{{ valeurs().batterie }} %</span>
+            </div>
+            <label class="case">
+              <input type="checkbox" name="en-charge" [checked]="valeurs().enCharge" (change)="regler({ enCharge: $any($event.target).checked })" />
+              En charge
+            </label>
+          }
+        </app-ligne-capteur>
+
+        <app-ligne-capteur
+          capteur="reseau"
+          nom="Réseau"
+          [reel]="reels().reseau"
+          [lecture]="reels().reseau ? lectures().reseau : null"
+          [pannes]="pannesPossibles.reseau"
+          [panne]="pannes().reseau ?? null"
+          (choisirReel)="basculer('reseau', $event)"
+          (choisirPanne)="panne('reseau', $event)"
+        >
+          @if (!reels().reseau) {
+            <div class="segments" role="group" aria-label="Réseau simulé">
+              @for (r of reseaux; track r.valeur) {
+                <button type="button" [attr.aria-pressed]="valeurs().reseau === r.valeur" (click)="regler({ reseau: r.valeur })">
+                  {{ r.texte }}
+                </button>
+              }
+            </div>
+          }
+        </app-ligne-capteur>
+      </section>
+
+      <section aria-labelledby="u-titre">
+        <h2 id="u-titre" class="mono">UTILISATEUR (U) · RÉEL = MON PROFIL</h2>
+        <app-ligne-capteur
+          capteur="temps"
+          nom="Temps disponible"
+          origine="Mon profil"
+          [reel]="reels().temps"
+          [lecture]="reels().temps ? lectures().temps : null"
+          [pannes]="pannesPossibles.temps"
+          [panne]="pannes().temps ?? null"
+          (choisirReel)="basculer('temps', $event)"
+          (choisirPanne)="panne('temps', $event)"
+        >
+          @if (!reels().temps) {
+            <div class="ligne">
+              <input
+                type="range"
+                name="temps"
+                aria-label="Temps disponible"
+                min="0"
+                [max]="plages.tempsMax"
+                step="5"
+                [value]="valeurs().tempsDisponibleMin"
+                (input)="apercu.set({ tempsDisponibleMin: +$any($event.target).value })"
+                (change)="regler({ tempsDisponibleMin: +$any($event.target).value })"
+              />
+              <span class="mono valeur">{{ valeurs().tempsDisponibleMin }} min</span>
+            </div>
+          }
+        </app-ligne-capteur>
+
+        <app-ligne-capteur
+          capteur="cours"
+          nom="Prochain cours"
+          origine="Mon profil"
+          [reel]="reels().cours"
+          [lecture]="reels().cours ? lectures().cours : null"
+          [pannes]="pannesPossibles.cours"
+          [panne]="pannes().cours ?? null"
+          (choisirReel)="basculer('cours', $event)"
+          (choisirPanne)="panne('cours', $event)"
+        >
+          @if (!reels().cours) {
+            <label class="ligne">
+              <span class="libelle">À</span>
+              <input
+                type="time"
+                name="cours-simule"
+                [value]="valeurs().prochainCours ?? ''"
+                (change)="regler({ prochainCours: $any($event.target).value || null })"
+              />
+            </label>
+          }
+        </app-ligne-capteur>
+
+        <app-ligne-capteur
+          capteur="examen"
+          nom="Examen"
+          origine="Mon profil"
+          [reel]="reels().examen"
+          [lecture]="reels().examen ? lectures().examen : null"
+          [pannes]="pannesPossibles.examen"
+          [panne]="pannes().examen ?? null"
+          (choisirReel)="basculer('examen', $event)"
+          (choisirPanne)="panne('examen', $event)"
+        >
+          @if (!reels().examen) {
+            <label class="ligne">
+              <span class="libelle">Le</span>
+              <input
+                type="date"
+                name="examen-simule"
+                [value]="valeurs().dateExamen ?? ''"
+                (change)="regler({ dateExamen: $any($event.target).value || null })"
+              />
+            </label>
+          }
+        </app-ligne-capteur>
+        <p class="mono profil">Mon profil : {{ resumeProfil() }}</p>
+      </section>
+
+      <section aria-labelledby="e-titre">
+        <h2 id="e-titre" class="mono">ENVIRONNEMENT (E)</h2>
+        <app-ligne-capteur
+          capteur="lieu"
+          nom="Lieu"
+          origine="position, Mes lieux"
+          [reel]="reels().lieu"
+          [lecture]="reels().lieu ? lectures().lieu : null"
+          [pannes]="pannesPossibles.lieu"
+          [panne]="pannes().lieu ?? null"
+          (choisirReel)="basculer('lieu', $event)"
+          (choisirPanne)="panne('lieu', $event)"
+        >
+          @if (reels().lieu && reconnu(); as lieu) {
+            <span class="mono lieu-reconnu">{{ lieu }} · par la position</span>
+          } @else {
+            <label class="ligne">
+              <span class="libelle">{{ reels().lieu ? 'Manuel' : 'Lieu' }}</span>
+              <select name="lieu" (change)="regler({ lieu: $any($event.target).value })">
+                @for (l of lieux; track l.valeur) {
+                  <option [value]="l.valeur" [selected]="valeurs().lieu === l.valeur">{{ l.texte }}</option>
+                }
+              </select>
+            </label>
+          }
+        </app-ligne-capteur>
+
+        <app-ligne-capteur
+          capteur="bruit"
+          nom="Bruit"
+          origine="micro"
+          [reel]="reels().bruit"
+          [lecture]="reels().bruit ? lectures().bruit : null"
+          [pannes]="pannesPossibles.bruit"
+          [panne]="pannes().bruit ?? null"
+          (choisirReel)="basculer('bruit', $event)"
+          (choisirPanne)="panne('bruit', $event)"
+        >
+          @if (!reels().bruit) {
+            <div class="ligne">
+              <input
+                type="range"
+                name="bruit"
+                aria-label="Bruit"
+                [min]="plages.bruit.min"
+                [max]="plages.bruit.max"
+                step="1"
+                [value]="valeurs().bruitDb"
+                (input)="apercu.set({ bruitDb: +$any($event.target).value })"
+                (change)="regler({ bruitDb: +$any($event.target).value })"
+              />
+              <span class="mono valeur">{{ valeurs().bruitDb }} dB</span>
+            </div>
+          }
+        </app-ligne-capteur>
+
+        <app-ligne-capteur
+          capteur="vitesse"
+          nom="Vitesse"
+          origine="GPS"
+          [reel]="reels().vitesse"
+          [lecture]="reels().vitesse ? lectures().vitesse : null"
+          [pannes]="pannesPossibles.vitesse"
+          [panne]="pannes().vitesse ?? null"
+          (choisirReel)="basculer('vitesse', $event)"
+          (choisirPanne)="panne('vitesse', $event)"
+        >
+          @if (!reels().vitesse) {
+            <div class="ligne">
+              <input
+                type="range"
+                name="vitesse"
+                aria-label="Vitesse"
+                min="0"
+                [max]="plages.vitesseMax"
+                step="1"
+                [value]="valeurs().vitesseKmh"
+                (input)="apercu.set({ vitesseKmh: +$any($event.target).value })"
+                (change)="regler({ vitesseKmh: +$any($event.target).value })"
+              />
+              <span class="mono valeur">{{ valeurs().vitesseKmh }} km/h</span>
+            </div>
+          }
+        </app-ligne-capteur>
+        <p class="aide">Transport : vitesse &gt; 15 km/h et bruit ≥ 70 dB pendant 30 s ; il reste 2 min après l'arrêt. Tout autre changement s'applique au relevé suivant, dans la seconde.</p>
+      </section>
+
+      @if (nombrePannes()) {
+        <button type="button" class="action large" (click)="navigateur.retirerPannes()">
+          Retirer {{ nombrePannes() > 1 ? 'les ' + nombrePannes() + ' pannes' : 'la panne' }}
+        </button>
+      }
     } @else {
       <section aria-labelledby="scenario-titre">
         <h2 id="scenario-titre" class="mono">FRISE DU SCÉNARIO</h2>

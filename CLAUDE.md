@@ -29,7 +29,7 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 | Couche | Rôle |
 |---|---|
 | `modele/` | Types partagés (contexte P/U/E, règles, scénarios, contenus, décision) et listes fermées (`as const`) ; `donnees.spec.ts` vérifie les JSON |
-| `context/sources` | Lit un scénario JSON (frise temporelle), les curseurs manuels de la console ou le navigateur réel (/app) : `LecteurScenario`, `SourceManuelle`, `SourceNavigateur` (+ `releve-navigateur.ts`, `navigateur.ts`), `ProfilEtudiant`, `ChargeurDonnees` ; `stockage.ts` : localStorage ; `ReglesLocales` (`regles-locales.ts`) : règles en vigueur (rules.json ou version modifiée dans /admin) ; `Localisation` (`localisation.ts`, fonctions pures dans `mes-lieux.ts`) : « Mes lieux » et suivi de la position |
+| `context/sources` | Lit un scénario JSON (frise temporelle), les curseurs manuels de la console ou le navigateur réel (/app) : `LecteurScenario`, `SourceManuelle`, `SourceNavigateur` (+ `releve-navigateur.ts` : fonctions pures du simulateur, pannes, terminal ; `navigateur.ts` : API du navigateur, micro), `ProfilEtudiant`, `ChargeurDonnees` ; `stockage.ts` : localStorage ; `ReglesLocales` (`regles-locales.ts`) : règles en vigueur (rules.json ou version modifiée dans /admin) ; `Localisation` (`localisation.ts`, fonctions pures dans `mes-lieux.ts`) : « Mes lieux » et suivi de la position |
 | `context/acquisition` | Normalise, rejette les valeurs hors plage (bruit 30–110 dB), calcule une confiance 0–1 |
 | `context/context-manager` | Brut → interprété (« bruyant », « en déplacement »), état courant, hystérésis, dernier état fiable |
 | `context/contexte.service.ts` | Branche une source sur acquisition + gestionnaire, expose le contexte en signaux. `context/rejeu.ts` rejoue un scénario sans minuterie (tests, « Tester sur S1 ») |
@@ -37,7 +37,7 @@ Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur d
 | `engine/regles-edition.ts` | Fonctions pures de l'éditeur : validation stricte d'un rules.json (message qui dit où), activer, ajouter, supprimer, textes du tableau et « SI … ALORS … », `analyserRegle` (déclenchements et conflits d'une règle sur un scénario) |
 | `engine/adaptation` | `configurer()` : décision → configuration d'écran et « Pourquoi ? ». `Adaptateur` : propositions, réponses de l'étudiant, Annuler, pause sur R2. `AdaptationService` : toute la chaîne en signaux pour l'application |
 | `engine/verification.ts` | Rejoue un scénario dans toute la chaîne et compare chaque état à `attendu` (« 8 / 8 états conformes », tests et « Tester sur S1 ») ; option `reglesNonPrevues` : les déclenchements de règles ajoutées sont signalés à part (`nouvelles`), pas comptés comme écarts ; `td6-validation.spec.ts` : tableau du TD 6 |
-| `ui/` | Écrans étudiant + 6 modes visuels. `ui/ecran-etudiant` (coque) ne dépend que d'`AdaptationService` et choisit l'écran : question (`ecran-question`, aussi « Modifier le contexte détecté »), fin de session, « Pourquoi ? », flashcards, transport, bureau (PC, `ecran-bureau`), standard (sert aussi au soir) ; propositions en bandeau en bas. Affiché dans le téléphone de /demo, et seul sur /app (`ui/app-etudiant`, avec `ui/panneau-contexte` et `ui/ecran-profil`). `ui/presentation.ts` : textes d'affichage ; `ui/trajet.ts` : frise de fin de session ; `ui/icone` : icônes SVG ; `ui/flashcards` : séance de 10 cartes ; `ui/annales` : annales chronométrées (`annales.ts` fonctions pures, `SessionAnnales` brouillon) ; `ui/contenus-revision.ts` : résumés et annales lus à la demande |
+| `ui/` | Écrans étudiant + 6 modes visuels. `ui/ecran-etudiant` (coque) ne dépend que d'`AdaptationService` et choisit l'écran : question (`ecran-question`, aussi « Modifier le contexte détecté »), fin de session, « Pourquoi ? », flashcards, transport, bureau (PC, `ecran-bureau`), standard (sert aussi au soir) ; propositions en bandeau en bas. Affiché dans le téléphone de /demo, et seul sur /app (`ui/app-etudiant`, avec `ui/panneau-contexte` (simulateur de capteurs, une `ligne-capteur` par capteur) et `ui/ecran-profil`). `ui/presentation.ts` : textes d'affichage ; `ui/trajet.ts` : frise de fin de session ; `ui/icone` : icônes SVG ; `ui/flashcards` : séance de 10 cartes ; `ui/annales` : annales chronométrées (`annales.ts` fonctions pures, `SessionAnnales` brouillon) ; `ui/contenus-revision.ts` : résumés et annales lus à la demande |
 | `demo/` | Console de simulation (`console-demo`), journal ECA (`journal-eca.ts`), carte Décision et codes de la frise (`decision-resumee.ts`), cartes P/U/E (`valeurs-pue.ts`) |
 | `admin/` | Administration des règles (`admin-regles`, route /admin) ; `formulaire-regle.ts` : brouillon du formulaire « Nouvelle règle » → `RegleEca` |
 
@@ -64,13 +64,13 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 | Permission refusée (micro) | Valeur inconnue, jamais estimée ; pas d'audio ; question « Lieu bruyant ? » |
 | Deux sources en désaccord | Confiance × 0,6 (S1 à 08:53 : GPS 0,70 → 0,42) |
 | GPS « bus » à vitesse nulle, sans être déjà dans le bus | Contradiction, confiance du lieu × 0,6 |
-| Correction de l'étudiant | Confiance 1 pendant 10 min simulées ; « calme » = 45 dB, « bruyant » = 70 dB |
+| Correction de l'étudiant | Confiance 1 pendant 10 min simulées, ou jusqu'à ce que le capteur donne une nouvelle valeur valide (différente de la précédente et de la correction) ; « calme » = 45 dB, « bruyant » = 70 dB |
 
 - **Confiance globale** = minimum des valeurs connues (une valeur inconnue est traitée à part : pas d'audio, question). Sous 0,60 : affichage sûr, pas d'audio, question sur le lieu.
 - **Durées** mesurées sur l'historique de l'horloge simulée. Les règles à durée ou à hystérésis (R1) n'entrent et ne sortent que si le contexte est fiable : dans S1, la sortie de R1 est bloquée à 08:53 et faite à 08:55.
 - Réglages : `PARAMETRES_CONTEXTE` dans `modele/contexte.ts`.
 - **Lecteur** : un état visible toutes les `intervalleS` secondes, les mesures cachées partent juste avant ; sauter à un état rejoue depuis le début. `mettreEnAttente()` et `reprendre()` servent à la pause sur R2, déclenchée par `AdaptationService`.
-- **Curseurs manuels** : l'horloge simulée avance d'1 s par seconde réelle (accélérable), pour que « pendant 30 s » s'écoule aussi en manuel.
+- **Curseurs manuels** : l'horloge simulée avance d'1 s par seconde réelle (accélérable ×10, ×60 dans /app), pour que « pendant 30 s » s'écoule aussi en manuel.
 
 ## Règles ECA (rules.json, modifiables sans toucher au code)
 
@@ -87,7 +87,7 @@ Chaque valeur a une **confiance**. Si confiance < 0,60 : **pas d'adaptation**, a
 - **Types d'adaptation** (cours) : 5 types, **présentation, contenu, navigation, interaction, fonctionnalité** (`TYPES_ADAPTATION` dans `modele/regles.ts`). Une règle en combine un ou plusieurs (colonne Type). Le contexte incertain (CONF) est affiché « Contenu + interaction » : pas de contenu adapté, et une question à l'étudiant.
 - **Hystérésis R1** : sortie seulement si vitesse < 5 km/h pendant 2 min.
 - **Score** : chaque règle déclenchée ajoute son poids à une activité ; la plus haute est recommandée, la 2e est l'alternative. Une activité peut être **exclue** (durée > temps disponible, audio si bruit fort, en ligne si hors ligne).
-- **Bonus de terminal** : `rules.json` contient aussi un bonus de base par terminal (ex. mobile : +20 flashcards), affiché dans le détail du score de l'écran Pourquoi.
+- **Bonus de terminal** : `rules.json` contient aussi un bonus de base par terminal (mobile : +20 flashcards, tablette : +20 résumé), affiché dans le détail du score de l'écran Pourquoi. Terminaux : `mobile`, `tablette`, `pc` (`TERMINAUX`).
 - **Bonus de préférence** : `bonusPreference` dans `rules.json` (visuel : +10 flashcards, texte : +10 résumé), selon la préférence de « Mon profil ».
 - **Égalité** : une activité soutenue par une règle passe devant un simple bonus de terminal, puis l'ordre de `activites.json` départage.
 - **Versions courtes** : une activité peut avoir une version courte (annales partie 1 : 20 min, QCM rapide : 5 min). L'exclusion « durée > temps disponible » se base sur la version la plus courte ; le mode transport propose la version courte.
@@ -169,22 +169,32 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 - Journal ECA : chaque relevé, mesures cachées comprises (heure à la seconde, ex. 08:41:30), et chaque geste de l'étudiant (`AdaptationService.deroulement`). Badges : règle jaune, alerte orange (ACQ, CONF), sortie et rien gris, étudiant bleu.
 - Valeurs P/U/E : jaune si la valeur a changé depuis l'état précédent de la frise, orange sous le seuil de confiance, « ≈ » pour une valeur estimée.
 - Pause sur R2 : message dans la carte de lecture, bouton « En attente » ; la réponse sur le téléphone relance la lecture.
+- **Horloge en temps accéléré** : en lecture, l'heure défile de l'état courant au suivant pendant `intervalleS` (pas de 100 ms), avec la mention « TEMPS ACCÉLÉRÉ · ×96 jusqu'à 08:38 » (facteur = écart / intervalle). Les états et leurs relevés ne changent pas (un état = un changement) ; en pause ou sur un clic dans la frise, l'heure de l'état s'affiche.
 
 ## Écran seul /app (étape 13 bis)
-- **Source « navigateur »** (`SourceNavigateur`), un relevé toutes les 5 s et aussitôt à chaque changement :
+- **Simulateur de capteurs** (panneau « Contexte » repliable en haut de /app, `SourceNavigateur`) : un relevé **chaque seconde** et aussitôt à chaque réglage ; toute modification est réévaluée au relevé suivant, seules les durées voulues (R1 30 s, hystérésis 2 min) gardent un délai. Chaque capteur est **réel** (navigateur) ou **simulé** (valeur du panneau, confiance 0,9) :
 
-| Valeur | Vient de | Confiance |
+| Capteur | Réel | Simulé |
 |---|---|---|
-| Terminal | largeur < 768 px ou écran tactile → mobile, sinon PC ; un redimensionnement ne rouvre la session que si le terminal change | — |
-| Heure | horloge réelle (les durées de R1 se comptent donc en vraies secondes) | 1 |
-| Réseau | `navigator.onLine`, type de connexion (cellular → 4g, wifi/ethernet → wifi, inconnu → wifi à 0,8) | 1 |
-| Batterie | API Battery si disponible (Chrome, Edge), sinon inconnue | 1 / 0 |
-| Lieu | « Mes lieux » si la position est à ≤ 150 m d'un lieu enregistré, sinon le panneau « Contexte » (manuel) | 1 − précision / 300 m, au plus 0,95 ; manuel 0,9 |
-| Bruit, vitesse | panneau « Contexte » repliable (en haut de /app) | 0,9 |
-| Temps disponible, échéance | « Mon profil » : minutes jusqu'au prochain cours (sinon jusqu'à minuit), jours jusqu'à l'examen | 1 |
+| Heure | horloge du système | heure réglée (Régler), qui avance ensuite ; ×1, ×10, ×60 dans les deux cas |
+| Terminal | largeur < 768 px ou tactile → téléphone ; tactile avec petit côté ≥ 600 px → tablette ; sinon ordinateur | Téléphone (390×844), Tablette (820×1180), Ordinateur (1440×900) |
+| Batterie, en charge | API Battery (Chrome, Edge), sinon inconnue (confiance 0) | curseur + case « en charge » |
+| Réseau | `navigator.onLine` + type de connexion (inconnu → Wi-Fi à 0,8) | Wi-Fi, 4G, aucun |
+| Lieu | « Mes lieux » (≤ 150 m), sinon le menu manuel | menu |
+| Bruit | micro (`getUserMedia`, RMS → dBFS + 110, borné 30–110, moyenne des 4 dernières lectures), confiance 0,7 | curseur (simulé par défaut) |
+| Vitesse | `coords.speed` du GPS, confiance 0,8 | curseur (simulé par défaut) |
+| Temps disponible, prochain cours, examen | « Mon profil » (minutes jusqu'au cours, sinon minuit ; jours jusqu'à l'examen) | curseur, heure, date |
+
+- **Pannes simulables** (menu « Panne » de chaque ligne, ligne bordée orange) : permission refusée (valeur inconnue, jamais estimée), capteur muet (valeur null, dernière valeur fiable reprise), valeur hors plage (140 dB, 130 %, « gare », « 5g », 300 km/h, −10 min, 25:00, 400 j : rejetée par l'acquisition), contradiction entre deux sources (lieu, vitesse, réseau : le Wi-Fi contredit, confiance × 0,6). Pas de panne pour l'heure ni le terminal. Les pannes ne sont **jamais enregistrées** ; « Retirer les N pannes ».
+- **Horloge** : réelle ou simulée, `base + temps réel écoulé × accélération`. Régler l'heure ou revenir à l'heure du système rouvre la session (l'heure ne recule jamais dans une session) ; passer minuit aussi (l'échéance d'examen change). Changer de terminal ou de date d'examen rouvre la session (R5 se joue à l'ouverture de l'accueil).
+- **Pastille** toujours visible dans la barre du panneau, même replié : « Téléphone · Standard », « Tablette (simulé) · Soir », « Ordinateur · Standard · deux colonnes », « Téléphone · Transport (maintenu) · hors ligne », « Ordinateur · Affichage sûr »… (`role="status"`). Résumé à côté : « 08:30 · Téléphone · Wi-Fi · maison ×60 · 1 panne » (masqué sous 480 px).
+- Micro et suivi GPS de la vitesse démarrent seulement quand on passe le capteur en « réel » (permission demandée à ce moment-là) et s'arrêtent en repassant en simulé. Retour sur l'onglet (`visibilitychange`) : relevé immédiat.
+- **Tablette** : colonne de 900 px dans /app, bonus +20 résumé.
+- Enregistré dans localStorage `revision-contexte.capteurs` : `{ reels, valeurs }` (l'ancien format `{ lieu, bruitDb, vitesseKmh }` est relu).
+- **Mémoire** : pour une source en temps réel, un relevé identique aux deux précédents (sans geste, sans déclenchement ni fin de règle) remplace le dernier dans l'historique et le déroulement : le journal ne grossit pas d'une ligne par seconde.
 
 - Le panneau sert aussi à rejouer un scénario (S1 à S4) à la place du navigateur, puis à revenir au navigateur. La réponse à « Où êtes-vous ? » y est reprise.
-- **Mon profil** (bouton Profil de l'accueil) : prochain cours, date d'examen, préférence visuel ou texte. Enregistré dans localStorage (`revision-contexte.profil` ; capteurs du panneau : `revision-contexte.capteurs`), rien n'est envoyé ; l'enregistrement rouvre la session.
+- **Mon profil** (bouton Profil de l'accueil) : prochain cours, date d'examen, préférence visuel ou texte. Enregistré dans localStorage (`revision-contexte.profil`), rien n'est envoyé ; l'enregistrement rouvre la session.
 - **Mes lieux** (carte de Mon profil) : maison, campus, bibliothèque, chacun avec « Utiliser ma position actuelle » (`navigator.geolocation`, permission demandée à ce moment-là) et « Oublier ». Enregistré aussitôt dans localStorage (`revision-contexte.lieux` : latitude, longitude, précision, date), jamais envoyé. Message selon la précision (faible au-delà de ± 120 m, inutilisable au-delà de ± 300 m) ou l'erreur (permission refusée, position introuvable, délai, navigateur sans géolocalisation).
   - **Reconnaissance** (`reconnaitreLieu`) : lieu enregistré le plus proche dans un rayon de 150 m ; confiance = 1 − précision / 300 m, au plus 0,95 (± 30 m → 0,90 ; ± 120 m → 0,60 ; ± 150 m → 0,50, donc « Où êtes-vous ? »). Deux lieux dans le rayon dont l'écart de distance est plus petit que la précision : le plus proche, confiance × 0,6.
   - **Suivi** (`watchPosition`) seulement si un lieu est enregistré et que la source navigateur tourne : sans lieu, aucune demande de permission à l'ouverture. Un relevé part aussitôt quand le lieu reconnu ou sa confiance change. Permission retirée : plus de position ; GPS lent : la dernière position reste.

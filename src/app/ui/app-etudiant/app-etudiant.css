@@ -32,6 +32,11 @@
   }
 }
 
+/* Tablette (réelle ou simulée) : une colonne de lecture plus large. */
+.colonne[data-terminal='tablette'] {
+  max-width: 900px;
+}
+
 /* Écran PC : deux colonnes sur toute la largeur. */
 .colonne.large {
   max-width: none;

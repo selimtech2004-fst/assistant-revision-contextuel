@@ -1,6 +1,6 @@
 /** Textes lisibles des variables, conditions, actions et événements (journal ECA, « Pourquoi ? », éditeur). */
 
-import { Lieu, Reseau, Source, ValeurVariable, Variable } from './contexte';
+import { Lieu, Reseau, Source, Terminal, ValeurVariable, Variable } from './contexte';
 import { Action, Condition, Evenement, Initiative, Operateur, TypeAdaptation } from './regles';
 
 export const LIBELLES_VARIABLES: Record<Variable, { nom: string; unite?: string }> = {
@@ -39,6 +39,8 @@ export const LIEUX_ARTICLE: Record<Lieu, string> = {
 };
 
 export const LIBELLES_RESEAUX: Record<Reseau, string> = { wifi: 'Wi-Fi', '4g': '4G', aucun: 'aucun' };
+
+export const LIBELLES_TERMINAUX: Record<Terminal, string> = { mobile: 'Téléphone', tablette: 'Tablette', pc: 'Ordinateur' };
 
 export const LIBELLES_SOURCES: Record<Source, string> = {
   systeme: 'système',

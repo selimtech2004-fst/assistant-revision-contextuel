@@ -227,6 +227,21 @@ describe('gestionnaire de contexte : règles de fonctionnement', () => {
     expect(traiter(g, releve('12:20:01')).valeurs.lieu).toBe('cafeteria');
   });
 
+  it('garde la correction tant que le capteur répète la même valeur ; une nouvelle mesure différente y met fin aussitôt', () => {
+    const lieu = (l: string) => (r: ContexteBrut) => (r.environnement.lieu = { valeur: l as never, source: 'gps', confiance: 0.9 });
+    const g = new GestionnaireContexte(regles, mobile);
+    g.corriger({ lieu: 'bibliotheque' }, '22:05:00');
+    // Le capteur continue d'indiquer la cafétéria : la réponse de l'étudiant tient.
+    expect(traiter(g, releve('22:05:00')).details.lieu.statut).toBe('corrigee');
+    expect(traiter(g, releve('22:05:01')).valeurs.lieu).toBe('bibliotheque');
+    // Il se range à la réponse de l'étudiant : elle tient encore (confiance 1).
+    expect(traiter(g, releve('22:05:02', lieu('bibliotheque'))).details.lieu).toMatchObject({ statut: 'corrigee', confiance: 1 });
+    // Il change d'avis (l'étudiant est rentré, ou le présentateur a réglé « Maison ») : la mesure l'emporte, sans attendre 10 min.
+    const ctx = traiter(g, releve('22:05:03', lieu('maison')));
+    expect(ctx.details.lieu).toMatchObject({ valeur: 'maison', statut: 'mesuree', confiance: 0.9 });
+    expect(traiter(g, releve('22:05:04', lieu('cafeteria'))).valeurs.lieu).toBe('cafeteria');
+  });
+
   it('abandonne une valeur estimée quand sa confiance est tombée à 0 (capteur muet trop longtemps)', () => {
     const g = new GestionnaireContexte(regles, mobile);
     traiter(g, releve('12:00:00'));

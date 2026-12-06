@@ -1,7 +1,7 @@
 /** Faux navigateur pour les tests de la source « navigateur » et de /app : heure, réseau, batterie et position réglables à la main. */
 
 import { PositionGps } from '../app/context/sources/mes-lieux';
-import { Batterie, Changement, EcranNavigateur, Navigateur, ResultatPosition } from '../app/context/sources/navigateur';
+import { Batterie, Changement, EcranNavigateur, Navigateur, ResultatMicro, ResultatPosition } from '../app/context/sources/navigateur';
 
 /** Quelque part à Tunis, à ± 15 m. */
 export const POSITION_MAISON: PositionGps = { latitude: 36.8, longitude: 10.18, precisionM: 15 };
@@ -24,6 +24,8 @@ export class FauxNavigateur implements Navigateur {
   gps: ResultatPosition = { ok: true, position: POSITION_MAISON };
   /** Nombre de demandes « Utiliser ma position actuelle ». */
   demandesPosition = 0;
+  /** Écoutes du micro en cours. */
+  readonly micros = new Set<(resultat: ResultatMicro) => void>();
   private readonly rappels = new Set<(quoi: Changement) => void>();
   private readonly suivis = new Set<(resultat: ResultatPosition) => void>();
 
@@ -76,6 +78,17 @@ export class FauxNavigateur implements Navigateur {
     this.suivis.add(rappel);
     queueMicrotask(() => this.suivis.has(rappel) && rappel(structuredClone(this.gps)));
     return () => this.suivis.delete(rappel);
+  }
+
+  ecouterMicro(rappel: (resultat: ResultatMicro) => void): () => void {
+    this.micros.add(rappel);
+    return () => this.micros.delete(rappel);
+  }
+
+  /** Le micro entend ce niveau (dB), ou renvoie une erreur (permission refusée…). */
+  entendre(resultat: ResultatMicro | number): void {
+    const r: ResultatMicro = typeof resultat === 'number' ? { ok: true, db: resultat } : resultat;
+    for (const m of [...this.micros]) m(r);
   }
 
   /** Simule un déplacement ou une erreur du GPS, envoyé aux suivis en cours. */

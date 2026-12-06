@@ -1,8 +1,8 @@
 /**
  * Route /app : l'interface de l'étudiant seule, en plein écran, sans la console.
  * Même chaîne que /demo (AdaptationService) et mêmes écrans (ui/), branchés par défaut sur le vrai navigateur :
- * terminal, heure, réseau et batterie réels ; lieu, bruit et vitesse dans le panneau « Contexte » ;
- * prochain cours, examen et préférence dans « Mon profil ». Le panneau permet aussi de rejouer un scénario.
+ * chaque capteur est réel (navigateur, « Mon profil ») ou simulé dans le panneau « Contexte », avec ses pannes ;
+ * l'horloge suit l'heure réelle ou une heure réglée, accélérée ×10 ou ×60. Le panneau permet aussi de rejouer un scénario.
  */
 
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -45,6 +45,8 @@ export class AppEtudiant implements OnInit, OnDestroy {
   protected readonly mode = computed(() => this.assistant.configuration()?.mode ?? 'standard');
   /** Écran PC (deux colonnes) : toute la largeur de la fenêtre. */
   protected readonly large = computed(() => affichageBureau(this.assistant.configuration()));
+  /** Terminal du contexte (réel ou simulé) : une tablette a une colonne plus large qu'un téléphone. */
+  protected readonly terminal = computed(() => this.assistant.configuration()?.terminal ?? null);
 
   /** « Réessayer » n'a de sens que sur la vraie connexion (pas sur le réseau d'un scénario). */
   protected readonly reessai = computed<EtatReessai | null>(() => {

@@ -1,26 +1,95 @@
-/* Panneau « Contexte » de /app : bandeau replié en haut, réglages en surimpression. Couleurs de la console. */
+/* Panneau « Contexte » de /app : barre toujours visible en haut (résumé, pastille), simulateur en surimpression. Couleurs de la console. */
 :host {
   position: relative;
   z-index: 10;
   display: block;
+  /* Champs natifs (heure, date, curseurs) dessinés pour un fond sombre. */
+  color-scheme: dark;
   flex: none;
   background: var(--fond);
   color: var(--texte);
   font-family: var(--police-texte);
 }
 
-.bascule {
+.barre {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: var(--cible-min);
-  padding: 0 14px;
-  border: 0;
+  gap: 8px;
+  padding-right: 10px;
   border-bottom: 1px solid var(--bordure);
+  background: var(--fond);
+}
+
+.bascule {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: var(--cible-min);
+  padding: 0 4px 0 14px;
+  border: 0;
   background: var(--fond);
   color: var(--texte);
   text-align: left;
+}
+
+/* Téléphone : la pastille (terminal et mode) passe avant le résumé, que le panneau ouvert détaille. */
+@media (max-width: 479px) {
+  .resume {
+    display: none;
+  }
+
+  .bascule {
+    flex: none;
+  }
+
+  .pastille {
+    max-width: none;
+    margin-left: auto;
+  }
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Terminal et mode actifs : couleurs des pastilles de la console. */
+.pastille {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  padding: 5px 10px;
+  border-radius: var(--rayon-pilule);
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pastille--standard {
+  background: var(--pastille-standard-fond);
+  color: var(--pastille-standard-texte);
+}
+
+.pastille--transport {
+  background: var(--signal);
+  color: var(--sur-signal);
+}
+
+.pastille--soir {
+  background: var(--pastille-soir-fond);
+  color: var(--pastille-soir-texte);
+}
+
+.pastille--sur {
+  background: var(--pastille-sur-fond);
+  color: var(--pastille-sur-texte);
 }
 
 .titre {
@@ -76,7 +145,7 @@ svg {
 @media (min-width: 720px) {
   .contenu {
     left: auto;
-    width: 380px;
+    width: 440px;
     border-left: 1px solid var(--bordure);
     border-radius: 0 0 0 10px;
   }
@@ -85,7 +154,7 @@ svg {
 section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 h2 {
@@ -123,7 +192,9 @@ h2 {
   font-size: 13px;
 }
 
-select {
+select,
+input[type='time'],
+input[type='date'] {
   flex: 1;
   min-width: 0;
   min-height: var(--cible-min);
@@ -149,33 +220,6 @@ input[type='range'] {
   width: 64px;
   font-size: 13px;
   text-align: right;
-}
-
-.lectures {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-}
-
-.lectures div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
-  border: 1px solid var(--bordure);
-  border-radius: 8px;
-  background: var(--surface-accent);
-}
-
-dt {
-  color: var(--texte-doux);
-  font-size: 11px;
-}
-
-dd {
-  margin: 0;
-  font-size: 12px;
 }
 
 .aide,
@@ -239,4 +283,56 @@ dd {
   color: var(--accent);
   font-size: 14px;
   font-weight: 600;
+}
+
+/* Choix exclusifs (terminal, réseau, vitesse de l'horloge) : boutons pressés. */
+.segments {
+  display: flex;
+  gap: 6px;
+}
+
+.segments button,
+.action {
+  flex: 1;
+  min-height: var(--cible-min);
+  padding: 0 10px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--fond);
+  color: var(--texte);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.segments button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-fond);
+  color: var(--accent-clair);
+}
+
+.action {
+  flex: none;
+}
+
+.action.large {
+  align-self: stretch;
+  border-color: var(--alerte-fond);
+  color: var(--alerte-fond);
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--cible-min);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.case input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
 }

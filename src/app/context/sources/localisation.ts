@@ -5,7 +5,8 @@
  *   actuelle », dans ce navigateur seulement (localStorage), jamais envoyés.
  * - La source « navigateur » demande le suivi de la position ; il ne démarre que si au moins un lieu est
  *   enregistré : sans lieu, rien n'est demandé au navigateur, pas de demande de permission à l'ouverture.
- * - Quand le lieu reconnu (ou sa confiance) change, la source est prévenue et envoie aussitôt un relevé.
+ * - Le suivi sert aussi à la vitesse réelle (simulateur de /app, vitesse sur « réel ») : il tourne alors même sans lieu.
+ * - Quand le lieu reconnu (ou sa confiance), ou la vitesse, change, la source est prévenue et envoie aussitôt un relevé.
  *   Sans permission, ou hors de vos lieux, le lieu reste celui du panneau « Contexte » (manuel).
  */
 
@@ -53,6 +54,8 @@ export class Localisation {
   private readonly _erreur = signal<ErreurPosition | null>(null);
   private arretSuivi: (() => void) | null = null;
   private rappel: (() => void) | null = null;
+  /** La vitesse réelle est demandée : la position est suivie même sans lieu enregistré. */
+  private pourVitesse = false;
   /** Lieu reconnu et confiance au dernier relevé demandé à la source. */
   private signature = '';
 
@@ -63,6 +66,15 @@ export class Localisation {
     const p = this._position();
     return p ? reconnaitreLieu(p, this._lieux()) : null;
   });
+
+  /** Vitesse donnée par le GPS, en km/h ; null : pas de position ou pas de vitesse (ordinateur). */
+  readonly vitesseKmh = computed(() => {
+    const v = this._position()?.vitesseMs;
+    return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v * 3.6) : null;
+  });
+
+  /** Erreur du suivi (permission refusée…), utile à la vitesse réelle. */
+  readonly erreur = this._erreur.asReadonly();
 
   readonly etat = computed<EtatPosition>(() => {
     const lieux = this._lieux();
@@ -82,8 +94,15 @@ export class Localisation {
     this.actualiserSuivi();
   }
 
+  /** Vitesse réelle demandée ou non : démarre ou arrête le suivi en conséquence. */
+  suivreVitesse(oui: boolean): void {
+    this.pourVitesse = oui;
+    this.actualiserSuivi();
+  }
+
   arreterSuivi(): void {
     this.rappel = null;
+    this.pourVitesse = false;
     this.couperSuivi();
     this._position.set(null);
     this._erreur.set(null);
@@ -93,7 +112,8 @@ export class Localisation {
   async enregistrerIci(lieu: LieuPersonnel): Promise<ResultatPosition> {
     const resultat = await this.navigateur.position();
     if (resultat.ok) {
-      this.ecrire({ ...this._lieux(), [lieu]: { ...resultat.position, le: horodatage(this.navigateur.maintenant()) } });
+      const { latitude, longitude, precisionM } = resultat.position;
+      this.ecrire({ ...this._lieux(), [lieu]: { latitude, longitude, precisionM, le: horodatage(this.navigateur.maintenant()) } });
       this._position.set(resultat.position);
       this._erreur.set(null);
       // Le suivi repart : après un refus, celui du navigateur est arrêté pour de bon.
@@ -122,7 +142,7 @@ export class Localisation {
   }
 
   private actualiserSuivi(): void {
-    const voulu = this.rappel !== null && Object.keys(this._lieux()).length > 0;
+    const voulu = this.rappel !== null && (this.pourVitesse || Object.keys(this._lieux()).length > 0);
     if (voulu && !this.arretSuivi) this.arretSuivi = this.navigateur.suivrePosition((r) => this.recevoir(r));
     else if (!voulu) this.couperSuivi();
   }
@@ -154,6 +174,6 @@ export class Localisation {
 
   private signatureCourante(): string {
     const r = this.reconnu();
-    return r ? `${r.lieu}:${r.confiance}` : 'manuel';
+    return `${r ? `${r.lieu}:${r.confiance}` : 'manuel'}|${this.vitesseKmh() ?? '-'}|${this._erreur() ?? ''}`;
   }
 }

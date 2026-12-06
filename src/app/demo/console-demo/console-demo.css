@@ -257,6 +257,22 @@ button:disabled {
   gap: 5px;
 }
 
+/* Horloge qui défile entre deux états : chiffres d'accent, et la mention « temps accéléré » en dessous. */
+.heure.defile {
+  color: var(--accent-clair);
+}
+
+.accelere {
+  align-self: flex-start;
+  padding: 3px 8px;
+  border: 1px solid var(--accent);
+  border-radius: var(--rayon-pilule);
+  color: var(--accent-clair);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
 .lieu {
   color: var(--texte-fort);
   font-size: 19px;

@@ -41,6 +41,24 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
   const ecran = () => page.querySelector<HTMLElement>('app-ecran-etudiant .ecran')!;
   const vue = () => page.querySelector('app-ecran-etudiant .vue')?.tagName.toLowerCase() ?? null;
   const panneau = () => page.querySelector<HTMLElement>('app-panneau-contexte')!;
+  /** Ce que lit le capteur réel, dans sa ligne du simulateur. */
+  const lecture = (nom: string) =>
+    [...page.querySelectorAll('app-ligne-capteur')]
+      .find((l) => l.querySelector('.nom')?.textContent === nom)
+      ?.querySelector('.lecture')
+      ?.textContent?.trim() ?? '';
+  const ouvrirPanneau = async () => {
+    panneau().querySelector<HTMLButtonElement>('.bascule')!.click();
+    await fixture.whenStable();
+  };
+  /** Règle l'horloge du simulateur (« HH:MM »). */
+  const reglerHeure = async (heure: string) => {
+    if (bouton('Heure : simulé')?.getAttribute('aria-pressed') !== 'true') await cliquer('Heure : simulé');
+    const champ = panneau().querySelector<HTMLInputElement>('input[name="heure-simulee"]')!;
+    champ.value = heure;
+    champ.dispatchEvent(new Event('input'));
+    await cliquer('Régler');
+  };
   /** Change un réglage du panneau comme le ferait l'étudiant (menu ou curseur relâché). */
   const regler = async (selecteur: string, valeur: string) => {
     const champ = panneau().querySelector<HTMLInputElement | HTMLSelectElement>(selecteur)!;
@@ -88,22 +106,41 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     expect(service.etape()?.contexte.terminal).toBe('mobile');
   });
 
-  it('panneau « Contexte » replié, puis ouvert : ce que le navigateur a lu et les capteurs simulés', async () => {
+  it('panneau « Contexte » : barre toujours visible avec la pastille ; ouvert, chaque capteur réel ou simulé', async () => {
     const bascule = panneau().querySelector<HTMLButtonElement>('.bascule')!;
     expect(bascule.getAttribute('aria-expanded')).toBe('false');
     expect(texte('.resume')).toBe('08:30 · Téléphone · Wi-Fi · maison');
+    expect(texte('.pastille')).toBe('Terminal et mode actifs : Téléphone · Standard');
     expect(panneau().querySelector('.contenu')).toBeNull();
     bascule.click();
     await fixture.whenStable();
     expect(bascule.getAttribute('aria-expanded')).toBe('true');
-    expect(textes('.lectures dd')).toEqual([
-      'Téléphone · 390 × 844',
-      '08:30:00',
-      'Wi-Fi',
-      '80 %',
-      'aucun lieu enregistré (Mon profil)',
+    expect(textes('app-ligne-capteur .nom')).toEqual([
+      'Heure',
+      'Terminal',
+      'Batterie',
+      'Réseau',
+      'Temps disponible',
+      'Prochain cours',
+      'Examen',
+      'Lieu',
+      'Bruit',
+      'Vitesse',
     ]);
-    expect(texte('.profil')).toBe("Profil : pas de cours · pas de date d'examen · visuel");
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(lecture('Batterie')).toBe('80 %');
+    });
+    expect(lecture('Heure')).toBe('08:30:00 · heure du système');
+    expect(lecture('Terminal')).toBe('Téléphone · 390 × 844');
+    expect(lecture('Réseau')).toBe('Wi-Fi');
+    expect(lecture('Temps disponible')).toBe('930 min · jusqu’à minuit');
+    expect(lecture('Lieu')).toBe('aucun lieu enregistré (Mon profil)');
+    // Bruit et vitesse sont simulés par défaut (ni micro ni GPS demandés à l'ouverture).
+    expect(lecture('Bruit')).toBe('');
+    expect(bouton('Bruit : simulé')?.getAttribute('aria-pressed')).toBe('true');
+    expect(bouton('Terminal : réel (navigateur)')?.getAttribute('aria-pressed')).toBe('true');
+    expect(texte('.profil')).toBe("Mon profil : pas de cours · pas de date d'examen · visuel");
   });
 
   it('bus bruyant à 25 km/h pendant 30 s (heure réelle) : mode transport', async () => {
@@ -190,7 +227,7 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
 
     panneau().querySelector<HTMLButtonElement>('.bascule')!.click();
     await fixture.whenStable();
-    expect(textes('.lectures dd').at(-1)).toBe('Campus à 0 m · ± 15 m · confiance 0,95');
+    expect(lecture('Lieu')).toBe('Campus à 0 m · ± 15 m · confiance 0,95');
     expect(texte('.lieu-reconnu')).toBe('Campus · par la position');
     expect(panneau().querySelector('select[name="lieu"]')).toBeNull();
     expect(texte('.resume')).toBe('08:30 · Téléphone · Wi-Fi · campus');
@@ -198,7 +235,7 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     await cliquer('Oublier Campus');
     expect(service.etape()?.contexte.valeurs.lieu).toBe('maison');
     expect(panneau().querySelector('select[name="lieu"]')).not.toBeNull();
-    expect(textes('.lectures dd').at(-1)).toBe('aucun lieu enregistré (Mon profil)');
+    expect(lecture('Lieu')).toBe('aucun lieu enregistré (Mon profil)');
   });
 
   it('« Mes lieux » : permission refusée, rien n’est enregistré, le lieu reste manuel', async () => {
@@ -218,7 +255,83 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     await cliquer('Bibliothèque');
     await cliquer('Calme');
     await cliquer('Confirmer');
-    expect(TestBed.inject(SourceNavigateur).capteurs()).toEqual({ lieu: 'bibliotheque', bruitDb: 45, vitesseKmh: 0 });
+    expect(TestBed.inject(SourceNavigateur).reglages().valeurs).toMatchObject({ lieu: 'bibliotheque', bruitDb: 45, vitesseKmh: 0 });
+  });
+
+  it('mode soir (correctif) : après « Où êtes-vous ? », le lieu réglé ensuite s’applique tout de suite, pas 10 min plus tard', async () => {
+    await ouvrirPanneau();
+    await reglerHeure('22:05');
+    await regler('select[name="lieu"]', 'bibliotheque');
+    expect(ecran().dataset['mode']).toBe('standard');
+    await cliquer('Modifier le contexte détecté');
+    await cliquer('Bibliothèque');
+    await cliquer('Calme');
+    await cliquer('Confirmer');
+    expect(service.etape()?.contexte.details.lieu.statut).toBe('corrigee');
+    // Retour à la maison : la réponse de l'étudiant ne masque plus le capteur qui a changé.
+    await regler('select[name="lieu"]', 'maison');
+    expect(service.etape()?.contexte.heure).toBe('22:05:00');
+    expect(service.etape()?.contexte.valeurs.lieu).toBe('maison');
+    expect(ecran().dataset['mode']).toBe('soir');
+    expect(page.getAttribute('data-mode')).toBe('soir');
+  });
+
+  it('horloge ×60 : réglée à 21:59, le mode soir arrive au relevé de 22:00, une seconde plus tard ; la pastille suit', async () => {
+    await ouvrirPanneau();
+    await reglerHeure('21:59');
+    await cliquer('Accélérer ×60');
+    expect(texte('.resume')).toBe('21:59 ×60 · Téléphone · Wi-Fi · maison');
+    expect(ecran().dataset['mode']).toBe('standard');
+    // Une seconde réelle plus tard (ici, le retour de l'onglet au premier plan déclenche le relevé sans attendre la minuterie).
+    faux.avancer(1);
+    faux.changer('visibilite');
+    await fixture.whenStable();
+    expect(service.etape()?.contexte.heure).toBe('22:00:00');
+    expect(service.decision()?.declenchees).toContain('R7');
+    expect(ecran().dataset['mode']).toBe('soir');
+    expect(texte('.pastille')).toBe('Terminal et mode actifs : Téléphone · Soir');
+    await cliquer('Heure : réel (horloge du système)');
+    expect(service.etape()?.contexte.heure).toBe('08:30:01');
+    expect(ecran().dataset['mode']).toBe('standard');
+  });
+
+  it('terminal simulé : tablette, colonne plus large, résumé recommandé (bonus tablette)', async () => {
+    await ouvrirPanneau();
+    await cliquer('Terminal : simulé');
+    await cliquer('Tablette');
+    expect(service.etape()?.contexte.terminal).toBe('tablette');
+    expect(texte('.pastille')).toBe('Terminal et mode actifs : Tablette (simulé) · Standard');
+    expect(page.querySelector('.colonne')!.getAttribute('data-terminal')).toBe('tablette');
+    expect(service.decision()?.classement[0].type).toBe('resume');
+  });
+
+  it('pannes simulées : micro refusé → « Lieu bruyant ? » ; deux sources en désaccord → « Où êtes-vous ? »', async () => {
+    await ouvrirPanneau();
+    await regler('select[name="panne-bruit"]', 'refus');
+    expect(service.etape()?.contexte.securite.raisons).toContain("bruit inconnu : pas d'audio par sécurité");
+    expect(service.configuration()?.proposition?.type).toBe('confirmation-ambiance');
+    expect(texte('.resume')).toBe('08:30 · Téléphone · Wi-Fi · maison · 1 panne');
+    expect(page.querySelector('app-ligne-capteur.en-panne .nom')?.textContent).toBe('Bruit');
+
+    await regler('select[name="panne-lieu"]', 'contradiction');
+    expect(service.etape()?.contexte.details.lieu.confiance).toBe(0.54);
+    expect(service.configuration()?.affichageSur).toBe(true);
+    expect(page.textContent).toContain('Le GPS indique la maison, mais le Wi-Fi indique le campus');
+
+    await cliquer('Retirer les 2 pannes');
+    expect(service.configuration()?.affichageSur).toBe(false);
+    expect(service.etape()?.contexte.securite.questions).toEqual([]);
+  });
+
+  it('un relevé par seconde sans changement ne fait pas grossir l’historique', async () => {
+    await vi.waitFor(() => expect(service.etape()?.contexte.valeurs.batterie).toBe(80));
+    const avant = service.deroulement().length;
+    for (let i = 0; i < 30; i++) {
+      faux.avancer(1);
+      faux.changer('visibilite');
+    }
+    expect(service.deroulement().length).toBeLessThanOrEqual(avant + 2);
+    expect(service.deroulement().at(-1)!.echantillon.heure).toBe('08:30:30');
   });
 
   it('le panneau rejoue un scénario à la place du navigateur, puis revient au navigateur', async () => {

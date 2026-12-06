@@ -1,17 +1,33 @@
 import { Profil } from '../../modele';
+import { acquerir } from '../acquisition/acquisition';
 import {
-  CAPTEURS_PAR_DEFAUT,
   LectureNavigateur,
+  REGLAGES_PAR_DEFAUT,
+  ReglagesCapteurs,
+  ValeursSimulees,
   appareilDe,
+  appareilRegle,
+  dbDepuisAmplitude,
   heureLocale,
   joursJusqua,
   releveNavigateur,
   reseauDe,
-  validerCapteurs,
+  validerReglages,
 } from './releve-navigateur';
 
 const lundi = (h: number, m: number, s = 0) => new Date(2026, 11, 7, h, m, s);
 const profil = (modifs: Partial<Profil> = {}): Profil => ({ prochainCours: null, dateExamen: null, style: 'visuel', ...modifs });
+/** Réglages par défaut, avec quelques valeurs simulées, capteurs mis sur « simulé » et pannes. */
+const reglages = (
+  valeurs: Partial<ValeursSimulees> = {},
+  simules: (keyof ReglagesCapteurs['reels'])[] = [],
+  pannes: ReglagesCapteurs['pannes'] = {},
+): ReglagesCapteurs => ({
+  reels: { ...REGLAGES_PAR_DEFAUT.reels, ...Object.fromEntries(simules.map((c) => [c, false])) },
+  valeurs: { ...REGLAGES_PAR_DEFAUT.valeurs, ...valeurs },
+  pannes,
+});
+const CAPTEURS_PAR_DEFAUT = reglages();
 const lecture = (maintenant: Date, modifs: Partial<LectureNavigateur> = {}): LectureNavigateur => ({
   maintenant,
   reseau: { valeur: 'wifi', confiance: 1 },
@@ -25,11 +41,19 @@ describe('relevé de la source « navigateur »', () => {
     expect(heureLocale(lundi(23, 59, 59))).toBe('23:59:59');
   });
 
-  it('choisit le terminal : tactile ou étroit → mobile, sinon PC', () => {
+  it('choisit le terminal : tactile → téléphone ou tablette (petit côté ≥ 600 px), sinon étroit → téléphone, large → PC', () => {
     expect(appareilDe({ largeur: 390, hauteur: 844, tactile: true })).toEqual({ terminal: 'mobile', largeur: 390, hauteur: 844 });
-    expect(appareilDe({ largeur: 1024, hauteur: 768, tactile: true }).terminal).toBe('mobile');
+    expect(appareilDe({ largeur: 844, hauteur: 390, tactile: true }).terminal).toBe('mobile');
+    expect(appareilDe({ largeur: 1024, hauteur: 768, tactile: true }).terminal).toBe('tablette');
     expect(appareilDe({ largeur: 700, hauteur: 900, tactile: false }).terminal).toBe('mobile');
     expect(appareilDe({ largeur: 1440, hauteur: 900, tactile: false }).terminal).toBe('pc');
+  });
+
+  it('terminal simulé : l’écran du terminal choisi, quelle que soit la fenêtre', () => {
+    const ecran = { largeur: 1440, hauteur: 900, tactile: false };
+    expect(appareilRegle(reglages({ terminal: 'tablette' }, ['terminal']), ecran)).toEqual({ terminal: 'tablette', largeur: 820, hauteur: 1180 });
+    expect(appareilRegle(reglages({ terminal: 'mobile' }, ['terminal']), ecran)).toEqual({ terminal: 'mobile', largeur: 390, hauteur: 844 });
+    expect(appareilRegle(reglages({ terminal: 'mobile' }), ecran).terminal).toBe('pc');
   });
 
   it.each([
@@ -55,7 +79,7 @@ describe('relevé de la source « navigateur »', () => {
   it('P vient du navigateur, E des capteurs simulés, U du profil', () => {
     const e = releveNavigateur(
       lecture(lundi(8, 30)),
-      { lieu: 'bus', bruitDb: 82, vitesseKmh: 25 },
+      reglages({ lieu: 'bus', bruitDb: 82, vitesseKmh: 25 }),
       profil({ prochainCours: '09:00', dateExamen: '2026-12-10' }),
     );
     expect(e.heure).toBe('08:30:00');
@@ -90,13 +114,120 @@ describe('relevé de la source « navigateur »', () => {
     expect(e.utilisateur.examenJours.valeur).toBeNull();
   });
 
-  it('remplace un réglage abîmé du panneau par les valeurs par défaut', () => {
-    expect(validerCapteurs(null)).toEqual(CAPTEURS_PAR_DEFAUT);
-    expect(validerCapteurs({ lieu: 'lune', bruitDb: 140, vitesseKmh: -3 })).toEqual(CAPTEURS_PAR_DEFAUT);
-    expect(validerCapteurs({ lieu: 'bibliotheque', bruitDb: 40, vitesseKmh: 0 })).toEqual({
+  it('remplace un réglage abîmé par sa valeur par défaut ; lit l’ancien format ; ne reprend jamais les pannes', () => {
+    expect(validerReglages(null)).toEqual(REGLAGES_PAR_DEFAUT);
+    expect(validerReglages({ lieu: 'lune', bruitDb: 140, vitesseKmh: -3 })).toEqual(REGLAGES_PAR_DEFAUT);
+    expect(validerReglages({ lieu: 'bibliotheque', bruitDb: 40, vitesseKmh: 0 }).valeurs).toMatchObject({
       lieu: 'bibliotheque',
       bruitDb: 40,
       vitesseKmh: 0,
     });
+    const enregistres = validerReglages({
+      reels: { bruit: true, terminal: false, lieu: 'oui' },
+      valeurs: { terminal: 'tablette', reseau: '5g', prochainCours: '10:00', dateExamen: '2026-12-10' },
+      pannes: { bruit: 'refus' },
+    });
+    expect(enregistres.reels).toMatchObject({ bruit: true, terminal: false, lieu: true });
+    expect(enregistres.valeurs).toMatchObject({ terminal: 'tablette', reseau: 'wifi', prochainCours: '10:00', dateExamen: '2026-12-10' });
+    expect(enregistres.pannes).toEqual({});
+  });
+});
+
+describe('simulateur de capteurs : valeurs simulées', () => {
+  it('P, U et E simulés remplacent le navigateur et le profil', () => {
+    const e = releveNavigateur(
+      lecture(lundi(8, 30)),
+      reglages(
+        { batterie: 15, enCharge: false, reseau: '4g', tempsDisponibleMin: 12, prochainCours: '10:00', dateExamen: '2026-12-09' },
+        ['batterie', 'reseau', 'temps', 'cours', 'examen'],
+      ),
+      profil({ prochainCours: '09:00', dateExamen: '2026-12-20' }),
+    );
+    expect(e.plateforme.batterie.valeur).toBe(15);
+    expect(e.plateforme.enCharge.valeur).toBe(false);
+    expect(e.plateforme.reseau).toEqual({ valeur: '4g', source: 'systeme', confiance: 1 });
+    expect(e.utilisateur).toEqual({
+      tempsDisponibleMin: { valeur: 12, source: 'agenda', confiance: 1 },
+      examenJours: { valeur: 2, source: 'agenda', confiance: 1 },
+      prochainCours: { valeur: '10:00', source: 'agenda', confiance: 1 },
+    });
+  });
+
+  it('temps disponible réel : jusqu’au cours simulé', () => {
+    const e = releveNavigateur(lecture(lundi(8, 30)), reglages({ prochainCours: '10:00' }, ['cours']), profil({ prochainCours: '09:00' }));
+    expect(e.utilisateur.tempsDisponibleMin.valeur).toBe(90);
+  });
+
+  it('bruit réel : niveau du micro (confiance 0,7), en attente sans valeur, permission refusée', () => {
+    const bruit = (l: Partial<LectureNavigateur>) =>
+      releveNavigateur(lecture(lundi(8, 30), l), reglages({}, []), profil()).environnement.bruitDb;
+    const reel = (l: Partial<LectureNavigateur>) =>
+      releveNavigateur(lecture(lundi(8, 30), l), { ...reglages(), reels: { ...reglages().reels, bruit: true } }, profil()).environnement
+        .bruitDb;
+    expect(bruit({ micro: { etat: 'mesure', db: 62 } })).toEqual({ valeur: 45, source: 'micro', confiance: 0.9 });
+    expect(reel({ micro: { etat: 'mesure', db: 62 } })).toEqual({ valeur: 62, source: 'micro', confiance: 0.7 });
+    expect(reel({ micro: { etat: 'attente' } })).toEqual({ valeur: null, source: 'micro', confiance: 0 });
+    expect(reel({ micro: { etat: 'erreur', erreur: 'refusee' } })).toEqual({ valeur: null, source: 'micro', confiance: 0, refus: true });
+  });
+
+  it('vitesse réelle : celle du GPS (confiance 0,8) ; sans vitesse GPS (ordinateur), capteur muet', () => {
+    const r = { ...reglages(), reels: { ...reglages().reels, vitesse: true } };
+    expect(releveNavigateur(lecture(lundi(8, 30), { vitesseGps: 25 }), r, profil()).environnement.vitesseKmh).toEqual({
+      valeur: 25,
+      source: 'gps',
+      confiance: 0.8,
+    });
+    expect(releveNavigateur(lecture(lundi(8, 30), { vitesseGps: null }), r, profil()).environnement.vitesseKmh.valeur).toBeNull();
+  });
+
+  it('niveau du micro : −80 dBFS → 30 dB, −40 dBFS → 70 dB, borné à 30–110 dB', () => {
+    expect(dbDepuisAmplitude(1e-4)).toBe(30);
+    expect(dbDepuisAmplitude(0.01)).toBe(70);
+    expect(dbDepuisAmplitude(0)).toBe(30);
+    expect(dbDepuisAmplitude(1)).toBe(110);
+  });
+});
+
+describe('simulateur de capteurs : pannes, traitées par l’acquisition comme de vraies pannes', () => {
+  const acquis = (pannes: ReglagesCapteurs['pannes'], valeurs: Partial<ValeursSimulees> = {}) =>
+    acquerir(releveNavigateur(lecture(lundi(8, 30)), reglages(valeurs, [], pannes), profil({ dateExamen: '2026-12-10' })));
+
+  it('permission refusée : valeur inconnue, jamais estimée', () => {
+    const a = acquis({ bruit: 'refus', lieu: 'refus', temps: 'refus' });
+    expect(a.mesures.bruitDb.statut).toBe('refusee');
+    expect(a.mesures.lieu.statut).toBe('refusee');
+    expect(a.mesures.tempsDisponibleMin.statut).toBe('refusee');
+    expect(a.anomalies.map((x) => x.detail)).toContain('permission refusée pour le micro');
+  });
+
+  it('capteur muet : pas de valeur (la batterie entraîne la charge)', () => {
+    const a = acquis({ batterie: 'muet', vitesse: 'muet', examen: 'muet' });
+    expect(a.mesures.batterie.statut).toBe('muette');
+    expect(a.mesures.enCharge.statut).toBe('muette');
+    expect(a.mesures.vitesseKmh.statut).toBe('muette');
+    expect(a.mesures.examenJours.statut).toBe('muette');
+  });
+
+  it('valeur hors plage : rejetée avec la raison', () => {
+    const a = acquis({ bruit: 'hors-plage', batterie: 'hors-plage', lieu: 'hors-plage', cours: 'hors-plage' });
+    const details = a.anomalies.map((x) => x.detail);
+    expect(details).toContain('140 dB hors de la plage 30–110 : valeur rejetée');
+    expect(details).toContain('130 % hors de la plage 0–100 : valeur rejetée');
+    expect(details).toContain('lieu « gare » inconnu : valeur rejetée');
+    expect(details).toContain('heure « 25:00 » mal écrite : valeur rejetée');
+    expect(a.mesures.enCharge.statut).toBe('valide');
+  });
+
+  it('contradiction : une deuxième source dit autre chose, confiance × 0,6 (GPS bibliothèque, Wi-Fi maison : 0,54)', () => {
+    const a = acquis({ lieu: 'contradiction', vitesse: 'contradiction' }, { lieu: 'bibliotheque', vitesseKmh: 25 });
+    expect(a.mesures.lieu).toMatchObject({ valeur: 'bibliotheque', confiance: 0.54, conflit: { source: 'wifi', valeur: 'maison' } });
+    expect(a.mesures.vitesseKmh).toMatchObject({ valeur: 25, confiance: 0.54, conflit: { valeur: 0 } });
+    expect(a.anomalies.map((x) => x.detail)).toContain('le GPS indique « bibliotheque », le Wi-Fi « maison »');
+  });
+
+  it('une panne qui n’a pas de sens pour ce capteur est ignorée (pas de contradiction pour le bruit)', () => {
+    const a = acquis({ bruit: 'contradiction' } as ReglagesCapteurs['pannes']);
+    expect(a.mesures.bruitDb).toMatchObject({ statut: 'valide', confiance: 0.9 });
+    expect(a.anomalies).toEqual([]);
   });
 });

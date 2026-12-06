@@ -4,13 +4,16 @@
  *
  * - Réseau : navigator.onLine, et le type de connexion quand l'API Network Information existe (Chrome Android).
  * - Batterie : navigator.getBattery() quand il existe (Chrome, Edge) ; sinon null, la batterie reste inconnue.
- * - Position : navigator.geolocation (avec la permission de l'étudiant), pour « Mes lieux ». Rien n'est envoyé.
+ * - Position : navigator.geolocation (avec la permission de l'étudiant), pour « Mes lieux » et la vitesse. Rien n'est envoyé.
+ * - Micro : getUserMedia, seulement quand le bruit est réglé sur « réel » ; seul le niveau sonore est calculé,
+ *   rien n'est enregistré ni envoyé.
  * - « Réessayer » : une requête au serveur de l'application, sans cache, pour vérifier la vraie connexion.
  */
 
 import { InjectionToken } from '@angular/core';
 
 import { PositionGps } from './mes-lieux';
+import { dbDepuisAmplitude } from './releve-navigateur';
 
 export interface EcranNavigateur {
   largeur: number;
@@ -25,7 +28,14 @@ export interface Batterie {
   enCharge: boolean;
 }
 
-export type Changement = 'reseau' | 'batterie' | 'ecran';
+/** « visibilite » : la page revient au premier plan (les minuteries d'un onglet caché sont ralenties). */
+export type Changement = 'reseau' | 'batterie' | 'ecran' | 'visibilite';
+
+/** Micro : permission refusée, aucun micro, ou navigateur sans getUserMedia. */
+export type ErreurMicro = 'refusee' | 'indisponible' | 'non-prise-en-charge';
+
+/** Niveau sonore estimé (dB), ou l'erreur du micro. */
+export type ResultatMicro = { ok: true; db: number } | { ok: false; erreur: ErreurMicro };
 
 /** Permission refusée, position introuvable, GPS trop lent, ou navigateur sans géolocalisation. */
 export type ErreurPosition = 'refusee' | 'indisponible' | 'delai' | 'non-prise-en-charge';
@@ -48,6 +58,8 @@ export interface Navigateur {
   position(): Promise<ResultatPosition>;
   /** Suit la position (déplacements, erreurs) ; renvoie la fonction qui arrête le suivi. */
   suivrePosition(rappel: (resultat: ResultatPosition) => void): () => void;
+  /** Écoute le micro (demande la permission) : un niveau toutes les 500 ms ; renvoie la fonction qui le coupe. */
+  ecouterMicro(rappel: (resultat: ResultatMicro) => void): () => void;
 }
 
 /** Codes de GeolocationPositionError : 1 permission refusée, 2 position indisponible, 3 délai dépassé. */
@@ -56,7 +68,8 @@ function erreurPosition(code: number): ErreurPosition {
 }
 
 function positionDe(p: GeolocationPosition): ResultatPosition {
-  return { ok: true, position: { latitude: p.coords.latitude, longitude: p.coords.longitude, precisionM: p.coords.accuracy } };
+  const c = p.coords;
+  return { ok: true, position: { latitude: c.latitude, longitude: c.longitude, precisionM: c.accuracy, vitesseMs: c.speed ?? null } };
 }
 
 interface GestionnaireBatterie extends EventTarget {
@@ -126,6 +139,7 @@ export class NavigateurReel implements Navigateur {
     const reseau = () => rappel('reseau');
     const ecran = () => rappel('ecran');
     const batterie = () => rappel('batterie');
+    const visibilite = () => document.visibilityState === 'visible' && rappel('visibilite');
     const connexion = this.nav.connection;
     let abonne = true;
     let gestionnaire: GestionnaireBatterie | null = null;
@@ -133,6 +147,7 @@ export class NavigateurReel implements Navigateur {
     window.addEventListener('online', reseau);
     window.addEventListener('offline', reseau);
     window.addEventListener('resize', ecran);
+    document.addEventListener('visibilitychange', visibilite);
     connexion?.addEventListener?.('change', reseau);
     void this.gestionnaireBatterie().then((g) => {
       if (!abonne || !g) return;
@@ -146,6 +161,7 @@ export class NavigateurReel implements Navigateur {
       window.removeEventListener('online', reseau);
       window.removeEventListener('offline', reseau);
       window.removeEventListener('resize', ecran);
+      document.removeEventListener('visibilitychange', visibilite);
       connexion?.removeEventListener?.('change', reseau);
       gestionnaire?.removeEventListener('levelchange', batterie);
       gestionnaire?.removeEventListener('chargingchange', batterie);
@@ -176,6 +192,50 @@ export class NavigateurReel implements Navigateur {
       { enableHighAccuracy: true, timeout: 30_000, maximumAge: 30_000 },
     );
     return () => geo.clearWatch(id);
+  }
+
+  ecouterMicro(rappel: (resultat: ResultatMicro) => void): () => void {
+    const media = navigator.mediaDevices;
+    if (!media?.getUserMedia || typeof AudioContext === 'undefined') {
+      queueMicrotask(() => rappel({ ok: false, erreur: 'non-prise-en-charge' }));
+      return () => undefined;
+    }
+    let arrete = false;
+    let flux: MediaStream | null = null;
+    let contexte: AudioContext | null = null;
+    let minuterie: ReturnType<typeof setInterval> | null = null;
+    // Sans annulation d'écho ni gain automatique : le niveau mesuré suit le bruit de la pièce.
+    media
+      .getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+      .then((f) => {
+        if (arrete) {
+          f.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        flux = f;
+        contexte = new AudioContext();
+        const analyse = contexte.createAnalyser();
+        analyse.fftSize = 2048;
+        contexte.createMediaStreamSource(f).connect(analyse);
+        const tampon = new Float32Array(analyse.fftSize);
+        minuterie = setInterval(() => {
+          analyse.getFloatTimeDomainData(tampon);
+          let somme = 0;
+          for (const x of tampon) somme += x * x;
+          rappel({ ok: true, db: dbDepuisAmplitude(Math.sqrt(somme / tampon.length)) });
+        }, 500);
+      })
+      .catch((e: unknown) => {
+        if (arrete) return;
+        const nom = typeof e === 'object' && e !== null && 'name' in e ? String(e.name) : '';
+        rappel({ ok: false, erreur: nom === 'NotAllowedError' || nom === 'SecurityError' ? 'refusee' : 'indisponible' });
+      });
+    return () => {
+      arrete = true;
+      if (minuterie !== null) clearInterval(minuterie);
+      flux?.getTracks().forEach((t) => t.stop());
+      void contexte?.close();
+    };
   }
 
   private gestionnaireBatterie(): Promise<GestionnaireBatterie | null> {

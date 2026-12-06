@@ -165,6 +165,33 @@ describe('console de démonstration (/demo)', () => {
     expect(texte('.lecture')).toBe('Lecture');
   });
 
+  it('lecture : entre deux états, l’horloge défile en accéléré avec la mention « temps accéléré » ; à l’arrêt, l’heure de l’état', () => {
+    vi.useFakeTimers();
+    const avancer = (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      fixture.detectChanges();
+    };
+    const lecture = () => {
+      page.querySelector<HTMLButtonElement>('.lecture')!.click();
+      fixture.detectChanges();
+    };
+    expect(page.querySelector('.accelere')).toBeNull();
+    lecture();
+    expect(texte('.accelere')).toBe("TEMPS ACCÉLÉRÉ · ×96 jusqu'à 08:38");
+    expect(texte('.heure')).toBe('08:30');
+    avancer(2500);
+    expect(texte('.heure')).toBe('08:34');
+    expect(texte('.instant-texte .lieu')).toBe('Maison');
+    avancer(2500);
+    expect(texte('.heure')).toBe('08:38');
+    expect(texte('.accelere')).toBe("TEMPS ACCÉLÉRÉ · ×48 jusqu'à 08:42");
+    avancer(1500);
+    expect(texte('.heure')).toBe('08:39');
+    lecture();
+    expect(page.querySelector('.accelere')).toBeNull();
+    expect(texte('.heure')).toBe('08:38');
+  });
+
   it('08:53 : « Où êtes-vous ? » sur le téléphone ; « Campus » puis Confirmer lève l’affichage sûr', async () => {
     await cliquer(noeuds()[6]);
     expect(texte('.decision .code')).toBe('CONF');

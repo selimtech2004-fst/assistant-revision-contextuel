@@ -18,6 +18,7 @@
   },
   "bonusTerminal": [
     { "terminal": "mobile", "type": "flashcards", "points": 20 },
+    { "terminal": "tablette", "type": "resume", "points": 20 },
     { "terminal": "pc", "type": "annales", "points": 20 }
   ],
   "bonusPreference": [

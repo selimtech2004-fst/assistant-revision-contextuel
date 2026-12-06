@@ -6,7 +6,8 @@
 export const SOURCES = ['systeme', 'gps', 'wifi', 'micro', 'agenda', 'etudiant'] as const;
 export type Source = (typeof SOURCES)[number];
 
-export const TERMINAUX = ['mobile', 'pc'] as const;
+/** Téléphone, tablette (tactile, grand écran) ou ordinateur. */
+export const TERMINAUX = ['mobile', 'tablette', 'pc'] as const;
 export type Terminal = (typeof TERMINAUX)[number];
 
 export const RESEAUX = ['wifi', '4g', 'aucun'] as const;

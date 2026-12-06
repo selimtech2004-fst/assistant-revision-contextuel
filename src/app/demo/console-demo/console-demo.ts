@@ -14,6 +14,7 @@ import {
   FichierRegles,
   ReferenceScenario,
 } from '../../modele';
+import { enSecondes, versHeure } from '../../context/horloge';
 import { ChargeurDonnees } from '../../context/sources/chargeur-donnees';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
 import { ReglesLocales } from '../../context/sources/regles-locales';
@@ -24,6 +25,17 @@ import { regleMaintenueEnSortie, resumerDecision } from '../decision-resumee';
 import { construireJournal } from '../journal-eca';
 import { deuxDecimales } from '../textes-console';
 import { dimensionsContexte, pastilleEcran } from '../valeurs-pue';
+
+/** Horloge qui défile pendant la lecture, entre l'état affiché et le suivant. */
+export interface Defilement {
+  /** « 08:34 » */
+  heure: string;
+  /** Secondes de scénario par seconde réelle (08:30 → 08:38 en 5 s : ×96). */
+  facteur: number;
+}
+
+/** Rafraîchissement de l'horloge qui défile. */
+export const PAS_DEFILEMENT_MS = 100;
 
 export interface NoeudFrise {
   heure: string;
@@ -59,6 +71,14 @@ export class ConsoleDemo implements OnInit, OnDestroy {
   protected readonly indice = this.lecteur.etat;
   protected readonly courant = computed(() => this.etats()[this.indice()] ?? null);
   protected readonly etape = this.assistant.etape;
+
+  /**
+   * Un état = un changement : la frise saute d'un état au suivant. Pendant la lecture, l'horloge défile en accéléré
+   * de l'heure de l'état affiché à celle du suivant, pour qu'elle ne paraisse pas figée ; à l'arrêt, elle montre l'état.
+   */
+  protected readonly defilement = signal<Defilement | null>(null);
+  protected readonly heureAffichee = computed(() => this.defilement()?.heure ?? this.courant()?.heure?.slice(0, 5) ?? '--:--');
+  private minuterieDefilement: ReturnType<typeof setInterval> | null = null;
 
   /** Rejeu sans geste de l'étudiant : donne le code de chaque état de la frise. */
   private readonly apercu = computed(() => {
@@ -142,6 +162,13 @@ export class ConsoleDemo implements OnInit, OnDestroy {
       const regles = this.reglesLocales.regles();
       untracked(() => this.appliquerRegles(regles));
     });
+    effect(() => {
+      const enLecture = this.lecteur.enLecture();
+      const i = this.indice();
+      const etats = this.etats();
+      const intervalleS = this.lecteur.scenario()?.intervalleS ?? 0;
+      untracked(() => this.defiler(enLecture ? etats[i] : undefined, etats[i + 1], intervalleS));
+    });
   }
 
   async ngOnInit(): Promise<void> {
@@ -164,6 +191,7 @@ export class ConsoleDemo implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.lecteur.pause();
+    this.arreterDefilement();
   }
 
   protected async choisirScenario(id: string): Promise<void> {
@@ -197,6 +225,30 @@ export class ConsoleDemo implements OnInit, OnDestroy {
     } else if (cible !== this.indice()) {
       this.lecteur.allerA(cible);
     }
+  }
+
+  /** Fait défiler l'horloge de l'état `depart` à l'état `arrivee` en `intervalleS` secondes réelles. */
+  private defiler(depart: { heure: string } | undefined, arrivee: { heure: string } | undefined, intervalleS: number): void {
+    this.arreterDefilement();
+    if (!depart || !arrivee || intervalleS <= 0) return;
+    const de = enSecondes(depart.heure);
+    const a = enSecondes(arrivee.heure);
+    if (Number.isNaN(de) || Number.isNaN(a) || a <= de) return;
+    const debut = Date.now();
+    const dureeMs = intervalleS * 1000;
+    const facteur = Math.round((a - de) / intervalleS);
+    const tic = () => {
+      const part = Math.min(1, (Date.now() - debut) / dureeMs);
+      this.defilement.set({ heure: versHeure(de + (a - de) * part).slice(0, 5), facteur });
+    };
+    tic();
+    this.minuterieDefilement = setInterval(tic, PAS_DEFILEMENT_MS);
+  }
+
+  private arreterDefilement(): void {
+    if (this.minuterieDefilement !== null) clearInterval(this.minuterieDefilement);
+    this.minuterieDefilement = null;
+    this.defilement.set(null);
   }
 
   private appliquerRegles(regles: FichierRegles | null): void {

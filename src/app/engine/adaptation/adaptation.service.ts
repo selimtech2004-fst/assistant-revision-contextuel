@@ -29,12 +29,36 @@ export interface Publication {
 }
 
 /**
- * Entrées gardées dans l'historique et le déroulement : une source en temps réel (/app, un relevé toutes les 5 s)
- * ne doit pas faire grossir la mémoire sans fin. 2 000 relevés ≈ 2 h 45 ; un scénario en compte une quinzaine.
+ * Entrées gardées dans l'historique et le déroulement : une source en temps réel (/app, un relevé par seconde)
+ * ne doit pas faire grossir la mémoire sans fin. Ses relevés sans changement sont en plus resserrés (voir `routine`) :
+ * 2 000 entrées couvrent alors des heures ; un scénario en compte une quinzaine.
  */
 export const MEMOIRE_MAX = 2000;
 
 const garder = <T>(liste: T[]): T[] => (liste.length > MEMOIRE_MAX ? liste.slice(-MEMOIRE_MAX) : liste);
+
+/**
+ * Empreinte d'un relevé « de routine » : rien ne s'est déclenché ni arrêté, et l'écran reste le même.
+ * null si quelque chose a changé (il est alors toujours gardé).
+ */
+function routine(etape: EtapeAssistant): string | null {
+  const d = etape.decision;
+  if (d.declenchees.length || d.terminees.length || etape.contexte.transitions.length) return null;
+  const c = etape.configuration;
+  return JSON.stringify([
+    c.mode,
+    c.economie,
+    c.horsLigne,
+    c.seanceCourte,
+    c.affichageSur,
+    c.miseEnPage,
+    c.proposition?.type ?? null,
+    d.recommandee,
+    d.alternative,
+    d.actives,
+    etape.contexte.anomalies.map((a) => a.code),
+  ]);
+}
 
 @Injectable({ providedIn: 'root' })
 export class AdaptationService {
@@ -128,12 +152,29 @@ export class AdaptationService {
 
   /** `geste` null : nouveau relevé ; sinon l'étape remplace celle du relevé courant dans l'historique. */
   private publier(etape: EtapeAssistant, geste: GesteEtudiant | null): void {
-    const remplacer = geste !== null;
+    const remplacer = geste !== null || this.resserrer(etape);
     this._etape.set(etape);
     this._historique.update((h) => garder(remplacer && h.length ? [...h.slice(0, -1), etape] : [...h, etape]));
-    if (this.echantillon) this._deroulement.update((d) => garder([...d, { echantillon: this.echantillon!, etape, geste }]));
+    if (this.echantillon) {
+      const publication: Publication = { echantillon: this.echantillon, etape, geste };
+      this._deroulement.update((d) =>
+        garder(geste === null && remplacer && d.length ? [...d.slice(0, -1), publication] : [...d, publication]),
+      );
+    }
     if (etape.pause) this.source?.mettreEnAttente?.(etape.pause);
     if (etape.reprendre) this.source?.reprendre?.();
+  }
+
+  /**
+   * Source en temps réel : un relevé de routine identique aux deux précédents remplace le dernier.
+   * Le premier de chaque série reste (la frise du trajet garde l'heure de chaque changement), le dernier suit l'heure.
+   */
+  private resserrer(etape: EtapeAssistant): boolean {
+    if (!this.source?.tempsReel) return false;
+    const d = this._deroulement();
+    if (d.length < 2 || d.at(-1)!.geste !== null || d.at(-2)!.geste !== null) return false;
+    const empreinte = routine(etape);
+    return empreinte !== null && routine(d.at(-1)!.etape) === empreinte && routine(d.at(-2)!.etape) === empreinte;
   }
 
   private exiger(): Adaptateur {

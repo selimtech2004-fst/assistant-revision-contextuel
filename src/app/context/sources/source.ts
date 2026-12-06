@@ -11,6 +11,8 @@ export type EvenementSource =
 export type Auditeur = (evenement: EvenementSource) => void;
 
 export interface SourceContexte {
+  /** Source en temps réel (/app, un relevé par seconde) : les relevés sans changement sont resserrés dans l'historique. */
+  readonly tempsReel?: boolean;
   /** Renvoie la fonction de désabonnement. */
   abonner(auditeur: Auditeur): () => void;
   /** Suspend la lecture jusqu'à la réponse de l'étudiant (le lecteur de scénario sait le faire, pas les curseurs). */

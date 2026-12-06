@@ -1,0 +1,29 @@
+<div class="tete">
+  <span class="nom" [id]="'capteur-' + capteur()">{{ nom() }}</span>
+  <span class="choix">
+    <button
+      type="button"
+      [attr.aria-pressed]="reel()"
+      [attr.aria-label]="nom() + ' : réel (' + origine() + ')'"
+      (click)="choisirReel.emit(true)"
+    >Réel</button>
+    <button type="button" [attr.aria-pressed]="!reel()" [attr.aria-label]="nom() + ' : simulé'" (click)="choisirReel.emit(false)">
+      Simulé
+    </button>
+  </span>
+</div>
+@if (lecture(); as texte) {
+  <p class="mono lecture">{{ texte }}</p>
+}
+<ng-content />
+@if (pannes().length) {
+  <label class="panne">
+    <span>Panne</span>
+    <select [name]="'panne-' + capteur()" (change)="choisirPanne.emit($any($event.target).value || null)">
+      <option value="" [selected]="panne() === null">aucune</option>
+      @for (p of pannes(); track p) {
+        <option [value]="p" [selected]="panne() === p">{{ libelles[p] }}</option>
+      }
+    </select>
+  </label>
+}

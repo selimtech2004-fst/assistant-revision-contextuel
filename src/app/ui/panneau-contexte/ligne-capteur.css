@@ -1,0 +1,88 @@
+/* Ligne du simulateur : fiche bristol de la console, liseré orange quand une panne est simulée. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  background: var(--surface-accent);
+}
+
+:host(.en-panne) {
+  border-color: var(--alerte-fond);
+}
+
+.tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nom {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.choix {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--bordure);
+  border-radius: 9px;
+  background: var(--fond);
+}
+
+.choix button {
+  min-width: 64px;
+  min-height: var(--cible-min);
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--texte-secondaire);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.choix button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.lecture {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.panne {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+select {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--cible-min);
+  padding: 0 10px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--fond);
+  color: var(--texte);
+  font: inherit;
+  font-size: 13px;
+}
+
+:host(.en-panne) select {
+  border-color: var(--alerte-fond);
+  color: var(--alerte-fond);
+  font-weight: 700;
+}

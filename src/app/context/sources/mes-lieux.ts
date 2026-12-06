@@ -24,6 +24,8 @@ export interface PositionGps {
   longitude: number;
   /** Rayon de précision donné par le navigateur, en mètres. */
   precisionM: number;
+  /** Vitesse donnée par le GPS (m/s) ; null ou absente : le navigateur ne la connaît pas (ordinateur). */
+  vitesseMs?: number | null;
 }
 
 export interface LieuEnregistre extends PositionGps {
