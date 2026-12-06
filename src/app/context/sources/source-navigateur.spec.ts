@@ -2,7 +2,9 @@ import { TestBed } from '@angular/core/testing';
 
 import { FauxNavigateur, POSITION_CAMPUS, POSITION_MAISON } from '../../../testing/faux-navigateur';
 import { Echantillon } from '../../modele';
-import { CLE_LIEUX, Localisation } from './localisation';
+import { Localisation } from './localisation';
+import { Depot } from '../../donnees/depot';
+import { ANCIENNES_CLES } from '../../donnees/initialisation';
 import { NAVIGATEUR } from './navigateur';
 import { ProfilEtudiant } from './profil-etudiant';
 import { EvenementSource } from './source';
@@ -41,7 +43,7 @@ describe('source de contexte « navigateur » (/app)', () => {
   });
 
   it('démarre : réinitialisation (terminal réel, préférence du profil) puis relevé ; la batterie suit dès qu’elle est lue', async () => {
-    TestBed.inject(ProfilEtudiant).enregistrer({ prochainCours: '09:00', dateExamen: null, style: 'texte' });
+    void TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: '09:00', dateExamen: null, style: 'texte' });
     source.demarrer();
     expect(recus[0]).toEqual({
       type: 'reinitialisation',
@@ -152,23 +154,24 @@ describe('source de contexte « navigateur » (/app)', () => {
 
 describe('source « navigateur » : Mes lieux et position', () => {
   let faux: FauxNavigateur;
-  let stockage: ReturnType<typeof stockageMemoire>;
   let source: SourceNavigateur;
   let localisation: Localisation;
   let releves: Echantillon[];
 
-  const creer = (initial: Record<string, string> = {}) => {
-    stockage = stockageMemoire(initial);
+  /** `initial` : ancien localStorage, repris dans la base au premier lancement. */
+  const creer = async (initial: Record<string, string> = {}) => {
     TestBed.configureTestingModule({
       providers: [
         { provide: NAVIGATEUR, useValue: faux },
-        { provide: STOCKAGE, useValue: stockage },
+        { provide: STOCKAGE, useValue: stockageMemoire(initial) },
       ],
     });
     source = TestBed.inject(SourceNavigateur);
     localisation = TestBed.inject(Localisation);
     source.abonner((e) => e.type === 'echantillon' && releves.push(e.echantillon));
+    await localisation.charger();
   };
+  const lieuxEnBase = () => TestBed.inject(Depot).lieux.lister();
   const lieu = () => releves.at(-1)!.environnement.lieu;
   /** Laisse arriver la première réponse du suivi de position (asynchrone, comme watchPosition). */
   const gps = () => new Promise<void>((r) => setTimeout(r));
@@ -181,7 +184,7 @@ describe('source « navigateur » : Mes lieux et position', () => {
   afterEach(() => source.arreter());
 
   it('sans lieu enregistré : la position n’est jamais demandée (pas de permission à l’ouverture), le lieu reste manuel', async () => {
-    creer();
+    await creer();
     source.demarrer();
     await gps();
     expect(faux.suivisPosition).toBe(0);
@@ -190,20 +193,20 @@ describe('source « navigateur » : Mes lieux et position', () => {
     expect(localisation.etat()).toEqual({ statut: 'sans-lieu' });
   });
 
-  it('« Utiliser ma position actuelle » : le campus est enregistré dans le navigateur et reconnu aussitôt', async () => {
-    creer();
+  it('« Utiliser ma position actuelle » : le campus est enregistré dans la base locale et reconnu aussitôt', async () => {
+    await creer();
     source.demarrer();
     source.regler({ lieu: 'rue' });
     faux.gps = { ok: true, position: POSITION_CAMPUS };
     const resultat = await localisation.enregistrerIci('campus');
     expect(resultat).toEqual({ ok: true, position: POSITION_CAMPUS });
     expect(lieu()).toEqual({ valeur: 'campus', source: 'gps', confiance: 0.95 });
-    expect(JSON.parse(stockage.contenu.get(CLE_LIEUX)!)).toEqual({ campus: { ...POSITION_CAMPUS, le: '2026-12-07T08:30' } });
+    await vi.waitFor(async () => expect(await lieuxEnBase()).toEqual([{ id: 'campus', ...POSITION_CAMPUS, le: '2026-12-07T08:30' }]));
     expect(faux.suivisPosition).toBe(1);
   });
 
   it('en partant (4,2 km) : hors de vos lieux, le lieu redevient manuel ; au retour, reconnu avec la confiance du GPS', async () => {
-    creer({ [CLE_LIEUX]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
+    await creer({ [ANCIENNES_CLES.lieux]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
     source.demarrer();
     source.regler({ lieu: 'rue' });
     await gps();
@@ -225,7 +228,7 @@ describe('source « navigateur » : Mes lieux et position', () => {
   });
 
   it('permission retirée : lieu manuel ; « Utiliser ma position actuelle » refusé n’enregistre rien', async () => {
-    creer({ [CLE_LIEUX]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
+    await creer({ [ANCIENNES_CLES.lieux]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
     source.demarrer();
     source.regler({ lieu: 'bibliotheque' });
     await gps();
@@ -238,15 +241,15 @@ describe('source « navigateur » : Mes lieux et position', () => {
   });
 
   it('GPS lent après une position : la dernière position reste', async () => {
-    creer({ [CLE_LIEUX]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
+    await creer({ [ANCIENNES_CLES.lieux]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
     source.demarrer();
     await gps();
     faux.deplacer({ ok: false, erreur: 'delai' });
     expect(lieu()).toEqual({ valeur: 'maison', source: 'gps', confiance: 0.95 });
   });
 
-  it('le suivi s’arrête avec la source, et quand le dernier lieu est oublié (la clé est effacée)', async () => {
-    creer({ [CLE_LIEUX]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
+  it('le suivi s’arrête avec la source, et quand le dernier lieu est oublié (effacé de la base)', async () => {
+    await creer({ [ANCIENNES_CLES.lieux]: JSON.stringify({ maison: { ...POSITION_MAISON, le: '2026-12-06T21:00' } }) });
     source.demarrer();
     await gps();
     expect(faux.suivisPosition).toBe(1);
@@ -256,9 +259,9 @@ describe('source « navigateur » : Mes lieux et position', () => {
 
     source.demarrer();
     await gps();
-    localisation.oublier('maison');
+    await localisation.oublier('maison');
     expect(faux.suivisPosition).toBe(0);
-    expect(stockage.contenu.has(CLE_LIEUX)).toBe(false);
+    expect(await lieuxEnBase()).toEqual([]);
     expect(lieu()).toEqual({ valeur: 'maison', source: 'gps', confiance: 0.9 });
   });
 });

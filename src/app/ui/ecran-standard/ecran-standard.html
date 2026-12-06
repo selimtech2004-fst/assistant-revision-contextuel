@@ -162,13 +162,9 @@
 </div>
 
 <nav class="navigation" aria-label="Navigation principale">
-  <button type="button" aria-current="page"><app-icone nom="accueil" [taille]="22" />Accueil</button>
-  <button type="button" aria-disabled="true" title="Hors du périmètre de la démonstration">
-    <app-icone nom="flashcards" [taille]="22" [trait]="1.8" />Activités
-  </button>
-  <button type="button" aria-disabled="true" title="Hors du périmètre de la démonstration">
-    <app-icone nom="progres" [taille]="22" [trait]="1.8" />Progrès
-  </button>
+  <button type="button" aria-current="page" (click)="remonter()"><app-icone nom="accueil" [taille]="22" />Accueil</button>
+  <button type="button" (click)="ouvrirActivites.emit()"><app-icone nom="flashcards" [taille]="22" [trait]="1.8" />Activités</button>
+  <button type="button" (click)="ouvrirProgres.emit()"><app-icone nom="progres" [taille]="22" [trait]="1.8" />Progrès</button>
   <button type="button" (click)="contexte.emit()"><app-icone nom="contexte" [taille]="22" [trait]="1.8" />Contexte</button>
   @if (avecProfil()) {
     <button type="button" (click)="profil.emit()"><app-icone nom="profil" [taille]="22" [trait]="1.8" />Profil</button>

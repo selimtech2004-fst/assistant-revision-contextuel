@@ -92,8 +92,12 @@ export interface Preferences {
   style?: StyleApprentissage;
 }
 
-/** Profil de l'étudiant (/app), enregistré dans le navigateur : ce que l'agenda simulé donne dans les scénarios. */
+/** Profil de l'étudiant (/app), enregistré dans la base locale : ce que l'agenda simulé donne dans les scénarios. */
 export interface Profil {
+  /** Prénom ou nom affiché à l'accueil (« Bonjour, Selim ») ; vide : pas encore saisi. */
+  nom: string;
+  /** Photo réduite et compressée (data URL JPEG, 256 × 256 au plus) ; null : pas de photo. */
+  photo: string | null;
   /** Heure du prochain cours aujourd'hui, « HH:MM » ; null : pas de cours prévu. */
   prochainCours: string | null;
   /** Date de l'examen, « AAAA-MM-JJ » ; null : pas encore saisie. */

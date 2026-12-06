@@ -1,135 +1,4 @@
-/* « Mon profil » : en-tête Seyès, fiche bristol, choix visuel / texte. Uniquement des variables. */
-:host {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--fond);
-  color: var(--texte);
-}
-
-.entete {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 8px;
-  padding: 22px 20px 18px 60px;
-  border-bottom: 1px solid var(--bordure-douce);
-}
-
-.entete.sans-papier {
-  padding-left: 20px;
-}
-
-.date {
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-
-h1 {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 800;
-  font-stretch: 88%;
-  line-height: 1.08;
-}
-
-.chapeau {
-  margin: 0;
-  color: var(--texte-secondaire);
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.corps {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 18px;
-  min-height: 0;
-  margin: 0;
-  padding: 18px 20px 16px;
-  overflow-y: auto;
-}
-
-.carte {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  border: 1px solid var(--bordure);
-  border-radius: 6px;
-  background-color: var(--surface);
-  box-shadow: var(--ombre-carte);
-}
-
-.carte.bristol {
-  color: var(--encre);
-}
-
-.carte-haut {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 46px;
-  padding: 0 16px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.rouge {
-  color: var(--encre-rouge);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.carte-corps {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px;
-}
-
-.champ {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.libelle {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.champ input {
-  min-height: 48px;
-  padding: 0 12px;
-  border: 1.5px solid var(--bordure);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--texte);
-  font-size: 16px;
-  color-scheme: light;
-}
-
-.carte.bristol input {
-  background: var(--papier);
-  color: var(--encre);
-}
-
-:host([data-mode='soir']) .champ input {
-  color-scheme: dark;
-}
-
-.aide {
-  color: var(--texte-doux);
-  font-size: 11px;
-}
-
-.carte.bristol .aide {
-  color: var(--encre-secondaire);
-}
+/* « Mon profil » : Mes lieux, choix visuel / texte, photo, données (le reste : feuille-commune.css). */
 
 /* Mes lieux */
 .liste-lieux {
@@ -276,38 +145,59 @@ legend {
   font-size: 11px;
 }
 
-.note {
+
+/* Vous : photo et nom */
+.identite {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--texte-secondaire);
-  font-size: 13px;
+  gap: 16px;
 }
 
-.boutons {
+.photo-boutons,
+.donnees-boutons {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photo-boutons button,
+.donnees-boutons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Mes données */
+.confirmation {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: auto;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--alerte-fond);
+  color: var(--alerte-texte);
 }
 
-.principal {
-  min-height: 54px;
+.confirmation p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.danger {
   border: 0;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--sur-accent);
-  font-size: 16px;
-  font-weight: 700;
+  background: var(--encre-rouge);
+  color: var(--papier);
 }
 
-.contour {
-  min-height: 50px;
-  border: 1.5px solid var(--texte);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--texte);
-  font-size: 15px;
-  font-weight: 700;
+.message.erreur {
+  color: var(--alerte-texte);
+  font-weight: 600;
 }

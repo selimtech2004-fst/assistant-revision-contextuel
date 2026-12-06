@@ -1,0 +1,47 @@
+<header class="entete" [class.seyes]="papier()" [class.sans-papier]="!papier()">
+  <span class="mono date">ACTIVITÉS</span>
+  <h1>Tout le programme</h1>
+  <p class="chapeau">Dans l'ordre du cours. L'accueil, lui, les classe selon votre contexte.</p>
+</header>
+
+<div class="corps">
+  <button type="button" class="carte mes-cartes" [class.bristol]="papier()" (click)="mesCartes.emit()">
+    <span class="icone-boite"><app-icone nom="flashcards" [taille]="22" [trait]="1.8" /></span>
+    <span class="texte">
+      <span class="titre">Mes flashcards</span>
+      <span class="detail">
+        {{ nombreCartes() ? nombreCartes() + ' carte' + (nombreCartes() > 1 ? 's' : '') + ' à vous' : 'Créez vos propres cartes' }} · ajouter, modifier, supprimer
+      </span>
+    </span>
+    <app-icone nom="fleche" [taille]="18" />
+  </button>
+
+  <section aria-labelledby="catalogue-titre" class="catalogue">
+    <h2 id="catalogue-titre" class="titre-section">Activités du cours</h2>
+    @for (a of activites(); track a.id) {
+      @if (a.exclue) {
+        <div class="activite" [class.indisponible]="a.horsLigne" [class.exclue]="!a.horsLigne" aria-disabled="true">
+          <span class="icone-boite"><app-icone [nom]="a.type" [taille]="22" [trait]="1.8" /></span>
+          <span class="texte">
+            <span class="titre">{{ a.titre }}</span>
+            <span class="mono raison">exclue maintenant : {{ a.raisons }}</span>
+          </span>
+          <span class="mono duree">{{ a.dureeMin }} min</span>
+        </div>
+      } @else {
+        <button type="button" class="activite" (click)="commencer.emit(a.id)">
+          <span class="icone-boite"><app-icone [nom]="a.type" [taille]="22" [trait]="1.8" /></span>
+          <span class="texte">
+            <span class="titre">{{ a.titre }}</span>
+            <span class="detail">{{ a.detail }}{{ a.recommandee ? ' · recommandée maintenant' : '' }}</span>
+          </span>
+          <span class="mono duree">{{ a.dureeMin }} min</span>
+        </button>
+      }
+    }
+  </section>
+
+  <div class="boutons">
+    <button type="button" class="contour" (click)="fermer.emit()">Retour à l'accueil</button>
+  </div>
+</div>

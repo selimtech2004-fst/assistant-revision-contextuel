@@ -1,0 +1,156 @@
+/* Ouverture de /app : présentation, profil, permissions, puis accueil court (le reste : feuille-commune.css). */
+
+:host {
+  min-height: 100%;
+}
+
+.points {
+  display: flex;
+  gap: 6px;
+}
+
+.points span {
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bordure);
+}
+
+.points .fait {
+  background: var(--accent-doux);
+}
+
+.points .courant {
+  background: var(--accent);
+}
+
+.diapositive,
+.etape {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.diapositive {
+  flex: 1;
+  justify-content: center;
+  padding: 24px 0;
+}
+
+.illustration {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 50%;
+  background: var(--surface-accent);
+  color: var(--accent);
+}
+
+h1:focus {
+  outline: none;
+}
+
+h1:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.chapeau {
+  font-size: 16px;
+}
+
+.lien {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.identite {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.identite-boutons {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.secondaire {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.secondaire:disabled {
+  border-color: var(--bordure);
+  color: var(--texte-doux);
+}
+
+.facultatif {
+  color: var(--encre-secondaire);
+  font-weight: 400;
+}
+
+.erreur-champ {
+  color: var(--encre-rouge);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lieux {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* « Bibliothèque » tient sur 375 px de large. */
+.lieux .secondaire {
+  padding: 0 6px;
+}
+
+h2.rouge {
+  margin: 0;
+  font-size: 12px;
+}
+
+.permission .carte-haut {
+  color: var(--encre-rouge);
+}
+
+/* Accueil court */
+.bienvenue {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 100%;
+  padding: 40px 24px;
+  text-align: center;
+  animation: apparition-ecran var(--duree-apparition, 0.3s) ease-out;
+}
+
+.bienvenue .principal {
+  min-width: 200px;
+  padding: 0 24px;
+}

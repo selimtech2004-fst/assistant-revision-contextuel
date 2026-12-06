@@ -4,8 +4,11 @@
  * Toutes les activités sont jouables : flashcards, QCM, résumé, écoute du résumé, annales (une question par
  * écran sur téléphone ; sur PC, les annales sont dans l'écran bureau).
  *
- * Il ne dépend que d'AdaptationService : la console (/demo) l'affiche dans le téléphone, /app l'affiche seul
- * (`autonome` : écran « Mon profil » et bouton « Réessayer » sur la vraie connexion).
+ * Navigation : Activités (tout le catalogue, « Mes flashcards »), Progrès (vraies données du dépôt), Contexte,
+ * Profil (/app). Les résultats viennent du dépôt : IndexedDB dans /app, mémoire isolée dans /demo.
+ *
+ * Il ne dépend que d'AdaptationService et du suivi : la console (/demo) l'affiche dans le téléphone, /app l'affiche
+ * seul (`autonome` : écran « Mon profil » et bouton « Réessayer » sur la vraie connexion).
  * Le changement de mode fond les couleurs (.transition-mode) et chaque nouvel écran apparaît en douceur ;
  * en mode économie, les durées passent à 0 (styles/modes.css).
  */
@@ -26,11 +29,14 @@ import {
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { Ambiance, Correction, ModeVisuel, TypeActivite, TypeProposition } from '../../modele';
 import { SessionAnnales } from '../annales/session-annales';
+import { EcranActivites } from '../ecran-activites/ecran-activites';
 import { EcranAnnales } from '../ecran-annales/ecran-annales';
 import { EcranBureau } from '../ecran-bureau/ecran-bureau';
 import { EcranFinSession } from '../ecran-fin-session/ecran-fin-session';
 import { EcranFlashcard } from '../ecran-flashcard/ecran-flashcard';
+import { EcranMesCartes } from '../ecran-mes-cartes/ecran-mes-cartes';
 import { EcranProfil } from '../ecran-profil/ecran-profil';
+import { EcranProgres } from '../ecran-progres/ecran-progres';
 import { EcranPourquoi } from '../ecran-pourquoi/ecran-pourquoi';
 import { EcranQcm } from '../ecran-qcm/ecran-qcm';
 import { EcranQuestion } from '../ecran-question/ecran-question';
@@ -39,10 +45,11 @@ import { EcranStandard } from '../ecran-standard/ecran-standard';
 import { EcranTransport } from '../ecran-transport/ecran-transport';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
 import { Annulation, EtatReessai, LIBELLES_ANNULER, affichageBureau, interdictionAudio } from '../presentation';
+import { SuiviRevision } from '../suivi/suivi-revision';
 import { adaptationsDuTrajet } from '../trajet';
 
 /** Écran ouvert par l'étudiant ; l'accueil suit le mode (standard, transport, soir). */
-type Vue = 'accueil' | 'flashcards' | 'pourquoi' | 'contexte' | 'activite' | 'profil';
+type Vue = 'accueil' | 'flashcards' | 'pourquoi' | 'contexte' | 'activite' | 'profil' | 'activites' | 'progres' | 'mes-cartes';
 
 /**
  * Activité ouverte (hors flashcards), figée à l'ouverture : un QCM rapide ouvert dans le bus reste à 5 questions
@@ -59,7 +66,7 @@ interface ActiviteOuverte {
 }
 
 /** Écrans d'information : ils décrivent le contexte d'avant et se referment quand le mode change. */
-const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'profil'];
+const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'profil', 'activites', 'progres'];
 
 @Component({
   selector: 'app-ecran-etudiant',
@@ -75,6 +82,9 @@ const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'profil'];
     EcranQcm,
     EcranResume,
     EcranAnnales,
+    EcranActivites,
+    EcranProgres,
+    EcranMesCartes,
   ],
   templateUrl: './ecran-etudiant.html',
   styleUrl: './ecran-etudiant.css',
@@ -84,6 +94,7 @@ export class EcranEtudiant {
   private readonly assistant = inject(AdaptationService);
   private readonly seance = inject(SeanceFlashcards);
   private readonly annales = inject(SessionAnnales);
+  private readonly suivi = inject(SuiviRevision);
 
   /** /app : écran seul, branché sur le vrai navigateur (« Mon profil », « Réessayer »). */
   readonly autonome = input(false);
@@ -158,6 +169,8 @@ export class EcranEtudiant {
   ];
 
   constructor() {
+    // Cartes, résultats et séances (progrès de l'accueil, écran Progrès).
+    void this.suivi.charger().catch(() => undefined);
     // Scénario rejoué depuis le début : activité fermée, séance de cartes et chronomètre des annales remis à zéro.
     effect(() => {
       this.assistant.session();
@@ -197,6 +210,13 @@ export class EcranEtudiant {
       dureeMin: score?.dureeMin ?? activite.dureeMin,
     });
     this.vue.set('activite');
+  }
+
+  /** « Revoir ces cartes » (Progrès) ou « Réviser maintenant » (Mes flashcards) : nouvelle séance. */
+  protected reviserCartes(): void {
+    void this.seance.preparer().then(() => this.seance.recommencer());
+    this.seance.recommencer();
+    this.vue.set('flashcards');
   }
 
   protected annuler(regle: string): void {

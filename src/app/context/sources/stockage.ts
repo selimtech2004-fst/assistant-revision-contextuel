@@ -1,5 +1,6 @@
 /**
- * Stockage local du navigateur (localStorage) : profil de l'étudiant et réglages du panneau « Contexte » de /app.
+ * Stockage local du navigateur (localStorage) : réglages du panneau « Contexte » de /app, et anciennes clés de
+ * l'étudiant (profil, lieux, règles, brouillon) relues une seule fois par donnees/initialisation.ts.
  * Rien ne quitte le navigateur (traitement 100 % local, TD 3). Remplaçable dans les tests.
  */
 

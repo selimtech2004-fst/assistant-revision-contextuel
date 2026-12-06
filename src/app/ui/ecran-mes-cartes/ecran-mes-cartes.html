@@ -1,0 +1,93 @@
+<header class="entete" [class.seyes]="papier()" [class.sans-papier]="!papier()">
+  <span class="mono date">MES FLASHCARDS</span>
+  <h1>Vos propres cartes</h1>
+  <p class="chapeau">Elles rejoignent les séances de flashcards, avant les cartes du cours que vous n'avez pas encore vues.</p>
+</header>
+
+<div class="corps">
+  <form class="carte" [class.bristol]="papier()" aria-labelledby="formulaire-titre" (submit)="$event.preventDefault(); valider()">
+    <div class="carte-haut">
+      <h2 class="rouge" id="formulaire-titre">{{ enModification() ? 'Modifier la carte' : 'Nouvelle carte' }}</h2>
+    </div>
+    <div class="carte-corps">
+      <label class="champ">
+        <span class="libelle">Chapitre</span>
+        <select name="chapitre" [value]="chapitre()" (change)="chapitre.set(+$any($event.target).value)">
+          @for (c of chapitres(); track c.numero) {
+            <option [value]="c.numero" [selected]="c.numero === chapitre()">Ch. {{ c.numero }} · {{ c.titre }}</option>
+          }
+        </select>
+      </label>
+      <label class="champ">
+        <span class="libelle">Question</span>
+        <textarea #champQuestion name="question" rows="2" [attr.maxlength]="max.question" [value]="question()" (input)="question.set($any($event.target).value)"></textarea>
+      </label>
+      <label class="champ">
+        <span class="libelle">Réponse</span>
+        <textarea name="reponse" rows="3" [attr.maxlength]="max.reponse" [value]="reponse()" (input)="reponse.set($any($event.target).value)"></textarea>
+      </label>
+      <label class="champ">
+        <span class="libelle">Exemple <span class="facultatif">(facultatif)</span></span>
+        <input type="text" name="exemple" [attr.maxlength]="max.exemple" [value]="exemple()" (input)="exemple.set($any($event.target).value)" />
+      </label>
+      @if (erreurs().length) {
+        <ul class="erreurs" role="alert">
+          @for (e of erreurs(); track e) {
+            <li>{{ e }}</li>
+          }
+        </ul>
+      }
+      <button type="submit" class="principal" [disabled]="enCours()">
+        {{ enModification() ? 'Enregistrer la carte' : 'Ajouter la carte' }}
+      </button>
+      @if (enModification()) {
+        <button type="button" class="contour" (click)="annulerModification()">Annuler la modification</button>
+      }
+      <p class="message" role="status">{{ message() }}</p>
+    </div>
+  </form>
+
+  <section aria-labelledby="liste-titre">
+    <h2 id="liste-titre" class="titre-section">{{ cartes().length }} carte{{ cartes().length > 1 ? 's' : '' }} à vous</h2>
+    @for (c of cartes(); track c.id) {
+      <article class="fiche" [class.bristol]="papier()" [attr.aria-label]="'Carte : ' + c.question">
+        <span class="mono fiche-haut">
+          CH. {{ c.chapitre }}{{ titreChapitre(c.chapitre) ? ' · ' + titreChapitre(c.chapitre).toUpperCase() : '' }}
+          @if (c.etat) {
+            <span class="etat">{{ c.etat.su ? 'sue' : 'à revoir' }}</span>
+          }
+        </span>
+        <p class="question">{{ c.question }}</p>
+        <p class="reponse">{{ c.reponse }}</p>
+        @if (c.exemple) {
+          <p class="mono exemple">{{ c.exemple }}</p>
+        }
+        @if (aSupprimer() === c.id) {
+          <div class="confirmation" role="alertdialog" [attr.aria-label]="'Supprimer la carte ' + c.question">
+            <span>Supprimer cette carte ?</span>
+            <button type="button" class="danger" [disabled]="enCours()" (click)="supprimer(c.id)">Supprimer</button>
+            <button type="button" class="petit" (click)="aSupprimer.set(null)">Garder</button>
+          </div>
+        } @else {
+          <div class="fiche-boutons">
+            <button type="button" class="petit" [attr.aria-label]="'Modifier : ' + c.question" (click)="modifier(c)">
+              <app-icone nom="modifier" [taille]="16" />Modifier
+            </button>
+            <button type="button" class="petit" [attr.aria-label]="'Supprimer : ' + c.question" (click)="aSupprimer.set(c.id)">
+              <app-icone nom="supprimer" [taille]="16" />Supprimer
+            </button>
+          </div>
+        }
+      </article>
+    } @empty {
+      <p class="vide">Aucune carte pour l'instant : la première que vous ajoutez apparaîtra ici.</p>
+    }
+  </section>
+
+  <div class="boutons">
+    @if (cartes().length) {
+      <button type="button" class="principal" (click)="reviser.emit()">Réviser maintenant</button>
+    }
+    <button type="button" class="contour" (click)="fermer.emit()">Retour</button>
+  </div>
+</div>

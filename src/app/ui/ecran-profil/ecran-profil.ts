@@ -1,10 +1,13 @@
 /**
- * « Mon profil » (/app) : prochain cours, date d'examen, préférence visuel ou texte, enregistrés dans le navigateur.
+ * « Mon profil » (/app) : nom et photo, prochain cours, date d'examen, préférence visuel ou texte, enregistrés dans
+ * la base locale. La photo est recadrée, réduite et compressée avant d'être gardée (photo.ts).
  * Ces valeurs remplacent l'agenda simulé des scénarios : temps disponible et R6, échéance et R5, bonus de préférence.
  * « Mes lieux » : maison, campus et bibliothèque pris à la position actuelle (avec permission), enregistrés aussitôt ;
  * la source « navigateur » reconnaît ensuite le lieu dans un rayon de 150 m.
+ * « Mes données » : exporter une sauvegarde JSON complète, en importer une, tout effacer (retour à la présentation).
  */
 
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 
 import { StyleApprentissage } from '../../modele';
@@ -17,13 +20,16 @@ import {
   nomLieu,
 } from '../../context/sources/mes-lieux';
 import { ErreurPosition, NAVIGATEUR } from '../../context/sources/navigateur';
-import { ProfilEtudiant, estDate } from '../../context/sources/profil-etudiant';
+import { NOM_MAX, ProfilEtudiant, estDate } from '../../context/sources/profil-etudiant';
 import { joursJusqua } from '../../context/sources/releve-navigateur';
+import { Avatar } from '../avatar/avatar';
 import { Icone } from '../icone/icone';
+import { MESSAGES_PHOTO, REDUCTEUR_PHOTO, preparerPhoto } from '../photo/photo';
+import { DonneesEtudiant } from '../suivi/donnees-etudiant';
 
 const deux = (n: number) => String(n).padStart(2, '0');
 
-const ERREURS_POSITION: Record<ErreurPosition, string> = {
+export const ERREURS_POSITION: Record<ErreurPosition, string> = {
   refusee: 'Permission refusée : autorisez la localisation pour ce site dans le navigateur. En attendant, le lieu reste manuel.',
   indisponible: "Position introuvable : vérifiez que la localisation de l'appareil est activée, puis réessayez.",
   delai: "Le GPS n'a pas répondu à temps : réessayez.",
@@ -39,6 +45,29 @@ export function messageEnregistrement(precisionM: number): string {
   return `Position enregistrée · précision ± ${p} m.`;
 }
 
+/** Lit un fichier choisi (sauvegarde). */
+export function lireTexte(fichier: Blob): Promise<string> {
+  if (typeof fichier.text === 'function') return fichier.text();
+  return new Promise((resolve, reject) => {
+    const lecteur = new FileReader();
+    lecteur.onload = () => resolve(String(lecteur.result));
+    lecteur.onerror = () => reject(lecteur.error);
+    lecteur.readAsText(fichier);
+  });
+}
+
+/** Propose un fichier au téléchargement (rien n'est envoyé : il est créé dans le navigateur). */
+export function telecharger(document: Document, nom: string, texte: string): void {
+  const vue = document.defaultView;
+  if (!vue?.URL?.createObjectURL) return;
+  const url = vue.URL.createObjectURL(new Blob([texte], { type: 'application/json' }));
+  const lien = document.createElement('a');
+  lien.href = url;
+  lien.download = nom;
+  lien.click();
+  vue.setTimeout(() => vue.URL.revokeObjectURL(url), 0);
+}
+
 /** « 2026-12-07T08:30 » → « 07/12 à 08:30 » */
 function dateCourte(le: string): string {
   const [date, heure] = le.split('T');
@@ -48,20 +77,34 @@ function dateCourte(le: string): string {
 
 @Component({
   selector: 'app-ecran-profil',
-  imports: [Icone],
+  imports: [Icone, Avatar],
   templateUrl: './ecran-profil.html',
-  styleUrl: './ecran-profil.css',
+  styleUrls: ['../feuille-commune.css', './ecran-profil.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EcranProfil {
   private readonly profil = inject(ProfilEtudiant);
   private readonly navigateur = inject(NAVIGATEUR);
   private readonly localisation = inject(Localisation);
+  private readonly reducteur = inject(REDUCTEUR_PHOTO);
+  private readonly donnees = inject(DonneesEtudiant);
+  private readonly document = inject(DOCUMENT);
 
   /** Papier Seyès et bristol (mode standard) ; le soir garde son fond sombre. */
   readonly papier = input(true);
   readonly enregistre = output<void>();
   readonly fermer = output<void>();
+
+  protected readonly nomMax = NOM_MAX;
+  protected readonly nom = signal(this.profil.profil().nom);
+  protected readonly photo = signal<string | null>(this.profil.profil().photo);
+  protected readonly photoEnCours = signal(false);
+  protected readonly messagePhoto = signal('');
+  /** Base locale (IndexedDB) ou mémoire seulement. */
+  protected readonly persistant = this.donnees.persistant;
+  protected readonly messageDonnees = signal<{ texte: string; erreur: boolean } | null>(null);
+  protected readonly confirmationEffacer = signal(false);
+  protected readonly donneesEnCours = signal(false);
 
   protected readonly cours = signal(this.profil.profil().prochainCours ?? '');
   protected readonly examen = signal(this.profil.profil().dateExamen ?? '');
@@ -111,12 +154,82 @@ export class EcranProfil {
   }
 
   protected oublier(lieu: LieuPersonnel): void {
-    this.localisation.oublier(lieu);
+    void this.localisation.oublier(lieu).catch(() => undefined);
     this.messages.update((m) => ({ ...m, [lieu]: 'Lieu oublié : il ne sera plus reconnu.' }));
   }
 
+  /** Photo choisie : recadrée, réduite, compressée ; enregistrée avec le reste du profil. */
+  protected async choisirPhoto(evenement: Event): Promise<void> {
+    const champ = evenement.target as HTMLInputElement;
+    const fichier = champ.files?.[0];
+    champ.value = '';
+    if (!fichier) return;
+    this.photoEnCours.set(true);
+    const r = await preparerPhoto(fichier, this.reducteur);
+    this.photoEnCours.set(false);
+    if (r.ok) {
+      this.photo.set(r.photo);
+      this.messagePhoto.set(`Photo réduite à ${Math.round((r.photo.length * 3) / 4 / 1024)} ko : elle sera gardée à l’enregistrement.`);
+    } else {
+      this.messagePhoto.set(MESSAGES_PHOTO[r.erreur]);
+    }
+  }
+
+  protected retirerPhoto(): void {
+    this.photo.set(null);
+    this.messagePhoto.set('Photo retirée : enregistrez pour confirmer.');
+  }
+
+  protected async exporter(): Promise<void> {
+    this.donneesEnCours.set(true);
+    try {
+      const f = await this.donnees.exporter(this.navigateur.maintenant());
+      telecharger(this.document, f.nom, f.texte);
+      this.messageDonnees.set({ texte: `${f.nom} : ${f.resume}.`, erreur: false });
+    } catch (e) {
+      this.messageDonnees.set({ texte: `Export impossible : ${e instanceof Error ? e.message : String(e)}`, erreur: true });
+    } finally {
+      this.donneesEnCours.set(false);
+    }
+  }
+
+  protected async importer(evenement: Event): Promise<void> {
+    const champ = evenement.target as HTMLInputElement;
+    const fichier = champ.files?.[0];
+    champ.value = '';
+    if (!fichier) return;
+    this.donneesEnCours.set(true);
+    try {
+      const resume = await this.donnees.importer(await lireTexte(fichier));
+      const p = this.profil.profil();
+      this.nom.set(p.nom);
+      this.photo.set(p.photo);
+      this.cours.set(p.prochainCours ?? '');
+      this.examen.set(p.dateExamen ?? '');
+      this.style.set(p.style);
+      this.messageDonnees.set({ texte: `${fichier.name} importé : ${resume}.`, erreur: false });
+    } catch (e) {
+      this.messageDonnees.set({ texte: `Sauvegarde refusée, données inchangées : ${e instanceof Error ? e.message : String(e)}`, erreur: true });
+    } finally {
+      this.donneesEnCours.set(false);
+    }
+  }
+
+  /** Tout effacer (après confirmation) : l'application revient à la présentation du premier lancement. */
+  protected async effacer(): Promise<void> {
+    this.donneesEnCours.set(true);
+    try {
+      await this.donnees.effacerTout();
+    } catch (e) {
+      this.messageDonnees.set({ texte: `Effacement impossible : ${e instanceof Error ? e.message : String(e)}`, erreur: true });
+      this.donneesEnCours.set(false);
+    }
+  }
+
   protected enregistrer(): void {
-    this.profil.enregistrer({
+    void this.profil.enregistrer({
+      nom: this.nom(),
+      photo: this.photo(),
       prochainCours: this.cours() || null,
       dateExamen: this.examen() || null,
       style: this.style(),

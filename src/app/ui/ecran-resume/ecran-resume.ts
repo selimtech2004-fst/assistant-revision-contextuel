@@ -3,11 +3,13 @@
  * Écoute (activité audio) : la même page, lue par la synthèse vocale du navigateur, avec lecture, pause
  * et vitesse. Le son reste interdit quand le moteur l'exclut (bruit fort ou inconnu, contexte incertain,
  * économie) : le bouton se désactive et une lecture en cours s'arrête aussitôt.
+ * En refermant l'écran après au moins 20 s, la lecture (pages vues) rejoint l'historique des séances.
  */
 
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
@@ -20,9 +22,14 @@ import {
 } from '@angular/core';
 
 import { CatalogueActivites, ConfigurationInterface } from '../../modele';
+import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { LecteurVocal, phrasesDuResume, texteVitesse } from '../audio/lecteur-vocal';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
+import { SuiviRevision } from '../suivi/suivi-revision';
+
+/** Une lecture plus courte (écran ouvert puis refermé) ne compte pas comme une séance. */
+export const DUREE_MIN_LECTURE_S = 20;
 
 @Component({
   selector: 'app-ecran-resume',
@@ -36,6 +43,11 @@ import { Icone } from '../icone/icone';
 export class EcranResume {
   private readonly contenus = inject(ContenusRevision);
   protected readonly lecteur = inject(LecteurVocal);
+  private readonly suivi = inject(SuiviRevision);
+  private readonly navigateur = inject(NAVIGATEUR);
+  private readonly ouverture = this.navigateur.maintenant();
+  /** Chapitres dont la page a été affichée. */
+  private readonly pagesVues = new Set<number>();
 
   readonly configuration = input.required<ConfigurationInterface>();
   readonly catalogue = input<CatalogueActivites | null>(null);
@@ -92,6 +104,17 @@ export class EcranResume {
     effect(() => {
       const page = this.page();
       untracked(() => this.lecteur.charger(page ? phrasesDuResume(page) : []));
+    });
+    effect(() => {
+      const page = this.page();
+      if (page) this.pagesVues.add(page.chapitre);
+    });
+    inject(DestroyRef).onDestroy(() => {
+      const duree = (this.navigateur.maintenant().getTime() - this.ouverture.getTime()) / 1000;
+      if (duree < DUREE_MIN_LECTURE_S || !this.pagesVues.size) return;
+      const chapitres = [...this.pagesVues].sort((a, b) => a - b).join(', ');
+      const titre = `${this.ecoute() ? 'Écoute du résumé' : 'Résumé'} · ch. ${chapitres}`;
+      void this.suivi.terminerLecture(titre, this.ecoute(), this.pagesVues.size, this.ouverture);
     });
     // Le son devient interdit (bruit fort ou inconnu, économie…) : la lecture s'arrête.
     effect(() => {

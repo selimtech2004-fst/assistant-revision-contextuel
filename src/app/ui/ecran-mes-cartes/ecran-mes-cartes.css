@@ -1,0 +1,124 @@
+/* Mes flashcards : formulaire et fiches de l'étudiant (le reste : feuille-commune.css). */
+
+h2.rouge {
+  margin: 0;
+  font-size: 12px;
+}
+
+.facultatif {
+  color: var(--texte-doux);
+  font-weight: 400;
+}
+
+.titre-section {
+  margin: 0 0 8px;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fiche {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--bordure);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.fiche.bristol {
+  color: var(--encre);
+}
+
+.fiche-haut {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* En-tête de 34 px : la ligne rouge du bristol (46 px du haut, padding compris) passe dessous, pas dans le texte. */
+.fiche.bristol .fiche-haut {
+  min-height: 34px;
+  color: var(--encre-rouge);
+}
+
+.etat {
+  color: var(--texte-secondaire);
+  font-weight: 600;
+}
+
+.question {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.reponse {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.exemple {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 12px;
+}
+
+.fiche-boutons,
+.confirmation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.confirmation {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--alerte-fond);
+  color: var(--alerte-texte);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.confirmation span {
+  flex: 1;
+}
+
+.petit,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.petit {
+  border: 1.5px solid var(--bordure);
+  background: transparent;
+  color: inherit;
+}
+
+.danger {
+  border: 0;
+  background: var(--encre-rouge);
+  color: var(--papier);
+}

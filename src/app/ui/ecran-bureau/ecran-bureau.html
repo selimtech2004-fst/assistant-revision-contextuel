@@ -18,6 +18,12 @@
         <span class="puce puce--examen">{{ e }}</span>
       }
     </div>
+    <button type="button" class="texte-nav" (click)="ouvrirActivites.emit()">
+      <app-icone nom="flashcards" [taille]="18" [trait]="1.8" />Activités
+    </button>
+    <button type="button" class="texte-nav" (click)="ouvrirProgres.emit()">
+      <app-icone nom="progres" [taille]="18" [trait]="1.8" />Progrès
+    </button>
     <button type="button" class="carre" aria-label="Modifier le contexte détecté" title="Modifier le contexte détecté" (click)="contexte.emit()">
       <app-icone nom="curseurs" [taille]="18" />
     </button>
@@ -115,11 +121,16 @@
                 <button type="button" class="contour" [disabled]="premiere()" (click)="precedente()">
                   Précédente <kbd>Alt ←</kbd>
                 </button>
-                <button type="button" class="plein" [disabled]="derniere()" (click)="suivante()">
-                  Question suivante <kbd>Alt →</kbd>
-                </button>
+                @if (derniere()) {
+                  <button type="button" class="plein" (click)="rendre()">Terminer l'épreuve</button>
+                } @else {
+                  <button type="button" class="plein" (click)="suivante()">
+                    Question suivante <kbd>Alt →</kbd>
+                  </button>
+                }
               </div>
             </div>
+            <p class="mono rendu" role="status">{{ messageRendu() ?? '' }}</p>
           </div>
         </article>
       } @else if (travail(); as t) {
@@ -198,17 +209,17 @@
             <div class="chapitre">
               <div class="chapitre-ligne">
                 <span>{{ c.titre }}</span>
-                <span class="mono">{{ c.progression }} %</span>
+                <span class="mono">{{ c.total === 0 ? 'aucun élément' : c.pourcentage + ' %' }}</span>
               </div>
               <div
                 class="barre"
                 role="progressbar"
                 [attr.aria-label]="c.titre"
-                [attr.aria-valuenow]="c.progression"
+                [attr.aria-valuenow]="c.pourcentage"
                 aria-valuemin="0"
                 aria-valuemax="100"
               >
-                <span [class.faible]="c.progression < 50" [style.width.%]="c.progression"></span>
+                <span [class.faible]="c.pourcentage < 50" [style.width.%]="c.pourcentage"></span>
               </div>
             </div>
           }

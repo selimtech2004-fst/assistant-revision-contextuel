@@ -16,7 +16,7 @@ import {
 } from './releve-navigateur';
 
 const lundi = (h: number, m: number, s = 0) => new Date(2026, 11, 7, h, m, s);
-const profil = (modifs: Partial<Profil> = {}): Profil => ({ prochainCours: null, dateExamen: null, style: 'visuel', ...modifs });
+const profil = (modifs: Partial<Profil> = {}): Profil => ({ nom: '', photo: null, prochainCours: null, dateExamen: null, style: 'visuel', ...modifs });
 /** Réglages par défaut, avec quelques valeurs simulées, capteurs mis sur « simulé » et pannes. */
 const reglages = (
   valeurs: Partial<ValeursSimulees> = {},

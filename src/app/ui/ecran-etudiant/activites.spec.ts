@@ -15,7 +15,10 @@ import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { PaquetQcm, Scenario } from '../../modele';
-import { CLE_ANNALES } from '../annales/session-annales';
+import { BrouillonAnnales } from '../annales/session-annales';
+import { Depot } from '../../donnees/depot';
+import { PARAMETRES } from '../../donnees/initialisation';
+import { servirSuivi } from '../../../testing/depot';
 import { SYNTHESE_VOCALE } from '../audio/synthese-vocale';
 import { EcranEtudiant } from './ecran-etudiant';
 
@@ -25,7 +28,6 @@ describe('activités jouables : QCM, résumé, écoute, annales sur téléphone'
   let fixture: ComponentFixture<EcranEtudiant>;
   let lecteur: LecteurScenario;
   let http: HttpTestingController;
-  let stockage: ReturnType<typeof stockageMemoire>;
   let synthese: FausseSynthese;
   let ecran: HTMLElement;
 
@@ -57,14 +59,13 @@ describe('activités jouables : QCM, résumé, écoute, annales sur téléphone'
   };
 
   beforeEach(async () => {
-    stockage = stockageMemoire();
     synthese = new FausseSynthese();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: NAVIGATEUR, useValue: new FauxNavigateur() },
-        { provide: STOCKAGE, useValue: stockage },
+        { provide: STOCKAGE, useValue: stockageMemoire() },
         { provide: SYNTHESE_VOCALE, useValue: synthese },
       ],
     });
@@ -78,7 +79,10 @@ describe('activités jouables : QCM, résumé, écoute, annales sur téléphone'
     await fixture.whenStable();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    servirSuivi(http);
+    http.verify();
+  });
 
   it('QCM : correction immédiate avec l’explication, puis le score et les questions à revoir', async () => {
     await ouvrir(0);
@@ -223,7 +227,8 @@ describe('activités jouables : QCM, résumé, écoute, annales sur téléphone'
     expect(texte('.compteur')).toBe('BILAN');
     expect(texte('.score')).toBe('1/2 questions répondues');
     expect(textes('.ligne-question')).toEqual(['Question 1 · 3 pts répondue', 'Question 2 · 3 pts sans réponse']);
-    expect(JSON.parse(stockage.contenu.get(CLE_ANNALES)!).reponses).toEqual({ 1: 'Le contexte : toute information sur la situation.' });
+    const brouillon = (await TestBed.inject(Depot).parametres.lire(PARAMETRES.brouillonAnnales))?.valeur as BrouillonAnnales;
+    expect(brouillon.reponses).toEqual({ 1: 'Le contexte : toute information sur la situation.' });
     await cliquer('Question 1 · 3 pts');
     expect(ecran.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('Le contexte : toute information sur la situation.');
     await cliquer('Quitter les annales');

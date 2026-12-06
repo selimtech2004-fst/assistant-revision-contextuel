@@ -9,6 +9,8 @@ import s4Json from '../../../../public/data/scenarios/scenario_s4_erreurs.json';
 import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
 import { ReglesLocales } from '../../context/sources/regles-locales';
+import { servirSuivi } from '../../../testing/depot';
+import { FOURNISSEURS_DEMONSTRATION } from '../fournisseurs-demo';
 import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { ConsoleDemo } from './console-demo';
 
@@ -35,7 +37,13 @@ describe('console de démonstration (/demo)', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: STOCKAGE, useValue: stockageMemoire() }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: STOCKAGE, useValue: stockageMemoire() },
+        // Comme la route /demo : données de l'étudiant fictif en mémoire.
+        ...FOURNISSEURS_DEMONSTRATION,
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     lecteur = TestBed.inject(LecteurScenario);
@@ -52,6 +60,7 @@ describe('console de démonstration (/demo)', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    servirSuivi(http);
     http.verify();
   });
 
@@ -241,7 +250,7 @@ describe('console de démonstration (/demo)', () => {
 
 describe('console de démonstration : données absentes', () => {
   it('affiche une erreur lisible', async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), ...FOURNISSEURS_DEMONSTRATION] });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(ConsoleDemo);
     fixture.detectChanges();

@@ -1,0 +1,118 @@
+/* Progrès : barres par chapitre, listes de résultats, historique (le reste : feuille-commune.css). */
+
+.global {
+  color: var(--accent);
+}
+
+h2.rouge {
+  margin: 0;
+  font-size: 12px;
+}
+
+.liste {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 16px 14px;
+  list-style: none;
+}
+
+.liste.serree {
+  padding: 0;
+}
+
+.chapitre {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+.chapitre-tete,
+.ligne {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.chapitre-tete .mono,
+.ligne-detail {
+  flex: none;
+  color: var(--texte-secondaire);
+  font-size: 12px;
+}
+
+.carte.bristol .chapitre-tete .mono,
+.carte.bristol .ligne-detail {
+  color: var(--encre-secondaire);
+}
+
+.chapitre-titre .mono {
+  font-weight: 700;
+}
+
+.barre {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-enfoncee);
+  overflow: hidden;
+}
+
+.barre span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.barre span.faible {
+  background: var(--encre-rouge);
+}
+
+.ligne {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bordure-douce);
+}
+
+.ligne:last-child {
+  border-bottom: 0;
+}
+
+.ligne-texte {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.jour {
+  margin: 4px 0 0;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.seance {
+  justify-content: flex-start;
+}
+
+.seance-heure {
+  flex: none;
+  width: 44px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.seance-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.seance-texte .ligne-detail {
+  flex: initial;
+}

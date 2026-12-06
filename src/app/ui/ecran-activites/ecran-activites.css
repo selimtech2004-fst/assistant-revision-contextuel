@@ -1,0 +1,109 @@
+/* Activités : catalogue et entrée « Mes flashcards » (le reste : feuille-commune.css). */
+
+.titre-section {
+  margin: 0 0 4px;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.catalogue {
+  display: flex;
+  flex-direction: column;
+}
+
+.mes-cartes,
+.activite {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 68px;
+  color: var(--texte);
+  text-align: left;
+}
+
+.mes-cartes {
+  flex-direction: row;
+  padding: 12px 16px;
+}
+
+/* Bristol uni : la ligne rouge (à 46 px du haut) couperait le texte de ce bouton sans en-tête. */
+.mes-cartes.bristol {
+  color: var(--encre);
+  background-image: none;
+}
+
+.activite {
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--bordure-douce);
+  background: transparent;
+}
+
+.activite:last-child {
+  border-bottom: 1px solid var(--bordure-douce);
+}
+
+.activite.indisponible {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.activite.exclue {
+  color: var(--texte-doux);
+}
+
+.icone-boite {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+}
+
+.exclue .icone-boite {
+  border-style: dashed;
+  background: transparent;
+  color: inherit;
+}
+
+.texte {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.titre {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.detail {
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+
+.mes-cartes.bristol .detail {
+  color: var(--encre-secondaire);
+}
+
+.raison {
+  font-size: 12px;
+}
+
+.duree {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+}

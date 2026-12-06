@@ -17,6 +17,8 @@ import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { Scenario } from '../../modele';
 import { EcranEtudiant } from './ecran-etudiant';
+import { servirSuivi } from '../../../testing/depot';
+import { FOURNISSEURS_DEMONSTRATION } from '../../demo/fournisseurs-demo';
 
 describe('écran de l’étudiant', () => {
   let fixture: ComponentFixture<EcranEtudiant>;
@@ -52,6 +54,8 @@ describe('écran de l’étudiant', () => {
         provideHttpClientTesting(),
         { provide: NAVIGATEUR, useValue: new FauxNavigateur() },
         { provide: STOCKAGE, useValue: stockageMemoire() },
+        // Le téléphone de /demo : l'étudiant fictif des scénarios (progression d'activites.json).
+        ...FOURNISSEURS_DEMONSTRATION,
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -64,7 +68,10 @@ describe('écran de l’étudiant', () => {
     await fixture.whenStable();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    servirSuivi(http);
+    http.verify();
+  });
 
   it('attend un relevé avant d’afficher quoi que ce soit', () => {
     expect(texte('.vide')).toBe('Chargement du scénario…');
@@ -338,6 +345,7 @@ describe('écran de l’étudiant', () => {
       i.value = valeur;
       i.dispatchEvent(new Event('input'));
     };
+    champ('nom', 'Selim');
     champ('cours', '10:15');
     champ('examen', '2026-12-10');
     await fixture.whenStable();
@@ -345,7 +353,13 @@ describe('écran de l’étudiant', () => {
     await cliquer('Texte');
     expect(bouton('Texte')!.getAttribute('aria-pressed')).toBe('true');
     await cliquer('Enregistrer');
-    expect(TestBed.inject(ProfilEtudiant).profil()).toEqual({ prochainCours: '10:15', dateExamen: '2026-12-10', style: 'texte' });
+    expect(TestBed.inject(ProfilEtudiant).profil()).toEqual({
+      nom: 'Selim',
+      photo: null,
+      prochainCours: '10:15',
+      dateExamen: '2026-12-10',
+      style: 'texte',
+    });
     expect(enregistre).toHaveBeenCalledTimes(1);
     expect(vue()).toBe('app-ecran-standard');
   });

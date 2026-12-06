@@ -2,7 +2,7 @@
  * « Mes lieux » et la position du navigateur (/app).
  *
  * - Les lieux (maison, campus, bibliothèque) sont enregistrés depuis « Mon profil » avec « Utiliser ma position
- *   actuelle », dans ce navigateur seulement (localStorage), jamais envoyés.
+ *   actuelle », dans la base locale de ce navigateur (dépôt, collection « lieux »), jamais envoyés.
  * - La source « navigateur » demande le suivi de la position ; il ne démarre que si au moins un lieu est
  *   enregistré : sans lieu, rien n'est demandé au navigateur, pas de demande de permission à l'ouverture.
  * - Le suivi sert aussi à la vitesse réelle (simulateur de /app, vitesse sur « réel ») : il tourne alors même sans lieu.
@@ -13,6 +13,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
 import {
+  LieuEnregistre,
   LieuPersonnel,
   LieuReconnu,
   MesLieux,
@@ -22,9 +23,7 @@ import {
   validerLieux,
 } from './mes-lieux';
 import { ErreurPosition, NAVIGATEUR, ResultatPosition } from './navigateur';
-import { STOCKAGE, ecrireJson, effacer, lireJson } from './stockage';
-
-export const CLE_LIEUX = 'revision-contexte.lieux';
+import { Depot } from '../../donnees/depot';
 
 export type EtatPosition =
   /** Aucun lieu enregistré : la position n'est pas demandée. */
@@ -48,8 +47,9 @@ function horodatage(d: Date): string {
 @Injectable({ providedIn: 'root' })
 export class Localisation {
   private readonly navigateur = inject(NAVIGATEUR);
-  private readonly stockage = inject(STOCKAGE);
-  private readonly _lieux = signal<MesLieux>(validerLieux(lireJson(this.stockage, CLE_LIEUX)));
+  private readonly depot = inject(Depot);
+  private readonly _lieux = signal<MesLieux>({});
+  private chargement: Promise<void> | null = null;
   private readonly _position = signal<PositionGps | null>(null);
   private readonly _erreur = signal<ErreurPosition | null>(null);
   private arretSuivi: (() => void) | null = null;
@@ -113,7 +113,7 @@ export class Localisation {
     const resultat = await this.navigateur.position();
     if (resultat.ok) {
       const { latitude, longitude, precisionM } = resultat.position;
-      this.ecrire({ ...this._lieux(), [lieu]: { latitude, longitude, precisionM, le: horodatage(this.navigateur.maintenant()) } });
+      void this.ecrire(lieu, { latitude, longitude, precisionM, le: horodatage(this.navigateur.maintenant()) });
       this._position.set(resultat.position);
       this._erreur.set(null);
       // Le suivi repart : après un refus, celui du navigateur est arrêté pour de bon.
@@ -127,18 +127,43 @@ export class Localisation {
     return resultat;
   }
 
-  oublier(lieu: LieuPersonnel): void {
+  oublier(lieu: LieuPersonnel): Promise<void> {
     const lieux = { ...this._lieux() };
     delete lieux[lieu];
-    this.ecrire(lieux);
+    this._lieux.set(lieux);
     this.actualiserSuivi();
     this.prevenir();
+    return this.depot.lieux.supprimer(lieu);
   }
 
-  private ecrire(lieux: MesLieux): void {
-    this._lieux.set(lieux);
-    if (Object.keys(lieux).length) ecrireJson(this.stockage, CLE_LIEUX, lieux);
-    else effacer(this.stockage, CLE_LIEUX);
+  /** Lit « Mes lieux » dans la base (une fois ; `recharger` après un import ou un effacement). */
+  charger(): Promise<void> {
+    this.chargement ??= this.depot.lieux
+      .lister()
+      .then((liste) => {
+        this._lieux.set(validerLieux(Object.fromEntries(liste.map(({ id, ...point }) => [id, point]))));
+        this.actualiserSuivi();
+        this.prevenir();
+      })
+      .catch((e: unknown) => {
+        this.chargement = null;
+        throw e;
+      });
+    return this.chargement;
+  }
+
+  recharger(): Promise<void> {
+    this.chargement = null;
+    return this.charger();
+  }
+
+  private ecrire(lieu: LieuPersonnel, point: LieuEnregistre): Promise<void> {
+    this._lieux.update((l) => ({ ...l, [lieu]: point }));
+    // Base refusée : le lieu reste connu pendant cette visite.
+    return this.depot.lieux.enregistrer({ id: lieu, ...point }).then(
+      () => undefined,
+      () => undefined,
+    );
   }
 
   private actualiserSuivi(): void {

@@ -1,16 +1,39 @@
-<app-panneau-contexte [references]="references()" [source]="source()" (choisir)="choisirSource($event)" />
-
 @if (erreur(); as message) {
   <p class="erreur" role="alert">{{ message }}</p>
 }
 
-<main class="principal">
-  <div class="colonne" [class.large]="large()" [attr.data-terminal]="terminal()">
-    <app-ecran-etudiant
-      [autonome]="true"
-      [reessai]="reessai()"
-      (reessayer)="reessayer()"
-      (profilEnregistre)="profilEnregistre()"
-    />
-  </div>
-</main>
+@switch (phase()) {
+  @case ('application') {
+    <app-panneau-contexte [references]="references()" [source]="source()" (choisir)="choisirSource($event)" />
+
+    <main class="principal">
+      <div class="colonne" [class.large]="large()" [attr.data-terminal]="terminal()">
+        <app-ecran-etudiant
+          [autonome]="true"
+          [reessai]="reessai()"
+          (reessayer)="reessayer()"
+          (profilEnregistre)="profilEnregistre()"
+        />
+      </div>
+    </main>
+  }
+  @case ('presentation') {
+    <main class="principal">
+      <div class="colonne ouverture" data-mode="standard">
+        <app-ecran-ouverture (termine)="entrer()" />
+      </div>
+    </main>
+  }
+  @case ('bienvenue') {
+    <main class="principal">
+      <div class="colonne ouverture" data-mode="standard">
+        <app-ecran-bienvenue [profil]="profil.profil()" (continuer)="entrer()" />
+      </div>
+    </main>
+  }
+  @default {
+    <main class="principal">
+      <p class="chargement" role="status">Ouverture de vos révisions…</p>
+    </main>
+  }
+}

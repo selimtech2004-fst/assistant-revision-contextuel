@@ -25,7 +25,14 @@ export type NomIcone =
   | 'accueil'
   | 'progres'
   | 'contexte'
-  | 'profil';
+  | 'profil'
+  | 'micro'
+  | 'plus'
+  | 'modifier'
+  | 'supprimer'
+  | 'photo'
+  | 'exporter'
+  | 'importer';
 
 @Component({
   selector: 'app-icone',
@@ -121,6 +128,27 @@ export type NomIcone =
         @case ('contexte') {
           <circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
           <path d="M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" />
+        }
+        @case ('micro') {
+          <rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v4" />
+        }
+        @case ('plus') {
+          <path d="M12 5v14" /><path d="M5 12h14" />
+        }
+        @case ('modifier') {
+          <path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13 7l4 4" />
+        }
+        @case ('supprimer') {
+          <path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" />
+        }
+        @case ('photo') {
+          <path d="M3 8h4l2-3h6l2 3h4v12H3z" /><circle cx="12" cy="13" r="3.5" />
+        }
+        @case ('exporter') {
+          <path d="M12 3v12" /><path d="M7 10l5 5 5-5" /><path d="M4 19h16" />
+        }
+        @case ('importer') {
+          <path d="M12 15V3" /><path d="M7 8l5-5 5 5" /><path d="M4 19h16" />
         }
       }
     </svg>

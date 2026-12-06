@@ -1,0 +1,126 @@
+<header class="entete seyes">
+  <span class="mono date">BIENVENUE · ÉTAPE {{ etape() + 1 }} SUR {{ total }}</span>
+  <div class="points" aria-hidden="true">
+    @for (i of [0, 1, 2, 3, 4]; track i) {
+      <span [class.fait]="i < etape()" [class.courant]="i === etape()"></span>
+    }
+  </div>
+</header>
+
+<div class="corps">
+  @if (diapositive(); as d) {
+    <section class="diapositive" aria-labelledby="titre-etape">
+      <span class="illustration"><app-icone [nom]="d.icone" [taille]="44" [trait]="1.6" /></span>
+      <h1 id="titre-etape" #titre tabindex="-1">{{ d.titre }}</h1>
+      <p class="chapeau">{{ d.texte }}</p>
+    </section>
+    <div class="boutons">
+      <button type="button" class="principal" (click)="suivant()">Suivant</button>
+      @if (etape() > 0) {
+        <button type="button" class="contour" (click)="precedent()">Précédent</button>
+      }
+      <button type="button" class="lien" (click)="passer()">Passer la présentation</button>
+    </div>
+  } @else if (etape() === etapeProfil) {
+    <form class="etape" aria-labelledby="titre-etape" (submit)="$event.preventDefault(); creerProfil()">
+      <h1 id="titre-etape" #titre tabindex="-1">Votre profil</h1>
+      <p class="chapeau">Ce que les capteurs ne devinent pas. Tout se modifie ensuite dans Mon profil.</p>
+      <div class="carte bristol">
+        <div class="carte-haut">
+          <span class="rouge">Vous</span>
+          <span class="mono">gardé dans ce navigateur</span>
+        </div>
+        <div class="carte-corps">
+          <div class="identite">
+            <app-avatar [nom]="nom()" [photo]="photo()" [taille]="72" />
+            <div class="identite-boutons">
+              <button type="button" class="secondaire" [disabled]="photoEnCours()" (click)="choixPhoto.click()">
+                <app-icone nom="photo" [taille]="18" />{{ photoEnCours() ? 'Réduction…' : photo() ? 'Changer la photo' : 'Ajouter une photo' }}
+              </button>
+              <input #choixPhoto type="file" accept="image/*" hidden (change)="choisirPhoto($event)" />
+              <p class="message" role="status">{{ messagePhoto() }}</p>
+            </div>
+          </div>
+          <label class="champ">
+            <span class="libelle">Nom ou prénom</span>
+            <input
+              type="text"
+              name="nom"
+              autocomplete="given-name"
+              [attr.maxlength]="nomMax"
+              [value]="nom()"
+              [attr.aria-invalid]="erreurNom()"
+              [attr.aria-describedby]="erreurNom() ? 'erreur-nom' : null"
+              (input)="nom.set($any($event.target).value)"
+            />
+            @if (erreurNom()) {
+              <span class="erreur-champ" id="erreur-nom">Indiquez un nom ou un prénom.</span>
+            }
+          </label>
+          <label class="champ">
+            <span class="libelle">Prochain cours aujourd'hui <span class="facultatif">(facultatif)</span></span>
+            <input class="mono" type="time" name="cours" [value]="cours()" (input)="cours.set($any($event.target).value)" />
+            <span class="mono aide">temps disponible avant le cours · fin de session 3 min avant</span>
+          </label>
+          <label class="champ">
+            <span class="libelle">Date de l'examen <span class="facultatif">(facultatif)</span></span>
+            <input class="mono" type="date" name="examen" [min]="aujourdhui" [value]="examen()" (input)="examen.set($any($event.target).value)" />
+            <span class="mono aide">{{ echeance() ? echeance() + ' · ' : '' }}annales en tête à J-3</span>
+          </label>
+        </div>
+      </div>
+      <div class="boutons">
+        <button type="submit" class="principal">Créer mon profil</button>
+        <button type="button" class="contour" (click)="precedent()">Précédent</button>
+      </div>
+    </form>
+  } @else {
+    <section class="etape" aria-labelledby="titre-etape">
+      <h1 id="titre-etape" #titre tabindex="-1">Deux autorisations, si vous voulez</h1>
+      <p class="chapeau">Le navigateur vous les demandera seulement quand vous appuierez sur le bouton. Rien n'est envoyé.</p>
+
+      <article class="carte bristol permission" aria-labelledby="position-titre">
+        <div class="carte-haut"><h2 class="rouge" id="position-titre">Position</h2><app-icone nom="lieu" [taille]="18" /></div>
+        <div class="carte-corps">
+          <p class="vide">
+            Pour reconnaître vos lieux (maison, campus, bibliothèque) dans un rayon de 150 m et adapter l'écran. La
+            position reste dans ce navigateur. Où êtes-vous en ce moment ?
+          </p>
+          <div class="lieux">
+            @for (l of lieux; track l.lieu) {
+              <button
+                type="button"
+                class="secondaire"
+                [disabled]="positionEnCours() !== null"
+                [attr.aria-label]="'Enregistrer cet endroit comme ' + l.nom"
+                (click)="enregistrerLieu(l.lieu)"
+              >
+                {{ positionEnCours() === l.lieu ? 'Localisation…' : l.nom }}
+              </button>
+            }
+          </div>
+          <p class="message" role="status">{{ messagePosition() }}</p>
+        </div>
+      </article>
+
+      <article class="carte bristol permission" aria-labelledby="micro-titre">
+        <div class="carte-haut"><h2 class="rouge" id="micro-titre">Micro</h2><app-icone nom="micro" [taille]="18" /></div>
+        <div class="carte-corps">
+          <p class="vide">
+            Pour mesurer le bruit autour de vous : dans un lieu bruyant, l'audio est retiré et le texte passe en grand.
+            Seul le niveau sonore est calculé ; rien n'est enregistré.
+          </p>
+          <button type="button" class="secondaire" [disabled]="microEnCours()" (click)="autoriserMicro()">
+            <app-icone nom="micro" [taille]="18" />{{ microEnCours() ? 'Demande en cours…' : 'Autoriser le micro' }}
+          </button>
+          <p class="message" role="status">{{ messageMicro() }}</p>
+        </div>
+      </article>
+
+      <p class="note"><app-icone nom="info" [taille]="16" />Plus tard : Mon profil (lieux) et panneau Contexte (micro).</p>
+      <div class="boutons">
+        <button type="button" class="principal" (click)="termine.emit()">Commencer à réviser</button>
+      </div>
+    </section>
+  }
+</div>

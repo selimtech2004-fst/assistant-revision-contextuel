@@ -1,12 +1,13 @@
 /** Accueil standard (maquette EcranStandard) : en-tête cahier Seyès, carte recommandée sur bristol, autres activités. Sert aussi au mode soir. */
 
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output } from '@angular/core';
 
 import { CatalogueActivites, EtapeAssistant } from '../../modele';
 import { ajouterSecondes } from '../annales/annales';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
-import { Annulation, EtatReessai, activitesEcran, libelleCommencer, progression, pucesContexte } from '../presentation';
+import { Annulation, EtatReessai, activitesEcran, libelleCommencer, pucesContexte } from '../presentation';
+import { SuiviRevision } from '../suivi/suivi-revision';
 
 @Component({
   selector: 'app-ecran-standard',
@@ -17,6 +18,8 @@ import { Annulation, EtatReessai, activitesEcran, libelleCommencer, progression,
 })
 export class EcranStandard {
   private readonly contenus = inject(ContenusRevision);
+  private readonly suivi = inject(SuiviRevision);
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly etape = input.required<EtapeAssistant>();
   readonly catalogue = input<CatalogueActivites | null>(null);
@@ -32,6 +35,8 @@ export class EcranStandard {
   readonly peuDeTemps = output<void>();
   readonly contexte = output<void>();
   readonly profil = output<void>();
+  readonly ouvrirActivites = output<void>({ alias: 'activites' });
+  readonly ouvrirProgres = output<void>({ alias: 'progres' });
   readonly reessayer = output<void>();
 
   protected readonly libelleCommencer = libelleCommencer;
@@ -52,7 +57,8 @@ export class EcranStandard {
     const a = this.activites();
     return a.classement.filter((x) => x.id !== a.recommandee?.id);
   });
-  protected readonly progression = computed(() => progression(this.catalogue()));
+  /** Progression réelle (/app : cartes sues et QCM justes) ; dans /demo, celle de l'étudiant des scénarios. */
+  protected readonly progression = computed(() => this.suivi.progres().global);
   protected readonly segments = computed(() => Array.from({ length: 10 }, (_, i) => i < Math.round(this.progression() / 10)));
   protected readonly temps = computed(() => {
     const t = this.etape().contexte.valeurs.tempsDisponibleMin;
@@ -99,6 +105,11 @@ export class EcranStandard {
     if (c.economie) notes.push({ icone: 'batterie', texte: 'Mode économie : animations coupées, audio et vidéo masqués.' });
     return notes;
   });
+
+  /** « Accueil » de la navigation : on y est déjà, il remonte en haut de l'écran. */
+  protected remonter(): void {
+    this.hote.nativeElement.querySelector('.corps')?.scrollTo?.({ top: 0, behavior: 'smooth' });
+  }
 
   constructor() {
     effect(() => {

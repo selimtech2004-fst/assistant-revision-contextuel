@@ -1,39 +1,31 @@
 /**
- * Règles en vigueur pour /demo, /app et /admin : rules.json (l'origine), ou la version modifiée dans /admin,
- * enregistrée dans le navigateur (localStorage) et relue à chaque ouverture. Rien n'est envoyé.
- * Un autre onglet ouvert sur /demo ou /app reçoit le changement tout de suite (événement « storage »).
+ * Règles en vigueur pour /demo, /app et /admin : rules.json (l'origine), ou la version modifiée dans /admin.
+ * Les règles sont dans la base locale (dépôt : collection « regles », en-tête dans « parametres »), copiées de
+ * rules.json au premier lancement ; « modifiées » veut dire : différentes de rules.json. Rien n'est envoyé.
+ * Un autre onglet ouvert sur /demo ou /app reçoit le changement tout de suite (CanalDonnees).
+ * Si rules.json est republié alors que les règles n'avaient pas été modifiées, la nouvelle version s'applique.
  */
 
-import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 
 import { FichierRegles, RegleEca } from '../../modele';
 import { ajouterRegle, basculerRegle, supprimerRegle, validerFichierRegles } from '../../engine/regles-edition';
+import { CanalDonnees } from '../../donnees/canal';
+import { Depot } from '../../donnees/depot';
+import { PARAMETRES, assemblerRegles, normaliserRegles, separerRegles } from '../../donnees/initialisation';
 import { ChargeurDonnees } from './chargeur-donnees';
-import { STOCKAGE, ecrireJson, effacer, lireJson } from './stockage';
-
-export const CLE_REGLES = 'revision-contexte.regles';
-
-/**
- * Même forme (ordre des champs) que les règles validées, pour comparer l'origine et la version modifiée.
- * Un rules.json que l'éditeur ne sait pas relire reste appliqué tel quel.
- */
-function normaliser(fichier: FichierRegles): FichierRegles {
-  try {
-    return validerFichierRegles(fichier);
-  } catch {
-    return fichier;
-  }
-}
 
 @Injectable({ providedIn: 'root' })
 export class ReglesLocales {
   private readonly chargeur = inject(ChargeurDonnees);
-  private readonly stockage = inject(STOCKAGE);
+  private readonly depot = inject(Depot);
+  private readonly canal = inject(CanalDonnees);
 
   private readonly _origine = signal<FichierRegles | null>(null);
-  private readonly _locales = signal<FichierRegles | null>(this.lire());
-  private chargement: Promise<FichierRegles> | null = null;
+  private readonly _locales = signal<FichierRegles | null>(null);
+  private chargement: Promise<void> | null = null;
+  /** Écritures dans la base, l'une après l'autre. */
+  private ecriture: Promise<void> = Promise.resolve();
 
   /** rules.json tel qu'il est publié. */
   readonly origine = this._origine.asReadonly();
@@ -65,21 +57,31 @@ export class ReglesLocales {
   });
 
   constructor() {
-    const fenetre = inject(DOCUMENT).defaultView;
-    const ecouter = (e: StorageEvent) => {
-      if (e.key === CLE_REGLES || e.key === null) this._locales.set(this.lire());
-    };
-    fenetre?.addEventListener('storage', ecouter);
-    inject(DestroyRef).onDestroy(() => fenetre?.removeEventListener('storage', ecouter));
+    // Règles modifiées dans un autre onglet (/admin) : relues dans la base.
+    const arreter = this.canal.ecouter('regles', () => void this.relire());
+    inject(DestroyRef).onDestroy(arreter);
   }
 
-  /** Charge rules.json (une fois) et renvoie les règles en vigueur. */
+  /** Charge rules.json et les règles de la base (une fois) ; renvoie les règles en vigueur. */
   async charger(): Promise<FichierRegles> {
     if (!this._origine()) {
-      this.chargement ??= this.chargeur.regles().finally(() => (this.chargement = null));
-      this._origine.set(normaliser(await this.chargement));
+      this.chargement ??= this.lireTout().finally(() => (this.chargement = null));
+      await this.chargement;
     }
     return this.regles()!;
+  }
+
+  /** Relit les règles de la base (après un import ou un effacement) et prévient les autres onglets. */
+  async recharger(): Promise<void> {
+    await this.ecriture;
+    if (!this._origine()) return;
+    await this.relire();
+    this.canal.publier('regles');
+  }
+
+  /** Attend que les modifications soient écrites dans la base (tests, export juste après). */
+  enregistrement(): Promise<void> {
+    return this.ecriture;
   }
 
   basculer(id: string): void {
@@ -112,36 +114,73 @@ export class ReglesLocales {
     return `${JSON.stringify(this.exiger(), null, 2)}\n`;
   }
 
-  /** Oublie la version du navigateur : rules.json s'applique de nouveau. */
+  /** Oublie les modifications : rules.json s'applique de nouveau (et remplace les règles de la base). */
   revenirAOrigine(): void {
-    effacer(this.stockage, CLE_REGLES);
-    this._locales.set(null);
+    const origine = this._origine();
+    if (origine) this.enregistrer(origine);
+    else this._locales.set(null);
   }
 
-  private enregistrer(fichier: FichierRegles): void {
+  /** Appliquées aussitôt ; écrites dans la base ensuite, puis les autres onglets sont prévenus. */
+  private enregistrer(fichier: FichierRegles, prevenir = true): void {
     const origine = this._origine();
-    if (origine && JSON.stringify(origine) === JSON.stringify(fichier)) {
-      this.revenirAOrigine();
-      return;
+    this._locales.set(origine && JSON.stringify(origine) === JSON.stringify(fichier) ? null : fichier);
+    this.ecriture = this.ecriture
+      .then(() => this.ecrire(fichier, origine))
+      .then(
+        () => {
+          if (prevenir) this.canal.publier('regles');
+        },
+        // Base refusée : les règles restent appliquées pendant cette visite.
+        () => undefined,
+      );
+  }
+
+  private async ecrire(fichier: FichierRegles, origine: FichierRegles | null): Promise<void> {
+    const { regles, entete } = separerRegles(fichier);
+    await this.depot.regles.remplacer(regles);
+    await this.depot.parametres.enregistrer(entete);
+    if (origine) await this.depot.parametres.enregistrer({ id: PARAMETRES.reglesOrigine, valeur: JSON.stringify(origine) });
+  }
+
+  private async lireTout(): Promise<void> {
+    const origine = normaliserRegles(await this.chargeur.regles());
+    this._origine.set(origine);
+    await this.relire();
+  }
+
+  /**
+   * Règles de la base, comparées à rules.json. Base illisible ou règles invalides : rules.json s'applique.
+   * Premier chargement (pas encore de copie de rules.json) : l'en-tête et la copie sont écrits, sans rien changer.
+   * rules.json republié depuis la copie, sans modification de l'étudiant : la nouvelle version remplace la copie.
+   */
+  private async relire(): Promise<void> {
+    const origine = this._origine();
+    if (!origine) return;
+    try {
+      const [regles, entete, copie] = await Promise.all([
+        this.depot.regles.lister(),
+        this.depot.parametres.lire(PARAMETRES.reglesFichier),
+        this.depot.parametres.lire(PARAMETRES.reglesOrigine),
+      ]);
+      // Rien en base : rules.json. Sans en-tête (premier lancement) : celui de rules.json, d'où viennent les règles.
+      const enBase = regles.length || entete ? assemblerRegles(regles, entete ?? separerRegles(origine).entete) : origine;
+      const texte = enBase ? JSON.stringify(enBase) : null;
+      const origineCopiee = typeof copie?.valeur === 'string' ? copie.valeur : null;
+      if (texte === null) this._locales.set(null);
+      else if (texte === JSON.stringify(origine)) {
+        this._locales.set(null);
+        if (origineCopiee === null) this.enregistrer(origine, false);
+      } else if (texte === origineCopiee) this.enregistrer(origine);
+      else this._locales.set(enBase);
+    } catch {
+      this._locales.set(null);
     }
-    ecrireJson(this.stockage, CLE_REGLES, fichier);
-    this._locales.set(fichier);
   }
 
   private exiger(): FichierRegles {
     const r = this.regles();
     if (!r) throw new Error('Règles non chargées : appeler charger() avant de les modifier.');
     return r;
-  }
-
-  /** Version enregistrée ; ignorée si elle est illisible ou invalide (rules.json s'applique alors). */
-  private lire(): FichierRegles | null {
-    const brut = lireJson(this.stockage, CLE_REGLES);
-    if (brut === null) return null;
-    try {
-      return validerFichierRegles(brut);
-    } catch {
-      return null;
-    }
   }
 }

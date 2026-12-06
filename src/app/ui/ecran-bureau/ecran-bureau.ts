@@ -26,6 +26,7 @@ import { SessionAnnales } from '../annales/session-annales';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
 import { Annulation, EtatReessai, activitesEcran, libelleCommencer, majuscule } from '../presentation';
+import { IdsEnregistrement, SuiviRevision } from '../suivi/suivi-revision';
 
 /** Enregistrement automatique du brouillon, après la dernière frappe. */
 export const DELAI_BROUILLON_MS = 1500;
@@ -45,6 +46,11 @@ export class EcranBureau {
   private readonly session = inject(SessionAnnales);
   private readonly contenus = inject(ContenusRevision);
   private readonly navigateur = inject(NAVIGATEUR);
+  private readonly suivi = inject(SuiviRevision);
+  /** Épreuve rendue dans cette ouverture (la rendre de nouveau remplace le résultat). */
+  private rendue: IdsEnregistrement | undefined;
+  /** « Épreuve rendue : 4/6 questions traitées · 18 min » */
+  protected readonly messageRendu = signal<string | null>(null);
 
   readonly etape = input.required<EtapeAssistant>();
   readonly catalogue = input<CatalogueActivites | null>(null);
@@ -59,6 +65,8 @@ export class EcranBureau {
   readonly commencer = output<string>();
   readonly contexte = output<void>();
   readonly profil = output<void>();
+  readonly ouvrirActivites = output<void>({ alias: 'activites' });
+  readonly ouvrirProgres = output<void>({ alias: 'progres' });
   readonly reessayer = output<void>();
 
   protected readonly libelleCommencer = libelleCommencer;
@@ -185,7 +193,8 @@ export class EcranBureau {
       annales ? 'Correction et points faibles' : 'Révision des points faibles',
     );
   });
-  protected readonly chapitres = computed(() => this.catalogue()?.chapitres ?? []);
+  /** Progression réelle (/app) ou celle de l'étudiant des scénarios (/demo). */
+  protected readonly chapitres = computed(() => this.suivi.progres().chapitres);
   protected readonly autres = computed(() => this.activites().classement.filter((x) => x.id !== this.travail()?.activite.id));
 
   constructor() {
@@ -216,6 +225,30 @@ export class EcranBureau {
 
   protected precedente(): void {
     this.session.precedente(this.numeros());
+  }
+
+  /** « Terminer l'épreuve » (dernière question) : brouillon enregistré, résultat ajouté aux progrès. */
+  protected rendre(): void {
+    this.enregistrer();
+    const t = this.travail();
+    const maintenant = this.navigateur.maintenant();
+    const ecoulees = this.session.ecoulees(maintenant);
+    const questions = this.questions();
+    const repondues = questions.filter((q) => this.session.reponse(q.numero).trim()).length;
+    this.messageRendu.set(
+      `Épreuve rendue : ${repondues}/${questions.length} questions traitées · ${Math.max(1, Math.round(ecoulees / 60))} min. Voir Progrès.`,
+    );
+    void this.suivi
+      .terminerAnnales(
+        t?.activite.titre ?? 'Annales',
+        t?.courte ?? false,
+        questions.length,
+        repondues,
+        ecoulees,
+        new Date(maintenant.getTime() - ecoulees * 1000),
+        this.rendue,
+      )
+      .then((ids) => (this.rendue = ids));
   }
 
   protected saisir(texte: string): void {

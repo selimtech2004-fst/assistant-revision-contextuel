@@ -5,6 +5,33 @@
 </header>
 
 <form class="corps" (submit)="$event.preventDefault(); enregistrer()">
+  <article class="carte" [class.bristol]="papier()" aria-labelledby="identite-titre">
+    <div class="carte-haut">
+      <span class="rouge" id="identite-titre">Vous</span>
+      <span class="mono">affiché à l'ouverture</span>
+    </div>
+    <div class="carte-corps">
+      <div class="identite">
+        <app-avatar [nom]="nom()" [photo]="photo()" [taille]="72" />
+        <div class="photo-boutons">
+          <button type="button" class="position" [disabled]="photoEnCours()" (click)="choixPhoto.click()">
+            <app-icone nom="photo" [taille]="18" />{{ photoEnCours() ? 'Réduction…' : photo() ? 'Changer la photo' : 'Choisir une photo' }}
+          </button>
+          @if (photo()) {
+            <button type="button" class="oublier" (click)="retirerPhoto()">Retirer la photo</button>
+          }
+          <input #choixPhoto type="file" accept="image/*" hidden (change)="choisirPhoto($event)" />
+        </div>
+      </div>
+      <p class="message" role="status">{{ messagePhoto() }}</p>
+      <label class="champ">
+        <span class="libelle">Nom</span>
+        <input type="text" name="nom" autocomplete="given-name" [attr.maxlength]="nomMax" [value]="nom()" (input)="nom.set($any($event.target).value)" />
+        <span class="mono aide">photo réduite à 256 × 256 et compressée · gardées dans ce navigateur</span>
+      </label>
+    </div>
+  </article>
+
   <article class="carte" [class.bristol]="papier()">
     <div class="carte-haut">
       <span class="rouge">Agenda</span>
@@ -82,6 +109,50 @@
       }
     </div>
   </fieldset>
+
+  <article class="carte" [class.bristol]="papier()" aria-labelledby="donnees-titre">
+    <div class="carte-haut">
+      <span class="rouge" id="donnees-titre">Mes données</span>
+      <span class="mono">{{ persistant ? 'base locale · IndexedDB' : 'mémoire · cette visite' }}</span>
+    </div>
+    <div class="carte-corps">
+      <p class="vide">
+        @if (persistant) {
+          Profil, flashcards, résultats, séances, lieux et règles sont gardés dans ce navigateur. Une sauvegarde
+          les emporte vers un autre appareil.
+        } @else {
+          Ce navigateur refuse la base locale : vos données ne durent que le temps de cette visite. Exportez une
+          sauvegarde pour les garder.
+        }
+      </p>
+      <div class="donnees-boutons">
+        <button type="button" class="position" [disabled]="donneesEnCours()" (click)="exporter()">
+          <app-icone nom="exporter" [taille]="18" />Exporter une sauvegarde
+        </button>
+        <button type="button" class="position" [disabled]="donneesEnCours()" (click)="choixSauvegarde.click()">
+          <app-icone nom="importer" [taille]="18" />Importer une sauvegarde
+        </button>
+        <input #choixSauvegarde type="file" accept="application/json,.json" hidden (change)="importer($event)" />
+        @if (confirmationEffacer()) {
+          <div class="confirmation" role="alertdialog" aria-labelledby="effacer-titre">
+            <p id="effacer-titre">
+              Effacer profil, cartes, résultats, séances et lieux de ce navigateur ? Exportez d'abord une sauvegarde
+              pour les garder.
+            </p>
+            <button type="button" class="danger" [disabled]="donneesEnCours()" (click)="effacer()">Effacer définitivement</button>
+            <button type="button" class="oublier" (click)="confirmationEffacer.set(false)">Annuler</button>
+          </div>
+        } @else {
+          <button type="button" class="oublier" (click)="confirmationEffacer.set(true)">
+            <app-icone nom="supprimer" [taille]="18" />Tout effacer
+          </button>
+        }
+      </div>
+      @if (messageDonnees(); as m) {
+        <p class="message" [class.erreur]="m.erreur" role="status">{{ m.texte }}</p>
+      }
+    </div>
+  </article>
 
   <p class="note"><app-icone nom="info" [taille]="16" />Enregistré dans ce navigateur : rien n'est envoyé.</p>
 

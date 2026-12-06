@@ -13,7 +13,10 @@ import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { Scenario } from '../../modele';
-import { CLE_ANNALES } from '../annales/session-annales';
+import { BrouillonAnnales } from '../annales/session-annales';
+import { Depot } from '../../donnees/depot';
+import { ANCIENNES_CLES, PARAMETRES } from '../../donnees/initialisation';
+import { servirSuivi } from '../../../testing/depot';
 import { EcranEtudiant } from '../ecran-etudiant/ecran-etudiant';
 
 describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées, raccourcis', () => {
@@ -21,7 +24,6 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
   let lecteur: LecteurScenario;
   let http: HttpTestingController;
   let navigateur: FauxNavigateur;
-  let stockage: ReturnType<typeof stockageMemoire>;
   let ecran: HTMLElement;
 
   const texte = (s: string) => ecran.querySelector(s)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -50,16 +52,19 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
     });
   };
 
-  const preparer = async (initial: Record<string, string> = {}) => {
+  const brouillonEnBase = async () =>
+    (await TestBed.inject(Depot).parametres.lire(PARAMETRES.brouillonAnnales))?.valeur as BrouillonAnnales | undefined;
+
+  /** `ancien` : localStorage de l'ancienne version, repris dans la base au premier lancement. */
+  const preparer = async (ancien: Record<string, string> = {}) => {
     navigateur = new FauxNavigateur();
     navigateur.date = new Date(2026, 11, 7, 14, 0, 0);
-    stockage = stockageMemoire(initial);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: NAVIGATEUR, useValue: navigateur },
-        { provide: STOCKAGE, useValue: stockage },
+        { provide: STOCKAGE, useValue: stockageMemoire(ancien) },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -72,7 +77,10 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
     await fixture.whenStable();
   };
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    servirSuivi(http);
+    http.verify();
+  });
 
   describe('sans brouillon', () => {
     beforeEach(() => preparer());
@@ -127,10 +135,12 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
       [...ecran.querySelectorAll<HTMLButtonElement>('.questions button')][5].click();
       await fixture.whenStable();
       expect(enCours()).toBe('Q6');
-      expect(bouton('Question suivante')!.disabled).toBe(true);
+      // Dernière question : « Terminer l'épreuve » à la place de « Question suivante ».
+      expect(bouton('Question suivante')).toBeUndefined();
+      expect(bouton("Terminer l'épreuve")).toBeDefined();
     });
 
-    it('réponse : brouillon modifié, Ctrl+S l’enregistre dans le navigateur, la question passe « rédigée »', async () => {
+    it('réponse : brouillon modifié, Ctrl+S l’enregistre dans la base locale, la question passe « rédigée »', async () => {
       await ouvrirS2();
       const zone = ecran.querySelector<HTMLTextAreaElement>('#reponse-q1')!;
       expect(texte('label[for="reponse-q1"]')).toBe('Votre réponse');
@@ -142,7 +152,7 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
       const e = await touche('s', { ctrlKey: true }, zone);
       expect(e.defaultPrevented).toBe(true);
       expect(texte('.brouillon')).toBe('Brouillon enregistré à 14:12');
-      expect(JSON.parse(stockage.contenu.get(CLE_ANNALES)!)).toEqual({
+      expect(await brouillonEnBase()).toEqual({
         question: 1,
         reponses: { '1': 'Contexte : plateforme, utilisateur, environnement.' },
         enregistreA: '14:12',
@@ -159,9 +169,9 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
         zone.value = 'Première idée';
         zone.dispatchEvent(new Event('input'));
         vi.advanceTimersByTime(1000);
-        expect(stockage.contenu.has(CLE_ANNALES)).toBe(false);
+        expect(await brouillonEnBase()).toBeUndefined();
         vi.advanceTimersByTime(600);
-        expect(JSON.parse(stockage.contenu.get(CLE_ANNALES)!).reponses).toEqual({ '1': 'Première idée' });
+        await vi.waitFor(async () => expect((await brouillonEnBase())?.reponses).toEqual({ '1': 'Première idée' }));
       } finally {
         vi.useRealTimers();
       }
@@ -188,7 +198,7 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
   });
 
   it('brouillon déjà enregistré : la réponse et la question reviennent après rechargement', async () => {
-    await preparer({ [CLE_ANNALES]: JSON.stringify({ question: 3, reponses: { '3': 'Deux règles ECA' }, enregistreA: '14:20' }) });
+    await preparer({ [ANCIENNES_CLES.annales]: JSON.stringify({ question: 3, reponses: { '3': 'Deux règles ECA' }, enregistreA: '14:20' }) });
     await ouvrirS2();
     expect(enCours()).toBe('Q3');
     expect(ecran.querySelector<HTMLTextAreaElement>('#reponse-q3')!.value).toBe('Deux règles ECA');

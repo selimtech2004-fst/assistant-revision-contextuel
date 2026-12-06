@@ -1,17 +1,17 @@
 /**
- * Annales chronométrées de l'écran PC : question en cours, réponses et brouillon gardé dans le navigateur (localStorage),
- * chronomètre de l'épreuve. Le brouillon survit au rechargement ; le chronomètre repart à chaque nouvelle session.
+ * Annales chronométrées (PC et téléphone) : question en cours, réponses et brouillon gardé dans la base locale
+ * (dépôt, réglage « brouillon-annales »), chronomètre de l'épreuve. Le brouillon survit au rechargement dans /app
+ * (en mémoire dans /demo) ; le chronomètre repart à chaque nouvelle session.
  */
 
 import { Injectable, computed, inject, signal } from '@angular/core';
 
 import { NAVIGATEUR } from '../../context/sources/navigateur';
-import { STOCKAGE, ecrireJson, lireJson } from '../../context/sources/stockage';
+import { Depot } from '../../donnees/depot';
+import { PARAMETRES } from '../../donnees/initialisation';
 import { ajouterSecondes } from './annales';
 
-export const CLE_ANNALES = 'revision-contexte.annales';
-
-/** Ce qui est gardé dans le navigateur. */
+/** Ce qui est gardé dans la base. */
 export interface BrouillonAnnales {
   /** Numéro de la question affichée. */
   question: number;
@@ -21,7 +21,7 @@ export interface BrouillonAnnales {
   enregistreA: string | null;
 }
 
-function valider(brut: unknown): BrouillonAnnales | null {
+export function validerBrouillon(brut: unknown): BrouillonAnnales | null {
   if (!brut || typeof brut !== 'object') return null;
   const b = brut as Partial<BrouillonAnnales>;
   const reponses: Record<string, string> = {};
@@ -37,14 +37,15 @@ function valider(brut: unknown): BrouillonAnnales | null {
 
 @Injectable({ providedIn: 'root' })
 export class SessionAnnales {
-  private readonly stockage = inject(STOCKAGE);
+  private readonly depot = inject(Depot);
   private readonly navigateur = inject(NAVIGATEUR);
 
-  private readonly initial = valider(lireJson(this.stockage, CLE_ANNALES));
-  private readonly _question = signal(this.initial?.question ?? 1);
-  private readonly _reponses = signal<Record<string, string>>(this.initial?.reponses ?? {});
-  private readonly _enregistreA = signal<string | null>(this.initial?.enregistreA ?? null);
+  private readonly _question = signal(1);
+  private readonly _reponses = signal<Record<string, string>>({});
+  private readonly _enregistreA = signal<string | null>(null);
   private readonly _modifie = signal(false);
+  /** Lecture du brouillon dans la base, lancée à la création. */
+  readonly chargement: Promise<void>;
   /** Début de l'épreuve : instant réel et heure du contexte à cet instant (horloge du scénario ou réelle). */
   private readonly _debut = signal<{ ms: number; heure: string } | null>(null);
 
@@ -55,6 +56,29 @@ export class SessionAnnales {
   /** Des changements attendent l'enregistrement automatique (ou Ctrl+S). */
   readonly modifie = this._modifie.asReadonly();
   readonly demarree = computed(() => this._debut() !== null);
+
+  constructor() {
+    this.chargement = this.lire(false);
+  }
+
+  /** Relit le brouillon après un import ou un effacement (il remplace la saisie en cours). */
+  recharger(): Promise<void> {
+    return this.lire(true);
+  }
+
+  /** À la création, une saisie commencée pendant la lecture n'est pas écrasée. */
+  private async lire(remplacer: boolean): Promise<void> {
+    try {
+      const brouillon = validerBrouillon((await this.depot.parametres.lire(PARAMETRES.brouillonAnnales))?.valeur);
+      if (this._modifie() && !remplacer) return;
+      this._modifie.set(false);
+      this._question.set(brouillon?.question ?? 1);
+      this._reponses.set(brouillon?.reponses ?? {});
+      this._enregistreA.set(brouillon?.enregistreA ?? null);
+    } catch {
+      // Base indisponible : brouillon vide pour cette visite.
+    }
+  }
 
   /** Lance le chronomètre (une seule fois par session). */
   demarrer(heureContexte: string): void {
@@ -104,11 +128,15 @@ export class SessionAnnales {
     this._modifie.set(true);
   }
 
-  /** Enregistre le brouillon dans le navigateur, à l'heure de l'épreuve `heure`. */
-  enregistrer(heure: string): void {
+  /** Enregistre le brouillon dans la base, à l'heure de l'épreuve `heure` (l'écriture suit). */
+  enregistrer(heure: string): Promise<void> {
     const reponses = Object.fromEntries(Object.entries(this._reponses()).filter(([, v]) => v.trim()));
-    ecrireJson(this.stockage, CLE_ANNALES, { question: this._question(), reponses, enregistreA: heure } satisfies BrouillonAnnales);
+    const valeur: BrouillonAnnales = { question: this._question(), reponses, enregistreA: heure };
     this._enregistreA.set(heure);
     this._modifie.set(false);
+    return this.depot.parametres.enregistrer({ id: PARAMETRES.brouillonAnnales, valeur }).then(
+      () => undefined,
+      () => undefined,
+    );
   }
 }

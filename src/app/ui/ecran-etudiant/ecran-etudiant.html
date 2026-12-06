@@ -58,6 +58,39 @@
             (enregistre)="profilEnregistreFerme()"
           />
         }
+        @case ('progres') {
+          <app-ecran-progres
+            class="vue"
+            [attr.data-mode]="modeFeuille()"
+            [papier]="modeFeuille() === 'standard'"
+            [catalogue]="catalogue()"
+            (fermer)="accueil()"
+            (reviser)="reviserCartes()"
+            (mesCartes)="ouvrir('mes-cartes')"
+          />
+        }
+        @case ('activites') {
+          <app-ecran-activites
+            class="vue"
+            [attr.data-mode]="modeFeuille()"
+            [papier]="modeFeuille() === 'standard'"
+            [etape]="e"
+            [catalogue]="catalogue()"
+            (commencer)="commencer($event)"
+            (mesCartes)="ouvrir('mes-cartes')"
+            (fermer)="accueil()"
+          />
+        }
+        @case ('mes-cartes') {
+          <app-ecran-mes-cartes
+            class="vue"
+            [attr.data-mode]="modeFeuille()"
+            [papier]="modeFeuille() === 'standard'"
+            [catalogue]="catalogue()"
+            (reviser)="reviserCartes()"
+            (fermer)="accueil()"
+          />
+        }
         @case ('flashcards') {
           <app-ecran-flashcard class="vue" [configuration]="c" [catalogue]="catalogue()" (fermer)="accueil()" />
         }
@@ -117,6 +150,8 @@
               (commencer)="commencer($event)"
               (contexte)="ouvrir('contexte')"
               (profil)="ouvrir('profil')"
+              (activites)="ouvrir('activites')"
+              (progres)="ouvrir('progres')"
               (reessayer)="reessayer.emit()"
             />
           } @else {
@@ -133,6 +168,8 @@
               (peuDeTemps)="peuDeTemps()"
               (contexte)="ouvrir('contexte')"
               (profil)="ouvrir('profil')"
+              (activites)="ouvrir('activites')"
+              (progres)="ouvrir('progres')"
               (reessayer)="reessayer.emit()"
             />
           }

@@ -1,4 +1,8 @@
-/** Lecture des fichiers JSON de public/data (chemins relatifs : fonctionne aussi sous GitHub Pages). */
+/**
+ * Lecture des fichiers JSON de public/data (chemins relatifs : fonctionne aussi sous GitHub Pages).
+ * rules.json et flashcards.json sont lus une fois par page (règles en vigueur et initialisation de la base
+ * locale les demandent tous les deux) ; une lecture qui échoue sera retentée.
+ */
 
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
@@ -18,9 +22,10 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ChargeurDonnees {
   private readonly http = inject(HttpClient);
+  private readonly memoire = new Map<string, Promise<unknown>>();
 
   async regles(): Promise<FichierRegles> {
-    const regles = await this.lire<FichierRegles>('rules.json');
+    const regles = await this.lireUneFois<FichierRegles>('rules.json');
     if (!regles || !Array.isArray(regles.regles) || typeof regles.seuilConfiance !== 'number') {
       throw new Error('rules.json invalide : « regles » ou « seuilConfiance » manquant.');
     }
@@ -48,7 +53,7 @@ export class ChargeurDonnees {
   }
 
   flashcards(): Promise<PaquetFlashcards> {
-    return this.lire('contenus/flashcards.json');
+    return this.lireUneFois('contenus/flashcards.json');
   }
 
   annales(): Promise<SujetAnnales> {
@@ -61,6 +66,18 @@ export class ChargeurDonnees {
 
   qcm(): Promise<PaquetQcm> {
     return this.lire('contenus/qcm.json');
+  }
+
+  private lireUneFois<T>(chemin: string): Promise<T> {
+    let lecture = this.memoire.get(chemin) as Promise<T> | undefined;
+    if (!lecture) {
+      lecture = this.lire<T>(chemin).catch((e: unknown) => {
+        this.memoire.delete(chemin);
+        throw e;
+      });
+      this.memoire.set(chemin, lecture);
+    }
+    return lecture;
   }
 
   private lire<T>(chemin: string): Promise<T> {

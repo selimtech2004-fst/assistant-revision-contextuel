@@ -2,7 +2,8 @@
  * Annales sur téléphone : le même sujet que l'écran PC (annales.json, version courte « partie 1 » comprise),
  * une question par écran. Même brouillon que sur PC (SessionAnnales, localStorage) : une réponse commencée
  * sur l'ordinateur se retrouve sur le téléphone. Enregistrement automatique 1,5 s après la dernière frappe,
- * et à la fermeture ; chronomètre de l'épreuve ; bilan des questions répondues à la fin.
+ * et à la fermeture ; chronomètre de l'épreuve ; bilan des questions répondues à la fin, enregistré dans les
+ * résultats (progrès, historique).
  */
 
 import {
@@ -28,6 +29,7 @@ import { chrono, dureeCourte, enParties, questionsDuSujet } from '../annales/ann
 import { SessionAnnales } from '../annales/session-annales';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
+import { IdsEnregistrement, SuiviRevision } from '../suivi/suivi-revision';
 
 /** Même délai que l'écran PC. */
 const DELAI_BROUILLON_MS = 1500;
@@ -44,6 +46,9 @@ export class EcranAnnales {
   protected readonly session = inject(SessionAnnales);
   private readonly navigateur = inject(NAVIGATEUR);
   private readonly injector = inject(Injector);
+  private readonly suivi = inject(SuiviRevision);
+  /** Épreuve déjà rendue dans cette ouverture : la rendre de nouveau remplace le résultat. */
+  private rendue: IdsEnregistrement | undefined;
 
   readonly etape = input.required<EtapeAssistant>();
   readonly titre = input('Annales');
@@ -129,6 +134,19 @@ export class EcranAnnales {
   protected terminer(): void {
     this.enregistrer();
     this.bilan.set(true);
+    const maintenant = this.navigateur.maintenant();
+    const ecoulees = this.session.ecoulees(maintenant);
+    void this.suivi
+      .terminerAnnales(
+        this.titre(),
+        this.dureeCourteMin() !== null,
+        this.questions().length,
+        this.repondues().length,
+        ecoulees,
+        new Date(maintenant.getTime() - ecoulees * 1000),
+        this.rendue,
+      )
+      .then((ids) => (this.rendue = ids));
   }
 
   protected reprendre(numero: number): void {

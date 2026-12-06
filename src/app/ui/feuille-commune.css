@@ -1,0 +1,217 @@
+/*
+ * Feuilles de l'étudiant (Mon profil, Progrès, Activités, Mes flashcards, ouverture) : en-tête Seyès,
+ * fiches bristol, champs, boutons. Uniquement des variables.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--fond);
+  color: var(--texte);
+}
+
+.entete {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 20px 18px 60px;
+  border-bottom: 1px solid var(--bordure-douce);
+}
+
+.entete.sans-papier {
+  padding-left: 20px;
+}
+
+.date {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  font-stretch: 88%;
+  line-height: 1.08;
+}
+
+.chapeau {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.corps {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 18px 20px 16px;
+  overflow-y: auto;
+}
+
+.carte {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  border: 1px solid var(--bordure);
+  border-radius: 6px;
+  background-color: var(--surface);
+  box-shadow: var(--ombre-carte);
+}
+
+.carte.bristol {
+  color: var(--encre);
+}
+
+.carte-haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 0 16px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rouge {
+  color: var(--encre-rouge);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.carte-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.libelle {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.champ input,
+.champ select,
+.champ textarea {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: 16px;
+  color-scheme: light;
+}
+
+.carte.bristol input,
+.carte.bristol select,
+.carte.bristol textarea {
+  background: var(--papier);
+  color: var(--encre);
+}
+
+:host([data-mode='soir']) .champ input,
+.champ select,
+.champ textarea {
+  color-scheme: dark;
+}
+
+.aide {
+  color: var(--texte-doux);
+  font-size: 11px;
+}
+
+.carte.bristol .aide {
+  color: var(--encre-secondaire);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 13px;
+}
+
+.boutons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.principal {
+  min-height: 54px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.contour {
+  min-height: 50px;
+  border: 1.5px solid var(--texte);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texte);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.champ textarea {
+  min-height: 84px;
+  padding: 10px 12px;
+  font-family: inherit;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.vide {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.carte.bristol .vide {
+  color: var(--encre-secondaire);
+}
+
+.erreurs {
+  margin: 0;
+  padding: 10px 12px 10px 28px;
+  border-radius: 8px;
+  background: var(--alerte-fond);
+  color: var(--alerte-texte);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.message {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.message:empty {
+  display: none;
+}

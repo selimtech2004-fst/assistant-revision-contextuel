@@ -114,6 +114,20 @@ kbd {
   color: var(--texte);
 }
 
+.texte-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--cible-min);
+  padding: 0 12px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 /* Page */
 .page {
   display: flex;
@@ -429,6 +443,16 @@ h1 {
 .brouillon {
   color: var(--texte-doux);
   font-size: 12px;
+}
+
+.rendu {
+  margin: 0;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.rendu:empty {
+  display: none;
 }
 
 .navigation-questions {

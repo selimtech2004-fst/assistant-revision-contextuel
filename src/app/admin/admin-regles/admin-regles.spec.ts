@@ -7,15 +7,15 @@ import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
 import s2Json from '../../../../public/data/scenarios/scenario_s2_bibliotheque.json';
 
 import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
-import { CLE_REGLES } from '../../context/sources/regles-locales';
-import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
+import { ReglesLocales } from '../../context/sources/regles-locales';
+import { Depot } from '../../donnees/depot';
+import { PARAMETRES, assemblerRegles } from '../../donnees/initialisation';
 import { AdminRegles, texteEcart } from './admin-regles';
 import { brouillonBibliotheque, regleDuBrouillon } from './formulaire-regle';
 
 describe('administration des règles (/admin)', () => {
   let fixture: ComponentFixture<AdminRegles>;
   let http: HttpTestingController;
-  let stockage: ReturnType<typeof stockageMemoire>;
   let page: HTMLElement;
 
   const servir = async (url: string, corps: object) => (await vi.waitFor(() => http.expectOne(url))).flush(corps);
@@ -37,6 +37,13 @@ describe('administration des règles (/admin)', () => {
     await fixture.whenStable();
   };
   const champ = <T extends Element>(s: string) => page.querySelector<T>(s)!;
+  /** Règles écrites dans la base locale, une fois les écritures finies. */
+  const enBase = async () => {
+    await TestBed.inject(ReglesLocales).enregistrement();
+    const depot = TestBed.inject(Depot);
+    return assemblerRegles(await depot.regles.lister(), (await depot.parametres.lire(PARAMETRES.reglesFichier)) ?? null)!;
+  };
+  const modifiees = () => TestBed.inject(ReglesLocales).modifiees();
   const tester = async (scenario: 'S1' | 'S2', premiereFois = true) => {
     await cliquer(`Tester sur ${scenario}`);
     if (premiereFois) {
@@ -49,10 +56,7 @@ describe('administration des règles (/admin)', () => {
   };
 
   beforeEach(async () => {
-    stockage = stockageMemoire();
-    TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: STOCKAGE, useValue: stockage }],
-    });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AdminRegles);
     page = fixture.nativeElement;
@@ -97,7 +101,7 @@ describe('administration des règles (/admin)', () => {
     expect(bouton('Activer R1 Mode transport')!.getAttribute('aria-checked')).toBe('false');
     expect(page.querySelector('tbody tr')!.classList).toContain('inactive');
     expect(texte('.message')).toBe('R1 « Mode transport » désactivée : appliqué dans /demo et /app.');
-    expect(JSON.parse(stockage.contenu.get(CLE_REGLES)!).regles[0].active).toBe(false);
+    expect((await enBase()).regles[0].active).toBe(false);
     expect(texte('.bilan')).toContain('6 actives');
     expect(texte('.etat-modifie')).toBe('modifiées dans ce navigateur : R1 désactivée');
 
@@ -114,7 +118,8 @@ describe('administration des règles (/admin)', () => {
       await fixture.whenStable();
       expect(texte('.resultat-bilan')).toBe('8 / 8 états conformes');
     });
-    expect(stockage.contenu.has(CLE_REGLES)).toBe(false);
+    expect(modifiees()).toBe(false);
+    expect((await enBase()).regles[0].active).toBe(true);
   });
 
   it('R8 : « Tester sur S2 » (déclenchée à 14:00, aucun conflit), puis Enregistrer l’ajoute active au tableau', async () => {
@@ -129,7 +134,7 @@ describe('administration des règles (/admin)', () => {
     expect(r8.querySelector('.etiquette-ajoutee')!.textContent).toBe('ajoutée');
     expect(r8.querySelector('.condition')!.textContent).toBe('lieu = bibliothèque ∧ bruit ≤ 45 dB');
     expect(r8.querySelector('.poids')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('+20 annales');
-    const enregistree = JSON.parse(stockage.contenu.get(CLE_REGLES)!).regles.at(-1);
+    const enregistree = (await enBase()).regles.at(-1);
     expect(enregistree).toMatchObject({ id: 'R8', active: true, evenement: 'lieu-mis-a-jour', action: 'affichage-complet', initiative: 'systeme' });
     expect(texte('.etat-modifie')).toBe('modifiées dans ce navigateur : R8 ajoutée');
     // Le test refait avec R8 enregistrée : brouillon vide, règles en vigueur seules.
@@ -171,7 +176,7 @@ describe('administration des règles (/admin)', () => {
     await saisir(champ('#poids-regle'), '');
     expect(texte('.apercu')).toBe('SI réseau = aucun ALORS contenus téléchargés seuls');
     await cliquer('Enregistrer');
-    const r8 = JSON.parse(stockage.contenu.get(CLE_REGLES)!).regles.at(-1);
+    const r8 = (await enBase()).regles.at(-1);
     expect(r8).toMatchObject({
       id: 'R8',
       nom: 'Réseau coupé',
@@ -195,7 +200,8 @@ describe('administration des règles (/admin)', () => {
     await cliquer('Revenir à rules.json');
     expect(texte('.message')).toBe("Règles d'origine rétablies (rules.json).");
     expect(bouton('Désactiver R3 Hors ligne')).toBeDefined();
-    expect(stockage.contenu.has(CLE_REGLES)).toBe(false);
+    expect(modifiees()).toBe(false);
+    expect((await enBase()).regles[2].active).toBe(true);
   });
 
   it('import : un rules.json valide remplace les règles ; un fichier invalide est refusé', async () => {

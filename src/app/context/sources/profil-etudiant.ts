@@ -1,20 +1,26 @@
 /**
- * « Mon profil » (/app) : prochain cours, date d'examen, préférence visuel ou texte.
- * Enregistré dans le navigateur ; la source « navigateur » en tire le temps disponible, l'échéance d'examen
- * et le prochain cours (U), et la préférence donne un bonus au classement (bonusPreference de rules.json).
+ * « Mon profil » (/app) : nom, photo, prochain cours, date d'examen, préférence visuel ou texte.
+ * Gardé dans la base locale (dépôt, collection « profils ») ; la source « navigateur » en tire le temps disponible,
+ * l'échéance d'examen et le prochain cours (U), et la préférence donne un bonus au classement (bonusPreference).
+ * Pas de profil enregistré : premier lancement (présentation et création du profil).
  */
 
 import { Injectable, inject, signal } from '@angular/core';
 
 import { Profil, STYLES_APPRENTISSAGE, StyleApprentissage } from '../../modele';
+import { Depot } from '../../donnees/depot';
+import { ID_PROFIL } from '../../donnees/initialisation';
 import { estHeure } from '../horloge';
-import { STOCKAGE, ecrireJson, lireJson } from './stockage';
 
-export const CLE_PROFIL = 'revision-contexte.profil';
+export const PROFIL_PAR_DEFAUT: Profil = { nom: '', photo: null, prochainCours: null, dateExamen: null, style: 'visuel' };
 
-export const PROFIL_PAR_DEFAUT: Profil = { prochainCours: null, dateExamen: null, style: 'visuel' };
+/** Un nom plus long est coupé. */
+export const NOM_MAX = 40;
+/** Une photo plus lourde est refusée (la réduction en produit une de 30 à 60 ko). */
+export const PHOTO_MAX_CARACTERES = 300_000;
 
 const FORMAT_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const FORMAT_PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 /** « 2026-12-08 » valide (le 31 février est refusé). */
 export function estDate(valeur: unknown): valeur is string {
@@ -25,11 +31,17 @@ export function estDate(valeur: unknown): valeur is string {
   return d.getFullYear() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 && d.getDate() === Number(m[3]);
 }
 
-/** Garde ce qui est valide, remplace le reste par les valeurs par défaut (stockage abîmé, ancienne version). */
+export function estPhoto(valeur: unknown): valeur is string {
+  return typeof valeur === 'string' && valeur.length <= PHOTO_MAX_CARACTERES && FORMAT_PHOTO.test(valeur);
+}
+
+/** Garde ce qui est valide, remplace le reste par les valeurs par défaut (base abîmée, ancienne version). */
 export function validerProfil(brut: unknown): Profil {
   const p = (typeof brut === 'object' && brut !== null ? brut : {}) as Record<string, unknown>;
   const cours = typeof p['prochainCours'] === 'string' ? p['prochainCours'].slice(0, 5) : null;
   return {
+    nom: typeof p['nom'] === 'string' ? p['nom'].replace(/\s+/g, ' ').trim().slice(0, NOM_MAX) : '',
+    photo: estPhoto(p['photo']) ? p['photo'] : null,
     prochainCours: cours && estHeure(cours) ? cours : null,
     dateExamen: estDate(p['dateExamen']) ? p['dateExamen'] : null,
     style: STYLES_APPRENTISSAGE.includes(p['style'] as StyleApprentissage)
@@ -40,14 +52,42 @@ export function validerProfil(brut: unknown): Profil {
 
 @Injectable({ providedIn: 'root' })
 export class ProfilEtudiant {
-  private readonly stockage = inject(STOCKAGE);
-  private readonly _profil = signal<Profil>(validerProfil(lireJson(this.stockage, CLE_PROFIL)));
+  private readonly depot = inject(Depot);
+  private readonly _profil = signal<Profil>(PROFIL_PAR_DEFAUT);
+  private readonly _existe = signal(false);
+  private chargement: Promise<Profil> | null = null;
 
   readonly profil = this._profil.asReadonly();
+  /** Un profil est enregistré ; faux au premier lancement (avant la création du profil). */
+  readonly existe = this._existe.asReadonly();
 
-  enregistrer(profil: Profil): void {
+  /** Lit le profil dans la base (une fois ; `recharger` après un import ou un effacement). */
+  charger(): Promise<Profil> {
+    this.chargement ??= this.lire().catch((e: unknown) => {
+      this.chargement = null;
+      throw e;
+    });
+    return this.chargement;
+  }
+
+  recharger(): Promise<Profil> {
+    this.chargement = null;
+    return this.charger();
+  }
+
+  /** Le profil est à jour aussitôt (la source le relit) ; l'écriture dans la base suit. */
+  enregistrer(profil: Profil): Promise<void> {
     const propre = validerProfil(profil);
     this._profil.set(propre);
-    ecrireJson(this.stockage, CLE_PROFIL, propre);
+    this._existe.set(true);
+    return this.depot.profils.enregistrer({ id: ID_PROFIL, ...propre }).then(() => undefined);
+  }
+
+  private async lire(): Promise<Profil> {
+    const enregistre = (await this.depot.profils.lire(ID_PROFIL)) ?? (await this.depot.profils.lister())[0] ?? null;
+    const profil = enregistre ? validerProfil(enregistre) : PROFIL_PAR_DEFAUT;
+    this._profil.set(profil);
+    this._existe.set(enregistre !== null);
+    return profil;
   }
 }

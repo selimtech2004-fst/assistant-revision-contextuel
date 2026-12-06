@@ -199,6 +199,24 @@ export class SourceNavigateur implements SourceContexte {
     this.changer((r) => ({ ...r, reels: { ...r.reels, [capteur]: reel } }));
   }
 
+  /**
+   * Écran d'ouverture : demande le micro une seule fois, après l'explication. Accordé : le bruit passe sur « réel »
+   * (réglage gardé), et le micro écoutera quand l'application démarrera. Refusé : le bruit reste simulé.
+   */
+  essayerMicro(): Promise<ResultatMicro> {
+    return new Promise((resolu) => {
+      let fini = false;
+      // Le micro est coupé juste après la première réponse (la microtâche passe après l'affectation).
+      const arret = this.navigateur.ecouterMicro((r) => {
+        if (fini) return;
+        fini = true;
+        queueMicrotask(() => arret());
+        if (r.ok) this.basculer('bruit', true);
+        resolu(r);
+      });
+    });
+  }
+
   /** Panne simulée sur un capteur (null : plus de panne). */
   simulerPanne(capteur: CapteurReglable, panne: Panne | null): void {
     this.changer((r) => {

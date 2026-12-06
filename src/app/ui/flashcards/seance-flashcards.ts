@@ -1,24 +1,33 @@
-/** Séance de flashcards en cours (10 cartes) : carte courante, face visible, cartes sues et à revoir. */
+/**
+ * Séance de flashcards en cours (10 cartes) : carte courante, face visible, cartes sues et à revoir.
+ * Les cartes viennent du dépôt (SuiviRevision) : celles du cours et celles de l'étudiant (« Mes flashcards »).
+ * Ordre (progres.ts, ordreDeSeance) : à revoir, puis jamais vues (les siennes d'abord), puis sues ; figé au début
+ * de la séance. Chaque réponse est enregistrée ; la séance finie rejoint l'historique.
+ */
 
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { ChargeurDonnees } from '../../context/sources/chargeur-donnees';
-import { Flashcard, PaquetFlashcards } from '../../modele';
+import { CarteEnregistree } from '../../modele';
+import { NAVIGATEUR } from '../../context/sources/navigateur';
+import { ordreDeSeance } from '../suivi/progres';
+import { SuiviRevision } from '../suivi/suivi-revision';
 
 /** R4 et le mode transport proposent une séance de 10 cartes. */
 export const CARTES_PAR_SEANCE = 10;
 
 @Injectable({ providedIn: 'root' })
 export class SeanceFlashcards {
-  private readonly chargeur = inject(ChargeurDonnees);
+  private readonly suivi = inject(SuiviRevision);
+  private readonly navigateur = inject(NAVIGATEUR);
   private chargement: Promise<void> | null = null;
+  private debut: Date | null = null;
 
-  private readonly _cartes = signal<Flashcard[]>([]);
+  private readonly _cartes = signal<CarteEnregistree[]>([]);
   private readonly _index = signal(0);
   private readonly _retournee = signal(false);
   private readonly _reponses = signal<boolean[]>([]);
 
-  readonly cartes = computed(() => this._cartes().slice(0, CARTES_PAR_SEANCE));
+  readonly cartes = this._cartes.asReadonly();
   readonly total = computed(() => this.cartes().length);
   readonly index = this._index.asReadonly();
   /** La réponse est visible. */
@@ -32,20 +41,17 @@ export class SeanceFlashcards {
   /** Une minute par carte restante. */
   readonly minutesRestantes = computed(() => Math.max(0, this.total() - this._index()));
 
-  /** Charge le paquet au premier appel (les suivants ne relisent pas le fichier). */
+  /** Lit les cartes au premier appel et compose la séance (les appels suivants ne relisent pas la base). */
   preparer(): Promise<void> {
-    this.chargement ??= this.chargeur
-      .flashcards()
-      .then((paquet) => this.charger(paquet))
+    this.chargement ??= this.suivi
+      .charger()
+      .then(() => {
+        if (!this._cartes().length) this.recommencer();
+      })
       .catch(() => {
         this.chargement = null;
       });
     return this.chargement;
-  }
-
-  charger(paquet: PaquetFlashcards): void {
-    this._cartes.set(paquet.cartes);
-    this.recommencer();
   }
 
   retourner(): void {
@@ -54,15 +60,27 @@ export class SeanceFlashcards {
 
   /** « Je sais » (true) ou « À revoir » (false) : passe à la carte suivante, côté question. */
   repondre(su: boolean): void {
-    if (!this.carte()) return;
+    const carte = this.carte();
+    if (!carte) return;
+    this.debut ??= this.navigateur.maintenant();
     this._reponses.update((r) => [...r, su]);
     this._index.update((i) => i + 1);
     this._retournee.set(false);
+    void this.suivi.repondreCarte(carte.id, su);
+    if (this.terminee()) void this.suivi.terminerCartes(this.su(), this.total(), this.debut);
   }
 
+  /** Nouvelle séance : 10 cartes choisies d'après les dernières réponses. */
   recommencer(): void {
+    this._cartes.set(ordreDeSeance(this.suivi.cartes(), this.suivi.etats()).slice(0, CARTES_PAR_SEANCE));
     this._index.set(0);
     this._retournee.set(false);
     this._reponses.set([]);
+    this.debut = null;
+  }
+
+  /** Cartes changées (ajoutée, modifiée, supprimée, import) : une séance pas encore commencée est recomposée. */
+  actualiser(): void {
+    if (this._index() === 0 || this.terminee()) this.recommencer();
   }
 }

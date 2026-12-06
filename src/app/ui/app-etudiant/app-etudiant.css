@@ -49,3 +49,21 @@
   color: var(--alerte-texte);
   font-weight: 600;
 }
+
+/* Ouverture : présentation et accueil court, une colonne de téléphone. */
+.colonne.ouverture {
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  overflow-y: auto;
+  background: var(--fond);
+}
+
+.colonne.ouverture > * {
+  flex: 1;
+}
+
+.chargement {
+  align-self: center;
+  color: var(--texte-secondaire);
+}

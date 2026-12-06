@@ -16,6 +16,9 @@ import { ReglesLocales } from '../../context/sources/regles-locales';
 import { SourceNavigateur } from '../../context/sources/source-navigateur';
 import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
+import { MoteurMemoire } from '../../donnees/moteur';
+import { fournirDepot, servirSuivi } from '../../../testing/depot';
+import { DUREE_BIENVENUE_MS } from '../ouverture/ecran-bienvenue';
 import { AppEtudiant } from './app-etudiant';
 
 describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', () => {
@@ -75,8 +78,13 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
         provideHttpClientTesting(),
         { provide: NAVIGATEUR, useValue: faux },
         { provide: STOCKAGE, useValue: stockageMemoire() },
+        fournirDepot(new MoteurMemoire()),
+        // Lancements suivants : pas d'écran d'accueil dans ces tests (voir ouverture.spec.ts).
+        { provide: DUREE_BIENVENUE_MS, useValue: 0 },
       ],
     });
+    // Le profil existe déjà : /app va droit à l'application.
+    await TestBed.inject(ProfilEtudiant).enregistrer({ nom: 'Selim', photo: null, prochainCours: null, dateExamen: null, style: 'visuel' });
     http = TestBed.inject(HttpTestingController);
     service = TestBed.inject(AdaptationService);
     fixture = TestBed.createComponent(AppEtudiant);
@@ -85,12 +93,16 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     await servir('data/rules.json', donneesRegles());
     await servir('data/contenus/activites.json', donneesCatalogue());
     await servir('data/scenarios/index.json', indexJson);
-    await vi.waitFor(() => expect(service.etape()).not.toBeNull());
+    await vi.waitFor(() => {
+      servirSuivi(http);
+      expect(service.etape()).not.toBeNull();
+    });
     await fixture.whenStable();
   });
 
   afterEach(() => {
     fixture.destroy();
+    servirSuivi(http);
     http.verify();
   });
 

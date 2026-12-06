@@ -1,7 +1,7 @@
 /**
  * QCM (qcm.json) : une question par fiche, quatre réponses, correction immédiate avec l'explication,
  * puis le score et les questions à revoir. Le « QCM rapide » (version courte, transport ou temps court)
- * garde les premières questions.
+ * garde les premières questions. Un QCM terminé est enregistré (résultats, progrès par chapitre, historique).
  */
 
 import {
@@ -19,8 +19,10 @@ import {
 } from '@angular/core';
 
 import { CatalogueActivites } from '../../modele';
+import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
+import { SuiviRevision } from '../suivi/suivi-revision';
 
 export const LETTRES = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -35,6 +37,9 @@ export const LETTRES = ['A', 'B', 'C', 'D', 'E', 'F'];
 export class EcranQcm {
   private readonly contenus = inject(ContenusRevision);
   private readonly injector = inject(Injector);
+  private readonly suivi = inject(SuiviRevision);
+  private readonly navigateur = inject(NAVIGATEUR);
+  private debut = this.navigateur.maintenant();
 
   readonly titre = input('QCM');
   /** QCM rapide : les premières questions seulement. */
@@ -105,13 +110,20 @@ export class EcranQcm {
   protected suivante(): void {
     if (this.choisie() === null) return;
     this.index.update((i) => i + 1);
+    if (this.terminee()) this.enregistrer();
     afterNextRender(() => (this.enonce() ?? this.bilan())?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected recommencer(): void {
     this.index.set(0);
     this.reponses.set([]);
+    this.debut = this.navigateur.maintenant();
     afterNextRender(() => this.enonce()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  private enregistrer(): void {
+    const reponses = this.questions().map((q, i) => ({ question: q.id, chapitre: q.chapitre, juste: this.reponses()[i] === q.bonne }));
+    void this.suivi.terminerQcm(this.titre(), this.courte(), reponses, this.debut);
   }
 
   /** 1 à 4 ou A à D choisissent ; flèche droite passe à la suite une fois la réponse donnée. */
