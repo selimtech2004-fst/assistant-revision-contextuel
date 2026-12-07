@@ -309,7 +309,7 @@ Mise en œuvre : variables dans `src/styles/modes.css`. Thème par l'attribut `d
 ## Git
 - Branche `main` toujours prête pour la démo, branches courtes `feat/...`, fusion chaque jour.
 - Commits : `feat:`, `fix:`, `docs:`, `test:`. Les deux membres committent.
-- README : description, GIF de la démo, `npm install` puis `npm start`, schéma d'architecture, scénarios.
+- README : description, GIF de la démo, liens /demo, /app, /admin, adaptations, captures, fonctionnalités, schéma d'architecture, scénarios, `npm install` puis `npm start`. GIF et captures dans `docs/captures/` (Chrome headless sur le build de production, S1 rejoué dans /demo et /app).
 - Tag `v1.0` le mercredi avant 20h.
 
 ## Déploiement (étape 14)

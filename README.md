@@ -2,12 +2,110 @@
 
 [![Déploiement GitHub Pages](https://github.com/selimtech2004-fst/assistant-revision-contextuel/actions/workflows/deploiement-pages.yml/badge.svg)](https://github.com/selimtech2004-fst/assistant-revision-contextuel/actions/workflows/deploiement-pages.yml)
 
-**Démo en ligne : https://selimtech2004-fst.github.io/assistant-revision-contextuel/**
+Une interface de révision qui **s'adapte au contexte** de l'étudiant : où il est, ce qu'il entend, le temps qu'il a, l'état de son téléphone. Projet du module IHM et informatique pervasive (M1, FST), sujet 27, par Mohamed Selim Louati et Nyhel Jdey.
 
-- [Console de démonstration](https://selimtech2004-fst.github.io/assistant-revision-contextuel/demo) : scénarios S1 à S4, journal ECA, téléphone simulé.
-- [Écran de l'étudiant seul](https://selimtech2004-fst.github.io/assistant-revision-contextuel/app) : branché sur votre navigateur (heure, réseau, batterie), lieu et bruit dans le panneau « Contexte ».
+| Adresse | Ce qu'on y voit |
+|---|---|
+| [**/demo**](https://selimtech2004-fst.github.io/assistant-revision-contextuel/demo) | Console de simulation : scénarios S1 à S4 rejoués sur une frise, valeurs P/U/E, décision du moteur, journal ECA, et l'écran de l'étudiant dans un téléphone (ou un ordinateur pour S2). |
+| [**/app**](https://selimtech2004-fst.github.io/assistant-revision-contextuel/app) | L'écran de l'étudiant seul, plein écran : branché sur le navigateur (heure, terminal, réseau, batterie, et sur demande micro et position), avec un simulateur de capteurs et de pannes dans le panneau « Contexte ». |
+| [**/admin**](https://selimtech2004-fst.github.io/assistant-revision-contextuel/admin) | Administration des règles ECA : activer, désactiver, créer une règle, la tester sur S1 ou S2, importer et exporter `rules.json`. |
 
-Projet du module IHM et informatique pervasive (M1, FST), sujet 27 : une interface de révision qui s'adapte au contexte (capteurs simulés, règles ECA dans `public/data/rules.json`, traitement 100 % local dans le navigateur).
+![Scénario S1 « Trajet du matin » dans la console de démo : de la maison au cours, huit états et leurs adaptations](docs/captures/demo-s1.gif)
+
+*Scénario S1 rejoué dans /demo : annales en tête à J-3 (R5), mode transport dans le bus (R1, son coupé par R1b), proposition d'économie (R2), hors ligne dans le tunnel (R3), transport maintenu au feu rouge (hystérésis), contexte incertain et confirmation, fin de session avant le cours (R6).*
+
+## Les adaptations en bref
+
+Les capteurs sont **simulés** (fichiers JSON) ou lus dans le navigateur, tout est calculé **dans le navigateur** : pas de serveur, pas de base de données distante. Seule exception, voulue et affichée : la carte de « Mes lieux » (tuiles OpenStreetMap, recherche d'adresse Nominatim ; seul le texte tapé part, les lieux restent dans le navigateur).
+
+| Contexte détecté | Ce que fait l'interface | Règle |
+|---|---|---|
+| Vitesse > 15 km/h pendant 30 s | Mode transport : fond noir et jaune, une colonne, gros boutons, activités courtes, annales mises de côté | R1 |
+| Bruit ≥ 70 dB | Son coupé, activités audio exclues, sous-titres des vidéos | R1b |
+| Batterie < 20 %, non branchée | Proposition du mode économie (en bandeau, sans couper la question en cours) | R2 |
+| Plus de réseau | Seuls les contenus téléchargés restent proposés, le reste est hachuré « indisponible sans réseau » | R3 |
+| « J'ai 10 minutes » | Séance courte de 10 cartes | R4 |
+| Examen dans 3 jours ou moins | Annales (ou QCM) en tête, badge J-n | R5 |
+| Cours dans 3 minutes | Progression sauvegardée, proposition de reprise, frise du trajet | R6 |
+| Entre 22:00 et 06:00 à la maison | Mode soir : couleurs chaudes, idées à relire, pause conseillée | R7 |
+| Confiance < 0,60 (GPS et Wi-Fi en désaccord, capteur muet…) | Aucune adaptation : affichage sûr et question « Où êtes-vous ? » | — |
+
+Chaque adaptation forte a son **Pourquoi ?** (règle, valeurs mesurées, détail du score) et son **Annuler**. Les règles sont dans [`public/data/rules.json`](public/data/rules.json) et se modifient sans toucher au code (ou dans /admin).
+
+## Captures
+
+| Console de démo à 08:42 (S1, bus) | Administration des règles |
+|---|---|
+| ![Console de démo : le téléphone passe en mode transport à 08:42](docs/captures/demo-transport.png) | ![Tableau des règles R1 à R7 et formulaire de nouvelle règle](docs/captures/admin.png) |
+
+| /app : accueil à J-3 | /app : dans le bus | /app : vidéo de cours sous-titrée |
+|---|---|---|
+| <img src="docs/captures/app-accueil.png" width="260" alt="Accueil sur téléphone : examen dans 3 jours, annales recommandées"> | <img src="docs/captures/app-transport.png" width="260" alt="Mode transport sur téléphone : FLASHCARDS en grand sur fond noir"> | <img src="docs/captures/app-video.png" width="420" alt="Lecteur vidéo avec sous-titres superposés"> |
+
+![Écran d'ordinateur à la bibliothèque (S2) : annales chronométrées en deux colonnes, plan des deux heures, progression par chapitre, raccourcis clavier](docs/captures/app-bureau.png)
+
+*S2 à la bibliothèque, sur ordinateur : annales chronométrées, plan du temps disponible, progression par chapitre et raccourcis clavier (Alt+→, Ctrl+S, F).*
+
+## Fonctionnalités
+
+**Contexte et moteur**
+- Modèle de contexte **P/U/E** : plateforme (terminal, batterie, réseau), utilisateur (temps disponible, examen, préférences, prochain cours), environnement (lieu, bruit, vitesse, heure). Chaque valeur a une **confiance**.
+- **Capteurs défaillants** traités : valeur hors plage rejetée (140 dB), capteur muet (dernière valeur fiable, confiance qui décroît), permission refusée (valeur inconnue, jamais estimée), deux sources en désaccord (confiance × 0,6), lieu fixe à 77 km/h (contradiction).
+- **Moteur de règles ECA** (événement, conditions, action) : score par activité, exclusions (trop longue, audio dans le bruit, en ligne sans réseau), hystérésis de sortie du transport, corrections de l'étudiant prises en compte aussitôt.
+- **Six modes visuels** : standard (cahier Seyès), transport, économie, hors ligne, soir, console ; animations coupées en économie et avec `prefers-reduced-motion`.
+
+**/demo : la console**
+- Frise cliquable, lecture en **temps accéléré** (l'horloge du scénario défile, le moteur la lit à chaque minute), pause sur la proposition d'économie jusqu'à la réponse.
+- Cartes P/U/E (valeur changée en jaune, douteuse en orange, estimée « ≈ »), contexte interprété, décision du moteur, journal ECA avec les mesures cachées (08:41:30).
+
+**/app : l'écran de l'étudiant**
+- **Ouverture** : présentation, création du profil, deux autorisations expliquées (position, micro), demandées seulement au clic.
+- **Simulateur de capteurs** : chaque capteur réel ou simulé, heure réglable et accélérée (×10, ×60), terminal téléphone / tablette / ordinateur, **pannes** simulables (permission refusée, capteur muet, hors plage, contradiction), rejeu des scénarios S1 à S4.
+- **Mon profil** : nom, photo, prochain cours, **matières suivies et date d'examen** de chacune, préférence visuel ou texte ; « Mes données » : exporter, importer, tout effacer.
+- **Cinq matières** (Informatique pervasive, Théorie des graphes, Modélisation probabiliste, Réseaux, Test logiciel) : flashcards, QCM, résumés par chapitre, annales ; R5 suit l'examen le plus proche ; progrès séparés par matière.
+- **Activités jouables** : flashcards (retournement 3D), QCM corrigé, résumé lu à voix haute (synthèse vocale), annales chronométrées avec brouillon ; « Mes flashcards » pour ajouter les siennes ; écran **Progrès** (par chapitre, scores, cartes à revoir, historique des séances).
+- **Mes lieux** : maison, campus, bibliothèque, enregistrés par la position ou placés sur une **carte OpenStreetMap** (clic, glisser, recherche d'adresse), rayon réglable ; le lieu est ensuite reconnu tout seul.
+- **Hors ligne** : application installable (service worker), matières et vidéos **téléchargeables** pour réviser sans réseau, « Réessayer » qui vérifie vraiment la connexion.
+- **Vidéos de cours** (sept, d'environ une minute) : sous-titres, vitesses, reprise là où on s'était arrêté ; muettes et sous-titrées dans le bruit, avertissement en économie et en 4G, seules les vidéos téléchargées hors ligne. Pour ajouter les siennes : [`docs/videos.md`](docs/videos.md).
+
+**/admin : les règles**
+- Interrupteur par règle, formulaire « Nouvelle règle » avec aperçu « SI … ALORS … » (prérempli avec l'exemple R8 « Mode bibliothèque »).
+- **Tester sur S1 / S2** : « 8 / 8 états conformes », écarts par heure, déclenchements et conflits de la nouvelle règle.
+- Importer, exporter, revenir aux règles d'origine ; les autres onglets (/demo, /app) appliquent les changements aussitôt.
+
+**Accessibilité** : vrais boutons, cibles tactiles ≥ 44 px, contraste ≥ 4,5:1, navigation au clavier, propositions et pastille de mode annoncées (`aria-live`, `role="status"`). Icônes SVG à trait, polices auto-hébergées (Archivo, IBM Plex Mono) : tout marche sans Internet, sauf la carte.
+
+## Architecture
+
+```
+Source simulée (JSON) → Acquisition → Gestionnaire de contexte → Moteur de règles → Adaptation → IHM
+                                              ▲                                                │
+                                              └──── correction de l'étudiant (Annuler, confirmer) ┘
+```
+
+| Dossier (`src/app/`) | Rôle |
+|---|---|
+| `modele/` | Types partagés : contexte P/U/E, règles, scénarios, contenus, décision, données de l'étudiant |
+| `context/` | Sources (lecteur de scénario, curseurs, navigateur), acquisition (plages, confiance), gestionnaire de contexte (interprétation, hystérésis, dernier état fiable), horloge unique |
+| `engine/` | Moteur de règles ECA, adaptation (configuration d'écran, Pourquoi ?, Annuler, propositions), vérification des scénarios |
+| `donnees/` | Base locale (IndexedDB, repli en mémoire) derrière un `Depot` unique, sauvegarde, téléchargements |
+| `ui/` | Écrans de l'étudiant et modes visuels |
+| `demo/`, `admin/` | Console de démonstration, administration des règles |
+
+Données dans [`public/data/`](public/data) : `scenarios/` (S1 à S4), `rules.json`, `contenus/` (matières, activités, flashcards, QCM, annales, résumés, catalogues de vidéos), `videos/`.
+
+Angular 22 (composants standalone, signals, TypeScript strict), CSS avec variables par mode, Leaflet pour la carte. Aucun framework de composants.
+
+## Scénarios
+
+| Scénario | Situation | Ce qu'il montre |
+|---|---|---|
+| **S1 « Trajet du matin »** (démo principale) | 08:30 → 08:58, de la maison à la salle de cours, téléphone, J-3 | R5, R1, R1b, R2, R3, hystérésis, contexte incertain, R6 : 8 états |
+| **S2 « Bibliothèque »** | Ordinateur, calme, 2 h devant soi, J-10 | Écran d'ordinateur en deux colonnes, annales chronométrées |
+| **S3 « Soir »** | 21:50 → 22:30 à la maison, J-1 | R7 déclenchée à 22:00 pile par l’horloge, mode soir |
+| **S4 « Capteurs défaillants »** | Cafétéria, 12:10 → 12:14 | 140 dB rejetés, micro refusé, GPS « bus » à 0 km/h, correction de l'étudiant |
+
+Chaque état d'un scénario porte son résultat attendu (`attendu`) ; les tests rejouent toute la chaîne et comparent (S1 : 8 / 8, S4 : 5 / 5).
 
 ## Lancer en local
 
@@ -16,8 +114,22 @@ npm install
 npm start
 ```
 
-Puis http://localhost:4200/demo et http://localhost:4200/app. Tests : `npx ng test --watch=false`.
+Puis http://localhost:4200/demo, http://localhost:4200/app et http://localhost:4200/admin.
+
+Tests (Vitest, dont le **tableau de validation du TD 6** : 34 situations rejouées dans toute la chaîne) :
+
+```bash
+npx ng test --watch=false
+```
+
+Build de production (avec le service worker) : `npx ng build`.
 
 ## Déploiement
 
-Chaque push sur `main` lance [`.github/workflows/deploiement-pages.yml`](.github/workflows/deploiement-pages.yml) : tests, build avec le base-href du dépôt, copie de `index.html` en `404.html` (rechargement direct de /app et /demo), mise en ligne sur GitHub Pages.
+Chaque push sur `main` lance [`.github/workflows/deploiement-pages.yml`](.github/workflows/deploiement-pages.yml) : tests (pas de mise en ligne si un test échoue), build avec le base-href du dépôt, copie de `index.html` en `404.html` (rechargement direct de /app, /demo et /admin), mise en ligne sur GitHub Pages.
+
+## Documents
+
+- [`docs/maquettes/`](docs/maquettes) : maquettes des écrans (cahier Seyès, fiche bristol, signalétique de transport).
+- [`docs/videos.md`](docs/videos.md) : ajouter ou refaire une vidéo de cours (formats, sous-titres, catalogue, scripts de fabrication).
+- [`CLAUDE.md`](CLAUDE.md) : brief détaillé du projet (modèle de contexte, règles, décisions, écrans).
