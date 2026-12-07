@@ -1,0 +1,55 @@
+WEBVTT - Boîte noire et classes d'équivalence
+
+1
+00:00:00.500 --> 00:00:03.865
+En test boîte noire, on
+choisit les tests à partir
+
+2
+00:00:03.865 --> 00:00:06.759
+de la spécification,
+sans regarder le code.
+
+3
+00:00:06.809 --> 00:00:10.927
+Impossible de tout essayer : il faut
+peu de valeurs, mais les bonnes.
+
+4
+00:00:11.227 --> 00:00:15.864
+Exemple : un formulaire
+accepte un âge de 18 à 65 ans.
+
+5
+00:00:15.914 --> 00:00:18.824
+On partage les entrées
+en classes d’équivalence,
+
+6
+00:00:18.824 --> 00:00:20.886
+traitées chacune de la même façon.
+
+7
+00:00:20.936 --> 00:00:26.877
+Une classe valide, de 18 à 65, et deux
+classes invalides, de part et d’autre.
+
+8
+00:00:26.927 --> 00:00:31.574
+Un représentant par classe
+suffit : 10, 40 et 70.
+
+9
+00:00:31.874 --> 00:00:37.635
+Les erreurs se cachent souvent
+aux frontières : < au lieu de ≤.
+
+10
+00:00:37.685 --> 00:00:43.488
+On ajoute donc les valeurs aux
+limites : 17 et 18, 65 et 66.
+
+11
+00:00:43.538 --> 00:00:47.561
+Sept tests en tout : chaque classe
+et chaque frontière est couverte.

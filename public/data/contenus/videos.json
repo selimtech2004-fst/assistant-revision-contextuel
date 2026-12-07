@@ -1,0 +1,37 @@
+{
+  "videos": [
+    {
+      "id": "ip-v1",
+      "titre": "Le contexte U/P/E",
+      "chapitre": 8,
+      "resume": "Utilisateur, plateforme, environnement : ce que l'application mesure, et avec quelle confiance.",
+      "dureeS": 68,
+      "fichier": "videos/pervasive/contexte-upe.mp4",
+      "sousTitres": "videos/pervasive/contexte-upe.vtt",
+      "affiche": "videos/pervasive/contexte-upe.jpg",
+      "octets": 2321246
+    },
+    {
+      "id": "ip-v2",
+      "titre": "Les règles ECA",
+      "chapitre": 11,
+      "resume": "Événement, condition, action : comment une règle change l'écran, et pourquoi on peut l'annuler.",
+      "dureeS": 63,
+      "fichier": "videos/pervasive/regles-eca.mp4",
+      "sousTitres": "videos/pervasive/regles-eca.vtt",
+      "affiche": "videos/pervasive/regles-eca.jpg",
+      "octets": 2210512
+    },
+    {
+      "id": "ip-v3",
+      "titre": "Hystérésis et confiance",
+      "chapitre": 10,
+      "resume": "Pourquoi l'écran ne clignote pas au feu rouge, et ce qui se passe quand les capteurs doutent.",
+      "dureeS": 61,
+      "fichier": "videos/pervasive/hysteresis-confiance.mp4",
+      "sousTitres": "videos/pervasive/hysteresis-confiance.vtt",
+      "affiche": "videos/pervasive/hysteresis-confiance.jpg",
+      "octets": 2049437
+    }
+  ]
+}

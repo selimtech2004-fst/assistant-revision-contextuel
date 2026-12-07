@@ -1,0 +1,72 @@
+{
+  "matiere": "reseaux",
+  "entete": "RÉSEAUX",
+  "videos": [
+    {
+      "id": "rx-v1",
+      "nom": "congestion-tcp",
+      "titre": "TCP : la fenêtre de congestion",
+      "chapitre": 4,
+      "diapos": [
+        {
+          "type": "titre",
+          "titre": "TCP : la fenêtre de congestion",
+          "sousTitre": "Démarrage lent · évitement · pertes",
+          "phrases": [
+            { "texte": "TCP ne connaît pas la capacité du réseau : il la découvre en augmentant son débit." },
+            { "texte": "Pour cela, il règle une fenêtre de congestion, notée cwnd.", "dit": "Pour cela, il règle une fenêtre de congestion, notée C W N D." }
+          ]
+        },
+        {
+          "type": "courbe",
+          "titre": "Une courbe en dents de scie",
+          "axeX": { "max": 20, "pas": 2, "unite": "allers-retours (RTT)" },
+          "axeY": { "max": 28, "graduations": [0, 8, 12, 16, 24], "unite": "cwnd" },
+          "series": [
+            { "points": [[0, 1], [1, 2], [2, 4], [3, 8], [4, 16]], "montre": 1 },
+            { "points": [[4, 16], [5, 17], [6, 18], [7, 19], [8, 20], [9, 21], [10, 22], [11, 23], [12, 24]], "montre": 2 },
+            { "points": [[12, 24], [12, 12], [13, 13], [14, 14], [15, 15], [16, 16], [17, 17], [18, 18], [19, 19], [20, 20]], "montre": 3 }
+          ],
+          "lignes": [
+            { "valeur": 16, "etiquette": "seuil ssthresh = 16", "couleur": "bleu", "pointille": true, "montre": 1 },
+            { "valeur": 12, "etiquette": "après la perte : 12", "couleur": "rouge", "pointille": true, "montre": 3 }
+          ],
+          "zones": [{ "de": 0, "a": 4, "etiquette": "DÉMARRAGE LENT", "position": "haut", "montre": 1 }],
+          "reperes": [{ "t": 12, "v": 24, "texte": "3 ACK dupliqués : cwnd ÷ 2", "montre": 3 }],
+          "phrases": [
+            {
+              "texte": "Au démarrage lent, la fenêtre double à chaque aller-retour : 1, 2, 4, 8 segments.",
+              "dit": "Au démarrage lent, la fenêtre double à chaque aller-retour : un, deux, quatre, huit segments.",
+              "montre": 1
+            },
+            {
+              "texte": "Au seuil, ssthresh, TCP passe en évitement de congestion : un segment de plus par aller-retour.",
+              "dit": "Au seuil, TCP passe en évitement de congestion : un segment de plus par aller-retour.",
+              "montre": 2
+            },
+            { "texte": "Trois accusés de réception dupliqués signalent une perte : la fenêtre est divisée par deux.", "montre": 3 },
+            { "texte": "D’où les dents de scie : augmentation additive, diminution multiplicative.", "montre": 3 }
+          ]
+        },
+        {
+          "type": "puces",
+          "titre": "Selon le signal de perte",
+          "elements": [
+            "3 ACK dupliqués : cwnd ÷ 2, retransmission rapide",
+            "Délai expiré : cwnd = 1, démarrage lent",
+            "Débit ≈ cwnd / RTT"
+          ],
+          "phrases": [
+            {
+              "texte": "Avec trois ACK dupliqués, TCP Reno divise la fenêtre par deux et retransmet aussitôt.",
+              "dit": "Avec trois accusés dupliqués, TCP Reno divise la fenêtre par deux, et retransmet aussitôt.",
+              "montre": 1
+            },
+            { "texte": "Si le délai expire, c’est plus grave : la fenêtre repart à un segment, en démarrage lent.", "montre": 2 },
+            { "texte": "Le débit vaut à peu près la fenêtre divisée par le temps d’aller-retour.", "montre": 3 }
+          ]
+        }
+      ]
+    }
+  ]
+}

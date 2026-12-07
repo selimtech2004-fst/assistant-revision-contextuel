@@ -1,15 +1,29 @@
 /** Contenus des 5 matières (public/data/contenus, chemins de matieres.json) : complets, cohérents, sans doublon. */
 
 import matieresJson from '../../../public/data/contenus/matieres.json';
+import vttContexte from '../../../public/data/videos/pervasive/contexte-upe.vtt';
+import vttHysteresis from '../../../public/data/videos/pervasive/hysteresis-confiance.vtt';
+import vttRegles from '../../../public/data/videos/pervasive/regles-eca.vtt';
 import { FICHIERS_CONTENUS } from '../../testing/contenus';
 import { cheminContenu } from '../context/sources/chargeur-donnees';
-import { CatalogueActivites, ListeMatieres, PaquetFlashcards, PaquetQcm, Resume, TYPES_ACTIVITE } from './index';
+import { VIDEO_MAX_OCTETS, cheminVideo } from '../donnees/telechargements';
+import { lireVtt } from '../ui/video/videos';
+import {
+  CatalogueActivites,
+  CatalogueVideos,
+  ListeMatieres,
+  PaquetFlashcards,
+  PaquetQcm,
+  Resume,
+  TYPES_ACTIVITE,
+} from './index';
 
 interface Contenus {
   activites: CatalogueActivites;
   flashcards: PaquetFlashcards;
   qcm: PaquetQcm;
   resumes: Resume[];
+  videos: CatalogueVideos;
 }
 
 const FICHIERS = FICHIERS_CONTENUS;
@@ -22,6 +36,7 @@ const contenus = (id: string): Contenus => {
     flashcards: FICHIERS[f.flashcards] as PaquetFlashcards,
     qcm: FICHIERS[f.qcm] as PaquetQcm,
     resumes: FICHIERS[f.resumes] as Resume[],
+    videos: FICHIERS[f.videos!] as CatalogueVideos,
   };
 };
 
@@ -92,13 +107,52 @@ describe('contenus des matières', () => {
           expect(page!.chapitre).toBe(a.chapitre);
         }
       });
+
+      it('a des vidéos rattachées à ses chapitres ; un fichier, des sous-titres et une affiche sous data/videos/, ou « Vidéo à ajouter »', () => {
+        expect(c.videos.videos.length).toBeGreaterThan(0);
+        for (const v of c.videos.videos) {
+          expect(chapitres, v.id).toContain(v.chapitre);
+          expect(v.titre.trim().length).toBeGreaterThan(0);
+          expect(v.dureeS).toBeGreaterThan(0);
+          if (v.fichier === null) {
+            expect([v.sousTitres, v.affiche, v.octets]).toEqual([null, null, null]);
+            continue;
+          }
+          expect(v.fichier).toMatch(/\.(mp4|webm)$/);
+          expect(v.sousTitres).toMatch(/\.vtt$/);
+          for (const f of [v.fichier, v.sousTitres!, v.affiche!]) expect(() => cheminVideo(f)).not.toThrow();
+          expect(v.octets).toBeGreaterThan(0);
+          expect(v.octets).toBeLessThanOrEqual(VIDEO_MAX_OCTETS);
+        }
+      });
     });
   }
 
-  it('aucun identifiant de carte, de question ni d’activité n’est partagé entre deux matières', () => {
+  it('Informatique pervasive : trois vidéos d’environ une minute, moins de 10 Mo, sous-titres calés sur leur durée', () => {
+    const videos = contenus('pervasive').videos.videos;
+    expect(videos.map((v) => v.titre)).toEqual(['Le contexte U/P/E', 'Les règles ECA', 'Hystérésis et confiance']);
+    const vtt: Record<string, string> = { 'ip-v1': vttContexte, 'ip-v2': vttRegles, 'ip-v3': vttHysteresis };
+    for (const v of videos) {
+      expect(v.dureeS, v.id).toBeGreaterThanOrEqual(50);
+      expect(v.dureeS, v.id).toBeLessThanOrEqual(80);
+      expect(v.octets!, v.id).toBeLessThan(10_000_000);
+      const repliques = lireVtt(vtt[v.id]);
+      expect(repliques.length, v.id).toBeGreaterThan(10);
+      expect(repliques[0].debut).toBeLessThan(1);
+      expect(repliques.at(-1)!.fin).toBeLessThanOrEqual(v.dureeS + 1);
+      for (const r of repliques) {
+        expect(r.texte.split('\n').length).toBeLessThanOrEqual(2);
+        expect(r.fin).toBeGreaterThan(r.debut);
+      }
+    }
+  });
+
+  it('aucun identifiant de carte, de question, d’activité ni de vidéo n’est partagé entre deux matières', () => {
     const cartes = liste.flatMap((m) => contenus(m.id).flashcards.cartes.map((c) => c.id));
     const questions = liste.flatMap((m) => contenus(m.id).qcm.questions.map((q) => q.id));
     const activites = liste.flatMap((m) => contenus(m.id).activites.activites.map((a) => a.id));
+    const videos = liste.flatMap((m) => contenus(m.id).videos.videos.map((v) => v.id));
+    expect(new Set(videos).size).toBe(videos.length);
     expect(new Set(cartes).size).toBe(cartes.length);
     expect(new Set(questions).size).toBe(questions.length);
     expect(new Set(activites).size).toBe(activites.length);

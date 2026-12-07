@@ -1,0 +1,70 @@
+{
+  "matiere": "test-logiciel",
+  "entete": "TEST LOGICIEL",
+  "videos": [
+    {
+      "id": "tl-v1",
+      "nom": "classes-equivalence",
+      "titre": "Boîte noire et classes d'équivalence",
+      "chapitre": 2,
+      "diapos": [
+        {
+          "type": "titre",
+          "titre": "Boîte noire et classes d’équivalence",
+          "sousTitre": "Partitionner les entrées, tester les limites",
+          "phrases": [
+            { "texte": "En test boîte noire, on choisit les tests à partir de la spécification, sans regarder le code." },
+            { "texte": "Impossible de tout essayer : il faut peu de valeurs, mais les bonnes." }
+          ]
+        },
+        {
+          "type": "cartes",
+          "titre": "Âge accepté : de 18 à 65 ans",
+          "elements": [
+            { "lettre": "1", "titre": "Moins de 18", "lignes": ["invalide", "représentant : 10"] },
+            { "lettre": "2", "titre": "De 18 à 65", "lignes": ["valide", "représentant : 40"] },
+            { "lettre": "3", "titre": "Plus de 65", "lignes": ["invalide", "représentant : 70"] }
+          ],
+          "phrases": [
+            { "texte": "Exemple : un formulaire accepte un âge de 18 à 65 ans.", "dit": "Exemple : un formulaire accepte un âge de dix-huit à soixante-cinq ans.", "montre": 0 },
+            { "texte": "On partage les entrées en classes d’équivalence, traitées chacune de la même façon.", "montre": 1 },
+            {
+              "texte": "Une classe valide, de 18 à 65, et deux classes invalides, de part et d’autre.",
+              "dit": "Une classe valide, de dix-huit à soixante-cinq, et deux classes invalides, de part et d’autre.",
+              "montre": 3
+            },
+            { "texte": "Un représentant par classe suffit : 10, 40 et 70.", "dit": "Un représentant par classe suffit : dix, quarante et soixante-dix.", "montre": 3 }
+          ]
+        },
+        {
+          "type": "code",
+          "titre": "Les valeurs aux limites",
+          "fichier": "Jeu de tests · âge",
+          "elements": [
+            "Âge    Classe         Attendu",
+            "10     moins de 18    refusé",
+            "17     limite         refusé",
+            "18     limite         accepté",
+            "40     18 à 65        accepté",
+            "65     limite         accepté",
+            "66     limite         refusé",
+            "70     plus de 65     refusé"
+          ],
+          "phrases": [
+            {
+              "texte": "Les erreurs se cachent souvent aux frontières : < au lieu de ≤.",
+              "dit": "Les erreurs se cachent souvent aux frontières : un inférieur, au lieu d’un inférieur ou égal.",
+              "surligne": []
+            },
+            {
+              "texte": "On ajoute donc les valeurs aux limites : 17 et 18, 65 et 66.",
+              "dit": "On ajoute donc les valeurs aux limites : dix-sept et dix-huit, soixante-cinq et soixante-six.",
+              "surligne": [2, 3, 5, 6]
+            },
+            { "texte": "Sept tests en tout : chaque classe et chaque frontière est couverte.", "surligne": [1, 2, 3, 4, 5, 6, 7] }
+          ]
+        }
+      ]
+    }
+  ]
+}

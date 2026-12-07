@@ -1,0 +1,71 @@
+WEBVTT - Hystérésis et confiance
+
+1
+00:00:00.500 --> 00:00:02.430
+Un capteur bouge sans arrêt.
+
+2
+00:00:02.480 --> 00:00:04.650
+Si l’interface suivait chaque mesure,
+
+3
+00:00:04.650 --> 00:00:07.464
+elle changerait d’écran
+toutes les dix secondes.
+
+4
+00:00:07.764 --> 00:00:10.363
+Prenons la vitesse
+pendant le trajet en bus.
+
+5
+00:00:10.413 --> 00:00:15.413
+On entre en mode transport au-dessus
+de 15 km/h, pendant 30 secondes.
+
+6
+00:00:15.463 --> 00:00:19.704
+Mais on n’en sort qu’en dessous
+de 5 km/h, pendant 2 minutes.
+
+7
+00:00:19.754 --> 00:00:23.025
+Au feu rouge, le bus
+s’arrête 40 secondes :
+
+8
+00:00:23.025 --> 00:00:26.144
+l’écran ne bouge pas. C’est l’hystérésis.
+
+9
+00:00:26.444 --> 00:00:29.191
+Deuxième garde-fou : la confiance.
+
+10
+00:00:29.241 --> 00:00:35.103
+À 08:53, le GPS indique le campus,
+mais le Wi-Fi indique la maison.
+
+11
+00:00:35.153 --> 00:00:40.410
+La confiance du lieu tombe de 0,70 à 0,42.
+
+12
+00:00:40.460 --> 00:00:46.396
+Sous le seuil de 0,60, rien ne s’adapte :
+l’application demande où vous êtes.
+
+13
+00:00:46.696 --> 00:00:52.122
+À retenir : un seuil pour entrer, un
+autre pour sortir, chacun avec sa durée.
+
+14
+00:00:52.172 --> 00:00:55.214
+Et une confiance minimale
+avant toute adaptation.
+
+15
+00:00:55.264 --> 00:00:59.679
+Ainsi, l’écran reste stable, et
+il ne se trompe pas en silence.

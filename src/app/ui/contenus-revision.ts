@@ -1,6 +1,6 @@
 /**
  * Contenus de la matière en cours, lus à la demande (public/data/contenus, chemins de matieres.json) : les résumés
- * (mode soir, lecture, écoute), le sujet d'annales (écran PC et téléphone) et le QCM.
+ * (mode soir, lecture, écoute), le sujet d'annales (écran PC et téléphone), le QCM et les vidéos (Activités).
  * Chaque contenu est lu une fois par matière ; une erreur de lecture le laisse absent (il sera redemandé).
  * Changer de matière vide les contenus et relit ceux qui avaient déjà été demandés. Une matière sans annales
  * (`fichiers.annales` null) n'en a simplement pas.
@@ -10,9 +10,9 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { ChargeurDonnees } from '../context/sources/chargeur-donnees';
-import { MATIERE_PERVASIVE, Matiere, PaquetQcm, Resume, SujetAnnales } from '../modele';
+import { CatalogueVideos, MATIERE_PERVASIVE, Matiere, PaquetQcm, Resume, SujetAnnales } from '../modele';
 
-type Contenu = 'resumes' | 'annales' | 'qcm';
+type Contenu = 'resumes' | 'annales' | 'qcm' | 'videos';
 
 @Injectable({ providedIn: 'root' })
 export class ContenusRevision {
@@ -21,6 +21,7 @@ export class ContenusRevision {
   private readonly _resumes = signal<Resume[] | null>(null);
   private readonly _annales = signal<SujetAnnales | null>(null);
   private readonly _qcm = signal<PaquetQcm | null>(null);
+  private readonly _videos = signal<CatalogueVideos | null>(null);
   private readonly enCours = new Set<Contenu>();
   /** Contenus déjà demandés : relus après un changement de matière. */
   private readonly demandes = new Set<Contenu>();
@@ -30,6 +31,7 @@ export class ContenusRevision {
   readonly resumes = this._resumes.asReadonly();
   readonly annales = this._annales.asReadonly();
   readonly qcm = this._qcm.asReadonly();
+  readonly videos = this._videos.asReadonly();
 
   /** Autre matière : les contenus de la précédente disparaissent, ceux déjà demandés sont relus. */
   choisirMatiere(matiere: Matiere): void {
@@ -38,10 +40,12 @@ export class ContenusRevision {
     this._resumes.set(null);
     this._annales.set(null);
     this._qcm.set(null);
+    this._videos.set(null);
     this.enCours.clear();
     if (this.demandes.has('resumes')) this.chargerResumes();
     if (this.demandes.has('annales')) this.chargerAnnales();
     if (this.demandes.has('qcm')) this.chargerQcm();
+    if (this.demandes.has('videos')) this.chargerVideos();
   }
 
   chargerResumes(): void {
@@ -50,6 +54,11 @@ export class ContenusRevision {
 
   chargerQcm(): void {
     this.charger('qcm', this._qcm, (f) => this.chargeur.qcm(f.qcm));
+  }
+
+  /** Une matière sans vidéo (`fichiers.videos` absent) n'en a simplement pas. */
+  chargerVideos(): void {
+    this.charger('videos', this._videos, (f) => (f.videos ? this.chargeur.videos(f.videos) : null));
   }
 
   chargerAnnales(): void {

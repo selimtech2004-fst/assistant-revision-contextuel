@@ -1,0 +1,15 @@
+{
+  "videos": [
+    {
+      "id": "tg-v1",
+      "titre": "Parcours en largeur et en profondeur",
+      "chapitre": 1,
+      "resume": "BFS et DFS sur le même graphe : file, pile, et ordre de visite.",
+      "dureeS": 53,
+      "fichier": "videos/graphes/parcours.mp4",
+      "sousTitres": "videos/graphes/parcours.vtt",
+      "affiche": "videos/graphes/parcours.jpg",
+      "octets": 1924304
+    }
+  ]
+}

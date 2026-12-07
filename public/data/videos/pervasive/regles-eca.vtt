@@ -1,0 +1,79 @@
+WEBVTT - Les règles ECA
+
+1
+00:00:00.500 --> 00:00:03.906
+Comment l’application
+décide-t-elle de changer d’écran ?
+
+2
+00:00:03.956 --> 00:00:08.039
+Avec des règles ECA :
+événement, condition, action.
+
+3
+00:00:08.339 --> 00:00:10.989
+Prenons la règle R1, « En déplacement ».
+
+4
+00:00:11.039 --> 00:00:14.763
+Elle attend un événement : la
+vitesse vient d’être mise à jour.
+
+5
+00:00:14.813 --> 00:00:19.761
+Elle vérifie une condition : plus
+de 15 km/h pendant 30 secondes.
+
+6
+00:00:19.811 --> 00:00:23.858
+Alors elle agit : mode transport,
+une colonne et de gros boutons.
+
+7
+00:00:24.158 --> 00:00:28.347
+Ces règles sont écrites dans un
+fichier JSON, pas dans le code.
+
+8
+00:00:28.397 --> 00:00:33.242
+On peut en désactiver une, ou en ajouter
+une, sans recompiler l’application.
+
+9
+00:00:33.542 --> 00:00:36.957
+Chaque règle déclenchée ajoute
+un poids à une activité.
+
+10
+00:00:37.007 --> 00:00:41.614
+Dans le bus, les flashcards cumulent
+80 points : elles passent en tête.
+
+11
+00:00:41.664 --> 00:00:44.731
+D’autres activités sont
+exclues : les annales,
+
+12
+00:00:44.731 --> 00:00:47.799
+trop longues, et l’audio,
+dans un bus bruyant.
+
+13
+00:00:48.099 --> 00:00:50.966
+Enfin, toute adaptation forte s’explique :
+
+14
+00:00:50.966 --> 00:00:55.063
+le bouton Pourquoi montre la
+règle, les valeurs et le score.
+
+15
+00:00:55.113 --> 00:00:58.483
+Et elle s’annule d’un geste,
+jusqu’à la fin de la règle.
+
+16
+00:00:58.533 --> 00:01:02.493
+Si le contexte est incertain,
+aucune règle ne se déclenche.

@@ -1,6 +1,7 @@
 /**
  * Fournisseurs de la route /demo : un dépôt en mémoire (l'étudiant fictif des scénarios, recréé depuis les JSON à
- * chaque ouverture) et ses propres services de suivi, de séance de cartes et de brouillon d'annales. Les données de
+ * chaque ouverture) et ses propres services de suivi, de séance de cartes, de brouillon d'annales et de positions
+ * des vidéos. Les données de
  * /app (IndexedDB) n'entrent pas dans la démonstration, et la démonstration n'écrit rien dedans. Ses contenus
  * (ContenusRevision) restent ceux d'Informatique pervasive, quelle que soit la matière choisie dans /app.
  * Les règles restent partagées avec /admin et /app (ReglesLocales, dépôt du navigateur), comme avant.
@@ -14,6 +15,7 @@ import { SessionAnnales } from '../ui/annales/session-annales';
 import { ContenusRevision } from '../ui/contenus-revision';
 import { SeanceFlashcards } from '../ui/flashcards/seance-flashcards';
 import { SuiviRevision } from '../ui/suivi/suivi-revision';
+import { PositionsVideo } from '../ui/video/positions-video';
 
 export const FOURNISSEURS_DEMONSTRATION: Provider[] = [
   { provide: Depot, useFactory: depotDeDemonstration },
@@ -21,4 +23,5 @@ export const FOURNISSEURS_DEMONSTRATION: Provider[] = [
   SuiviRevision,
   SeanceFlashcards,
   SessionAnnales,
+  PositionsVideo,
 ];

@@ -3,15 +3,17 @@
  * « Téléchargements », /app). Informatique pervasive est livrée avec l'application (le service worker la garde avec
  * les règles et les scénarios) : elle est toujours disponible. Les autres matières se téléchargent ou se suppriment ;
  * hors ligne, seules les matières disponibles sont proposées (Activités) et lues (`ChargeurDonnees` les relit ici).
+ * Les vidéos se téléchargent une à une (vidéo, sous-titres, affiche), avec leur taille ; hors ligne, seules les
+ * vidéos téléchargées se lisent (l'écran Vidéo lit alors la copie gardée ici).
  * Un téléchargement est complet ou n'est pas : un fichier manquant ou abîmé, et rien n'est gardé.
  */
 
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { HorlogeApplication } from '../context/horloge-application';
-import { MATIERE_PAR_DEFAUT, Matiere } from '../modele';
+import { MATIERE_PAR_DEFAUT, Matiere, Video } from '../modele';
 import { horodatage } from './depot-stockage';
 import { FichierGarde, MAGASIN_FICHIERS } from './magasin-fichiers';
 
@@ -20,6 +22,23 @@ export function fichiersDeMatiere(m: Matiere): string[] {
   return Object.values(m.fichiers)
     .filter((f): f is string => typeof f === 'string')
     .map((f) => `data/contenus/${f}`);
+}
+
+/** Une vidéo plus lourde est refusée au téléchargement (et à éviter dans public/data/videos/). */
+export const VIDEO_MAX_OCTETS = 20_000_000;
+
+const CHEMIN_VIDEO = /^videos\/[a-z0-9-]+(\/[a-z0-9-]+)*\.(mp4|webm|vtt|jpg|jpeg|png)$/;
+
+/** « videos/pervasive/contexte-upe.mp4 » → « data/videos/pervasive/contexte-upe.mp4 » ; refuse tout autre chemin. */
+export function cheminVideo(fichier: string): string {
+  if (!CHEMIN_VIDEO.test(fichier)) throw new Error(`Fichier vidéo invalide : « ${fichier} »`);
+  return `data/${fichier}`;
+}
+
+/** Fichiers d'une vidéo, relatifs au <base href> : la vidéo, ses sous-titres, son affiche ; aucun si elle est à ajouter. */
+export function fichiersDeVideo(v: Video): string[] {
+  if (!v.fichier) return [];
+  return [v.fichier, v.sousTitres, v.affiche].filter((f): f is string => typeof f === 'string').map(cheminVideo);
 }
 
 /** Livrée avec l'application : toujours disponible, rien à télécharger. */
@@ -44,6 +63,29 @@ export function etatMatiere(m: Matiere, gardes: readonly FichierGarde[]): EtatMa
   return {
     incluse,
     disponible: incluse || (urls.length > 0 && presents.length === urls.length),
+    presents: presents.length,
+    total: urls.length,
+    octets: presents.reduce((s, f) => s + f.octets, 0),
+    le: presents.reduce<string | null>((d, f) => (d === null || f.le > d ? f.le : d), null),
+  };
+}
+
+export interface EtatVideo {
+  /** Décrite dans videos.json, mais sans fichier : « Vidéo à ajouter ». */
+  aAjouter: boolean;
+  disponible: boolean;
+  presents: number;
+  total: number;
+  octets: number;
+  le: string | null;
+}
+
+export function etatVideo(v: Video, gardes: readonly FichierGarde[]): EtatVideo {
+  const urls = fichiersDeVideo(v);
+  const presents = gardes.filter((f) => urls.includes(f.url));
+  return {
+    aAjouter: !v.fichier,
+    disponible: urls.length > 0 && presents.length === urls.length,
     presents: presents.length,
     total: urls.length,
     octets: presents.reduce((s, f) => s + f.octets, 0),
@@ -83,6 +125,8 @@ export class Telechargements {
   private readonly _enCours = signal<Progression | null>(null);
   private readonly _erreur = signal<{ matiere: string; message: string } | null>(null);
   private readonly _espace = signal<EspaceNavigateur | null>(null);
+  private readonly _videoEnCours = signal<{ video: string; pourcent: number } | null>(null);
+  private readonly _erreurVideo = signal<{ video: string; message: string } | null>(null);
 
   /** false : sans Cache Storage, les fichiers ne durent que le temps de la visite. */
   readonly persistant = this.magasin.persistant;
@@ -90,6 +134,9 @@ export class Telechargements {
   readonly enCours = this._enCours.asReadonly();
   readonly erreur = this._erreur.asReadonly();
   readonly espace = this._espace.asReadonly();
+  /** Vidéo en cours de téléchargement et part reçue (0 à 100). */
+  readonly videoEnCours = this._videoEnCours.asReadonly();
+  readonly erreurVideo = this._erreurVideo.asReadonly();
   /** Octets gardés pour réviser sans réseau. */
   readonly octets = computed(() => this._fichiers().reduce((s, f) => s + f.octets, 0));
 
@@ -137,6 +184,70 @@ export class Telechargements {
       this._enCours.set(null);
       await this.charger();
     }
+  }
+
+  etatVideo(v: Video): EtatVideo {
+    return etatVideo(v, this._fichiers());
+  }
+
+  /** Vidéo, sous-titres et affiche : tout est gardé, ou rien (fichier manquant, trop lourd, sous-titres abîmés). */
+  async telechargerVideo(v: Video): Promise<boolean> {
+    const urls = fichiersDeVideo(v);
+    if (this._videoEnCours() || urls.length === 0) return false;
+    this._erreurVideo.set(null);
+    this._videoEnCours.set({ video: v.id, pourcent: 0 });
+    try {
+      const lus: [string, Blob][] = [];
+      for (const url of urls) {
+        const principal = url === urls[0];
+        const contenu = await this.lireAvecProgression(url, (part) => {
+          if (principal) this._videoEnCours.set({ video: v.id, pourcent: Math.min(99, Math.round(part * 100)) });
+        });
+        if (principal && contenu.size > VIDEO_MAX_OCTETS) {
+          throw new Error(`vidéo trop lourde (${taille(contenu.size)}, ${taille(VIDEO_MAX_OCTETS)} au plus) : rien n’a été gardé.`);
+        }
+        if (url.endsWith('.vtt') && !(await contenu.text()).trimStart().startsWith('WEBVTT')) {
+          throw new Error('sous-titres abîmés (WEBVTT attendu) : rien n’a été gardé.');
+        }
+        lus.push([url, contenu]);
+      }
+      const le = horodatage(this.horloge.maintenant());
+      for (const [url, contenu] of lus) await this.magasin.ecrire(url, contenu, le);
+      await this.demanderPersistance();
+      return true;
+    } catch (e) {
+      this._erreurVideo.set({ video: v.id, message: messageErreur(e) });
+      return false;
+    } finally {
+      this._videoEnCours.set(null);
+      await this.charger();
+    }
+  }
+
+  async supprimerVideo(v: Video): Promise<void> {
+    this._erreurVideo.set(null);
+    for (const url of fichiersDeVideo(v)) await this.magasin.supprimer(url).catch(() => undefined);
+    await this.charger();
+  }
+
+  /** Copie gardée d'un fichier (vidéo, sous-titres, affiche) ; null : pas téléchargé. */
+  copie(url: string): Promise<Blob | null> {
+    return this.magasin.lire(url).catch(() => null);
+  }
+
+  private lireAvecProgression(url: string, suivre: (part: number) => void): Promise<Blob> {
+    return new Promise<Blob>((resolve, reject) => {
+      // ngsw-bypass : la copie vient du réseau, pas du service worker.
+      this.http
+        .get(url, { responseType: 'blob', headers: { 'ngsw-bypass': 'true' }, observe: 'events', reportProgress: true })
+        .subscribe({
+          next: (e) => {
+            if (e.type === HttpEventType.DownloadProgress && e.total) suivre(e.loaded / e.total);
+            else if (e.type === HttpEventType.Response) resolve(e.body ?? new Blob());
+          },
+          error: reject,
+        });
+    });
   }
 
   async supprimer(m: Matiere): Promise<void> {

@@ -11,6 +11,7 @@ import { firstValueFrom } from 'rxjs';
 
 import {
   CatalogueActivites,
+  CatalogueVideos,
   FichierRegles,
   ListeMatieres,
   MATIERE_PERVASIVE,
@@ -88,6 +89,13 @@ export class ChargeurDonnees {
 
   qcm(fichier = MATIERE_PERVASIVE.fichiers.qcm): Promise<PaquetQcm> {
     return this.lire(cheminContenu(fichier));
+  }
+
+  /** Vidéos d'une matière (videos.json) : titres, fichiers sous data/videos/, sous-titres. */
+  async videos(fichier = MATIERE_PERVASIVE.fichiers.videos!): Promise<CatalogueVideos> {
+    const catalogue = await this.lire<CatalogueVideos>(cheminContenu(fichier));
+    if (!catalogue || !Array.isArray(catalogue.videos)) throw new Error(`${fichier} invalide : « videos » manquant.`);
+    return catalogue;
   }
 
   private lireUneFois<T>(chemin: string): Promise<T> {

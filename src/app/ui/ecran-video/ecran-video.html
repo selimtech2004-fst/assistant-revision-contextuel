@@ -1,0 +1,130 @@
+<header class="entete" [class.seyes]="papier()" [class.sans-papier]="!papier()">
+  <span class="mono date">{{ entete() }}</span>
+  <h1>{{ video().titre }}</h1>
+  <p class="chapeau">{{ video().resume }}</p>
+</header>
+
+<div class="corps">
+  @if (!aAjouter()) {
+    <div class="notes" role="status">
+      @if (adaptation().raisonMuet; as r) {
+        <p class="note-video"><app-icone nom="son-coupe" [taille]="18" />{{ r }}</p>
+      }
+      @for (a of adaptation().avertissements; track a) {
+        <p class="note-video avertissement"><app-icone nom="info" [taille]="18" />{{ a }}</p>
+      }
+      @if (messageReprise(); as m) {
+        <p class="note-video">
+          <app-icone nom="reculer" [taille]="18" />{{ m }}
+          <button type="button" class="lien" (click)="recommencer()">Recommencer</button>
+        </p>
+      }
+    </div>
+  }
+
+  @if (aAjouter()) {
+    <section class="carte a-ajouter" [class.bristol]="papier()" aria-labelledby="a-ajouter-titre">
+      <div class="carte-haut">
+        <span class="rouge" id="a-ajouter-titre">Vidéo à ajouter</span>
+        <app-icone nom="video" [taille]="20" />
+      </div>
+      <div class="carte-corps">
+        <p class="vide">
+          Cette vidéo est prévue dans le cours, mais son fichier n’est pas encore là.
+          @if (cheminAttendu(); as c) {
+            Déposez <code>{{ c }}</code> (MP4 H.264 ou WebM, moins de 20 Mo) et ses sous-titres <code>.vtt</code>.
+          } @else {
+            Déposez le fichier sous <code>public/data/videos/</code> (MP4 H.264 ou WebM, moins de 20 Mo), puis indiquez son chemin
+            dans <code>videos.json</code>.
+          }
+        </p>
+        <p class="vide">Mode d’emploi : <code>docs/videos.md</code>.</p>
+      </div>
+    </section>
+  } @else if (adaptation().indisponible; as raison) {
+    <div class="cadre-video indisponible" role="note">
+      <app-icone nom="hors-ligne" [taille]="28" />
+      <p>{{ raison }}</p>
+    </div>
+  } @else if (!visible()) {
+    <div class="cadre-video masquee" role="note">
+      <app-icone nom="batterie" [taille]="28" />
+      <p>Vidéo masquée en mode économie.</p>
+      <button type="button" class="principal" (click)="regarderQuandMeme.set(true)">Regarder quand même, en muet</button>
+    </div>
+  } @else {
+    <div class="cadre-video">
+      <video
+        #lecteur
+        class="lecteur"
+        playsinline
+        [attr.preload]="adaptation().prechargement"
+        [attr.poster]="affiche()"
+        [attr.src]="source()"
+        (loadedmetadata)="metadonnees()"
+        (timeupdate)="avance()"
+        (play)="lecture(true)"
+        (pause)="lecture(false)"
+        (ended)="finie()"
+        (error)="erreur()"
+        (click)="basculer()"
+        [attr.aria-label]="video().titre"
+      ></video>
+      @if (replique(); as r) {
+        <p class="sous-titre" aria-hidden="true">{{ r }}</p>
+      }
+    </div>
+
+    <div class="commandes" role="group" aria-label="Commandes de la vidéo">
+      <div class="ligne-temps">
+        <button type="button" class="commande principale" [attr.aria-label]="enLecture() ? 'Pause' : 'Lecture'" (click)="basculer()">
+          <app-icone [nom]="enLecture() ? 'pause' : 'lecture'" [taille]="22" [trait]="2.2" />
+        </button>
+        <button type="button" class="commande" aria-label="Reculer de 10 secondes" (click)="reculer()">
+          <app-icone nom="reculer" [taille]="20" />
+        </button>
+        <input
+          type="range"
+          class="position"
+          min="0"
+          step="0.1"
+          [max]="duree() || video().dureeS"
+          [value]="temps()"
+          aria-label="Position dans la vidéo"
+          [attr.aria-valuetext]="texteDuree(temps()) + ' sur ' + texteDuree(duree() || video().dureeS)"
+          (input)="aller($event)"
+        />
+        <span class="mono horloge">{{ texteDuree(temps()) }} / {{ texteDuree(duree() || video().dureeS) }}</span>
+      </div>
+
+      <div class="ligne-reglages">
+        <div class="vitesses" role="group" aria-label="Vitesse de lecture">
+          @for (v of vitesses; track v) {
+            <button type="button" class="vitesse mono" [attr.aria-pressed]="vitesse() === v" (click)="choisirVitesse(v)">
+              {{ texteVitesse(v) }}
+            </button>
+          }
+        </div>
+        @if (aDesSousTitres()) {
+          <button type="button" class="bascule" [attr.aria-pressed]="sousTitres()" (click)="basculerSousTitres()">
+            <app-icone nom="sous-titres" [taille]="18" />
+            <span>Sous-titres</span>
+          </button>
+        }
+        <button type="button" class="bascule" (click)="basculerSon()">
+          <app-icone [nom]="muet() ? 'son-coupe' : 'son'" [taille]="18" />
+          <span>{{ muet() ? 'Remettre le son' : 'Couper le son' }}</span>
+        </button>
+      </div>
+      <p class="aide-clavier mono">Espace : lecture · ← → : 5 s · C : sous-titres · M : son</p>
+    </div>
+  }
+
+  @if (poids(); as p) {
+    <p class="mono poids">{{ p }}</p>
+  }
+
+  <div class="boutons">
+    <button type="button" class="contour" (click)="fermer.emit()">Retour aux activités</button>
+  </div>
+</div>

@@ -1,0 +1,15 @@
+{
+  "videos": [
+    {
+      "id": "tl-v1",
+      "titre": "Boîte noire et classes d'équivalence",
+      "chapitre": 2,
+      "resume": "Partitionner les entrées et choisir les valeurs aux limites.",
+      "dureeS": 49,
+      "fichier": "videos/test-logiciel/classes-equivalence.mp4",
+      "sousTitres": "videos/test-logiciel/classes-equivalence.vtt",
+      "affiche": "videos/test-logiciel/classes-equivalence.jpg",
+      "octets": 1697177
+    }
+  ]
+}

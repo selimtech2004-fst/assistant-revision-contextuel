@@ -44,6 +44,46 @@
     </section>
   }
 
+  @if (videos().length) {
+    <section aria-labelledby="videos-titre">
+      <h2 class="titre-section" id="videos-titre">Vidéos</h2>
+      <ul class="matieres">
+        @for (l of videos(); track l.video.id) {
+          <li class="matiere" [class.bristol]="papier()" [class.disponible]="l.etat.disponible">
+            <span class="code mono" aria-hidden="true">{{ l.matiere.code }}</span>
+            <div class="textes">
+              <span class="nom">{{ l.video.titre }}</span>
+              @if (l.enCours; as p) {
+                <span class="statut mono" role="status">{{ p }}</span>
+              } @else {
+                <span class="statut mono">{{ l.statut }}</span>
+              }
+              @if (l.erreur; as err) {
+                <span class="erreur" role="alert">{{ err }}</span>
+              }
+            </div>
+            @if (!l.etat.aAjouter && !l.enCours) {
+              <div class="actions">
+                @if (!horsLigne() && !l.etat.disponible) {
+                  <button type="button" class="action principale" [attr.aria-label]="'Télécharger la vidéo ' + l.video.titre" (click)="telechargerVideo(l.video)">
+                    <app-icone nom="telecharger" [taille]="18" />
+                    <span>Télécharger</span>
+                  </button>
+                }
+                @if (l.etat.presents > 0) {
+                  <button type="button" class="action" [attr.aria-label]="'Supprimer la vidéo ' + l.video.titre" (click)="supprimerVideo(l.video)">
+                    <app-icone nom="supprimer" [taille]="18" />
+                    <span>Supprimer</span>
+                  </button>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   <button type="button" class="contour" (click)="fermer.emit()">Retour</button>
 </div>
 

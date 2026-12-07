@@ -10,6 +10,8 @@ export interface FichiersMatiere {
   qcm: string;
   resumes: string;
   annales: string | null;
+  /** Vidéos de la matière (videos.json) ; absent ou null : pas de vidéo. */
+  videos?: string | null;
 }
 
 export interface Matiere {
@@ -28,8 +30,41 @@ export const MATIERE_PERVASIVE: Matiere = {
   nom: 'Informatique pervasive',
   code: 'IP',
   description: 'Contexte, IHM adaptative, règles ECA, capteurs et confiance.',
-  fichiers: { activites: 'activites.json', flashcards: 'flashcards.json', qcm: 'qcm.json', resumes: 'resumes.json', annales: 'annales.json' },
+  fichiers: {
+    activites: 'activites.json',
+    flashcards: 'flashcards.json',
+    qcm: 'qcm.json',
+    resumes: 'resumes.json',
+    annales: 'annales.json',
+    videos: 'videos.json',
+  },
 };
+
+/**
+ * Vidéo d'une matière (videos.json), lue dans l'écran Vidéo. Les fichiers sont sous public/data/videos/ (MP4 H.264
+ * ou WebM, moins de 20 Mo), les chemins relatifs à data/. Sans fichier : « Vidéo à ajouter », sans erreur.
+ */
+export interface Video {
+  id: string;
+  titre: string;
+  chapitre: number | null;
+  /** Ce qu'on y apprend, en une phrase. */
+  resume: string;
+  /** Durée annoncée, en secondes (avant que le fichier soit lu). */
+  dureeS: number;
+  /** « videos/pervasive/contexte-upe.mp4 » ; null : vidéo à ajouter. */
+  fichier: string | null;
+  /** Sous-titres WebVTT (« videos/pervasive/contexte-upe.vtt ») ; null : sans sous-titres. */
+  sousTitres: string | null;
+  /** Image affichée avant la lecture (JPEG ou PNG) ; null : aucune. */
+  affiche: string | null;
+  /** Taille de la vidéo en octets, affichée avant le téléchargement ; null : inconnue. */
+  octets: number | null;
+}
+
+export interface CatalogueVideos {
+  videos: Video[];
+}
 
 /** Matière d'un résultat, d'une séance ou d'une carte enregistrés (absente : d'avant les matières). */
 export function matiereDe(element: { matiere?: string }): string {

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import annalesJson from '../../../../public/data/contenus/annales.json';
+import videosJson from '../../../../public/data/contenus/videos.json';
 import indexJson from '../../../../public/data/scenarios/index.json';
 import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
 
@@ -17,6 +18,8 @@ import { SourceNavigateur } from '../../context/sources/source-navigateur';
 import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { MoteurMemoire } from '../../donnees/moteur';
+import { taille } from '../../donnees/telechargements';
+import { CatalogueVideos } from '../../modele';
 import { fournirDepot, servirContenus } from '../../../testing/depot';
 import { fournirFausseCarte } from '../../../testing/carte';
 import { DUREE_BIENVENUE_MS } from '../ouverture/ecran-bienvenue';
@@ -296,9 +299,28 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     expect(textes('#autres-titre + .matieres .nom')).toEqual(['Théorie des graphes', 'Modélisation probabiliste', 'Réseaux', 'Test logiciel']);
     expect(statut('Informatique pervasive')).toBe('Livrée avec l’application · toujours disponible');
     expect(ligne('Informatique pervasive').querySelector('button')).toBeNull();
-    expect(statut('Réseaux')).toBe('Non téléchargée · 4 fichiers');
+    expect(statut('Réseaux')).toBe('Non téléchargée · 5 fichiers');
     expect(texte('#espace-titre + .mono')).toBe('0 o');
-    expect(texte('.espace .resume')).toBe('Aucune matière téléchargée pour l’instant.');
+    expect(texte('.espace .resume')).toBe('Aucune matière ni vidéo téléchargée pour l’instant.');
+
+    // Vidéos des matières suivies, avec leur taille ; une vidéo se télécharge seule (vidéo, sous-titres, affiche).
+    const videos = (videosJson as CatalogueVideos).videos;
+    const statutsVideos = () => textes('#videos-titre + .matieres .statut');
+    await vi.waitFor(async () => {
+      servirContenus(http);
+      await fixture.whenStable();
+      expect(textes('#videos-titre + .matieres .nom')).toEqual(videos.map((v) => v.titre));
+    });
+    expect(statutsVideos()).toEqual(videos.map((v) => `Non téléchargée · ${taille(v.octets!)}`));
+    await cliquer('Télécharger la vidéo Le contexte U/P/E');
+    (await vi.waitFor(() => http.expectOne('data/videos/pervasive/contexte-upe.mp4'))).flush(new Blob([new Uint8Array(3000)]));
+    (await vi.waitFor(() => http.expectOne('data/videos/pervasive/contexte-upe.vtt'))).flush(new Blob(['WEBVTT\n\n00:00.000 --> 00:01.000\nBonjour']));
+    (await vi.waitFor(() => http.expectOne('data/videos/pervasive/contexte-upe.jpg'))).flush(new Blob([new Uint8Array(500)]));
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(statutsVideos()[0]).toMatch(/^Téléchargée le 07\/12 à 08:30 · \d+ ko$/);
+    });
+    expect(texte('.espace .resume')).toBe('1 vidéo téléchargée pour réviser sans réseau.');
 
     await cliquer('Télécharger Réseaux');
     await vi.waitFor(async () => {
@@ -307,11 +329,14 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
       expect(statut('Réseaux')).toMatch(/^Téléchargée le 07\/12 à 08:30 · \d+ ko$/);
     });
     expect(texte('#espace-titre + .mono')).toMatch(/^\d+ ko$/);
-    expect(texte('.espace .resume')).toBe('1 matière téléchargée pour réviser sans réseau.');
+    expect(texte('.espace .resume')).toBe('1 matière et 1 vidéo téléchargées pour réviser sans réseau.');
     expect(bouton('Mettre à jour Réseaux')).toBeDefined();
 
+    await cliquer('Supprimer la vidéo Le contexte U/P/E');
+    await vi.waitFor(() => expect(statutsVideos()[0]).toBe(`Non téléchargée · ${taille(videos[0].octets!)}`));
+    expect(texte('.espace .resume')).toBe('1 matière téléchargée pour réviser sans réseau.');
     await cliquer('Supprimer Réseaux');
-    await vi.waitFor(() => expect(statut('Réseaux')).toBe('Non téléchargée · 4 fichiers'));
+    await vi.waitFor(() => expect(statut('Réseaux')).toBe('Non téléchargée · 5 fichiers'));
     await cliquer('Retour');
     expect(vue()).toBe('app-ecran-activites');
   });

@@ -34,7 +34,13 @@ export type NomIcone =
   | 'exporter'
   | 'importer'
   | 'coche'
-  | 'telecharger';
+  | 'telecharger'
+  | 'video'
+  | 'lecture'
+  | 'pause'
+  | 'son'
+  | 'sous-titres'
+  | 'reculer';
 
 @Component({
   selector: 'app-icone',
@@ -157,6 +163,24 @@ export type NomIcone =
         }
         @case ('telecharger') {
           <path d="M12 4v10" /><path d="M8 10.5l4 4 4-4" /><path d="M4 15v5h16v-5" />
+        }
+        @case ('video') {
+          <rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 9.5v5l4.5-2.5z" />
+        }
+        @case ('lecture') {
+          <path d="M7 4.5v15L19.5 12z" />
+        }
+        @case ('pause') {
+          <path d="M8 5v14" /><path d="M16 5v14" />
+        }
+        @case ('son') {
+          <path d="M11 5 6 9H3v6h3l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" />
+        }
+        @case ('sous-titres') {
+          <rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 15h4" /><path d="M13 15h4" /><path d="M7 11h10" />
+        }
+        @case ('reculer') {
+          <path d="M4 12a8 8 0 1 0 2.3-5.7" /><path d="M4 4v4.5h4.5" />
         }
       }
     </svg>

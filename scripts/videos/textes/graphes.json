@@ -1,0 +1,106 @@
+{
+  "matiere": "graphes",
+  "entete": "THÉORIE DES GRAPHES",
+  "videos": [
+    {
+      "id": "tg-v1",
+      "nom": "parcours",
+      "titre": "Parcours en largeur et en profondeur",
+      "chapitre": 1,
+      "diapos": [
+        {
+          "type": "titre",
+          "titre": "Parcours en largeur et en profondeur",
+          "sousTitre": "Le même graphe, deux ordres de visite",
+          "phrases": [
+            { "texte": "Parcourir un graphe, c’est visiter chaque sommet une fois, à partir d’un sommet de départ." },
+            { "texte": "Deux stratégies : en largeur, ou en profondeur." }
+          ]
+        },
+        {
+          "type": "graphe",
+          "titre": "En largeur : une file",
+          "structure": "File",
+          "sommets": [
+            { "nom": "A", "x": 510, "y": 240 },
+            { "nom": "B", "x": 350, "y": 390 },
+            { "nom": "C", "x": 670, "y": 390 },
+            { "nom": "D", "x": 250, "y": 550 },
+            { "nom": "E", "x": 450, "y": 550 },
+            { "nom": "F", "x": 770, "y": 550 }
+          ],
+          "aretes": [["A", "B"], ["A", "C"], ["B", "D"], ["B", "E"], ["C", "F"], ["E", "F"]],
+          "phrases": [
+            {
+              "texte": "En largeur, on range les voisins dans une file : premier entré, premier sorti.",
+              "visites": ["A"],
+              "structure": { "nom": "File · sortie à gauche", "contenu": ["B", "C"] }
+            },
+            {
+              "texte": "Depuis A, on visite B et C, les sommets à distance 1.",
+              "dit": "Depuis A, on visite B et C, les sommets à distance un.",
+              "visites": ["A", "B", "C"],
+              "structure": { "nom": "File · sortie à gauche", "contenu": ["D", "E", "F"] }
+            },
+            {
+              "texte": "Puis D, E et F, à distance 2 : l’ordre suit la distance au départ.",
+              "dit": "Puis D, E et F, à distance deux : l’ordre suit la distance au départ.",
+              "visites": ["A", "B", "C", "D", "E", "F"],
+              "structure": { "nom": "File · sortie à gauche", "contenu": [] }
+            }
+          ]
+        },
+        {
+          "type": "graphe",
+          "titre": "En profondeur : une pile",
+          "structure": "Pile",
+          "sommets": [
+            { "nom": "A", "x": 510, "y": 240 },
+            { "nom": "B", "x": 350, "y": 390 },
+            { "nom": "C", "x": 670, "y": 390 },
+            { "nom": "D", "x": 250, "y": 550 },
+            { "nom": "E", "x": 450, "y": 550 },
+            { "nom": "F", "x": 770, "y": 550 }
+          ],
+          "aretes": [["A", "B"], ["A", "C"], ["B", "D"], ["B", "E"], ["C", "F"], ["E", "F"]],
+          "phrases": [
+            {
+              "texte": "En profondeur, on utilise une pile, ou la récursion : on va le plus loin possible.",
+              "visites": ["A"],
+              "structure": { "nom": "Pile · sommet à gauche", "contenu": ["B", "C"] }
+            },
+            {
+              "texte": "Depuis A, on descend vers B, puis vers D.",
+              "visites": ["A", "B", "D"],
+              "structure": { "nom": "Pile · sommet à gauche", "contenu": ["E", "C"] }
+            },
+            {
+              "texte": "Bloqué en D, on remonte en B, on prend E, puis F, et C en dernier.",
+              "visites": ["A", "B", "D", "E", "F", "C"],
+              "structure": { "nom": "Pile · sommet à gauche", "contenu": [] }
+            }
+          ]
+        },
+        {
+          "type": "puces",
+          "titre": "À retenir",
+          "elements": [
+            "Largeur : une file, ordre des distances",
+            "Profondeur : une pile, ou la récursion",
+            "Coût : O(n + m) dans les deux cas",
+            "Largeur : plus courts chemins en nombre d’arêtes"
+          ],
+          "phrases": [
+            { "texte": "À retenir : une file pour la largeur, une pile pour la profondeur.", "montre": 2 },
+            {
+              "texte": "Les deux parcours coûtent O(n + m) : sommets plus arêtes.",
+              "dit": "Les deux parcours coûtent grand O de n plus m : sommets plus arêtes.",
+              "montre": 3
+            },
+            { "texte": "Et le parcours en largeur donne, en prime, les plus courts chemins en nombre d’arêtes.", "montre": 4 }
+          ]
+        }
+      ]
+    }
+  ]
+}

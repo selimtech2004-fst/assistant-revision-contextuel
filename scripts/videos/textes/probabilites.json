@@ -1,0 +1,74 @@
+{
+  "matiere": "probabilites",
+  "entete": "MODÉLISATION PROBABILISTE",
+  "videos": [
+    {
+      "id": "mp-v1",
+      "nom": "markov",
+      "titre": "Chaînes de Markov en une minute",
+      "chapitre": 1,
+      "diapos": [
+        {
+          "type": "titre",
+          "titre": "Chaînes de Markov en une minute",
+          "sousTitre": "États, matrice de transition, loi stationnaire",
+          "phrases": [
+            { "texte": "Une chaîne de Markov décrit un système qui passe d’un état à l’autre, au hasard." },
+            { "texte": "Sa propriété : l’avenir ne dépend que du présent, pas du passé." }
+          ]
+        },
+        {
+          "type": "cartes",
+          "titre": "Deux états : Soleil et Pluie",
+          "elements": [
+            { "lettre": "S", "titre": "Soleil", "lignes": ["reste Soleil : 0,8", "passe à Pluie : 0,2"] },
+            { "lettre": "P", "titre": "Pluie", "lignes": ["passe à Soleil : 0,4", "reste Pluie : 0,6"] }
+          ],
+          "phrases": [
+            { "texte": "Prenons la météo, avec deux états : Soleil et Pluie.", "montre": 0 },
+            {
+              "texte": "Après un jour de soleil, il fait encore beau avec une probabilité de 0,8.",
+              "dit": "Après un jour de soleil, il fait encore beau avec une probabilité de zéro virgule huit.",
+              "montre": 1
+            },
+            {
+              "texte": "Après un jour de pluie, le soleil revient avec une probabilité de 0,4.",
+              "dit": "Après un jour de pluie, le soleil revient avec une probabilité de zéro virgule quatre.",
+              "montre": 2
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "titre": "La matrice de transition",
+          "fichier": "P · ligne = aujourd’hui, colonne = demain",
+          "elements": [
+            "            Soleil    Pluie",
+            "Soleil       0,8       0,2      (somme : 1)",
+            "Pluie        0,4       0,6      (somme : 1)",
+            "",
+            "loi au jour n :  p(n) = p(0) · P^n"
+          ],
+          "phrases": [
+            { "texte": "On range ces probabilités dans une matrice de transition, P.", "surligne": [0] },
+            { "texte": "Chaque ligne est une loi de probabilité : elle somme à 1.", "dit": "Chaque ligne est une loi de probabilité : elle somme à un.", "surligne": [1, 2] },
+            { "texte": "La loi au jour n s’obtient en multipliant n fois par P.", "dit": "La loi au jour n s’obtient en multipliant n fois par P.", "surligne": [4] }
+          ]
+        },
+        {
+          "type": "jauge",
+          "titre": "La loi stationnaire",
+          "elements": [
+            { "libelle": "Soleil", "valeur": 0.6667, "affiche": "2/3", "note": "π(S) = 0,4 / (0,2 + 0,4)" },
+            { "libelle": "Pluie", "valeur": 0.3333, "affiche": "1/3", "note": "π(P) = 0,2 / (0,2 + 0,4)" }
+          ],
+          "phrases": [
+            { "texte": "À long terme, la chaîne oublie son point de départ.", "montre": 0 },
+            { "texte": "Elle tend vers une loi stationnaire π, qui vérifie π P = π.", "dit": "Elle tend vers une loi stationnaire pi, qui vérifie : pi P égale pi.", "montre": 0 },
+            { "texte": "Ici : deux tiers de jours de soleil, un tiers de jours de pluie.", "montre": 2 }
+          ]
+        }
+      ]
+    }
+  ]
+}

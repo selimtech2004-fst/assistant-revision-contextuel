@@ -1,0 +1,87 @@
+WEBVTT - Le contexte U/P/E
+
+1
+00:00:00.500 --> 00:00:03.230
+Une application sensible
+au contexte adapte
+
+2
+00:00:03.230 --> 00:00:05.959
+son interface à la
+situation de l’étudiant.
+
+3
+00:00:06.009 --> 00:00:08.042
+Mais qu’appelle-t-on le contexte ?
+
+4
+00:00:08.342 --> 00:00:11.734
+Le modèle décrit le contexte
+selon trois dimensions.
+
+5
+00:00:11.784 --> 00:00:17.283
+L’utilisateur : son temps disponible,
+son échéance d’examen, ses préférences.
+
+6
+00:00:17.333 --> 00:00:21.272
+La plateforme : le terminal,
+la batterie et le réseau.
+
+7
+00:00:21.322 --> 00:00:25.196
+L’environnement : le lieu, le
+bruit, la vitesse et l’heure.
+
+8
+00:00:25.496 --> 00:00:28.625
+Chaque valeur vient d’un
+capteur, ici simulé.
+
+9
+00:00:28.675 --> 00:00:34.342
+Elle arrive brute, 82 décibels, puis elle
+est interprétée : le lieu est bruyant.
+
+10
+00:00:34.392 --> 00:00:38.572
+C’est cette interprétation qui fait
+changer l’écran : le son est coupé.
+
+11
+00:00:38.872 --> 00:00:42.749
+Chaque valeur porte aussi
+une confiance, entre 0 et 1.
+
+12
+00:00:42.799 --> 00:00:45.176
+Quand deux sources se contredisent,
+
+13
+00:00:45.176 --> 00:00:48.708
+le GPS et le Wi-Fi par
+exemple, la confiance baisse.
+
+14
+00:00:48.758 --> 00:00:51.811
+Sous 0,60, l’interface ne s’adapte pas :
+
+15
+00:00:51.811 --> 00:00:54.863
+elle reste sûre et demande où vous êtes.
+
+16
+00:00:55.163 --> 00:01:00.311
+À retenir : trois dimensions,
+utilisateur, plateforme et environnement.
+
+17
+00:01:00.361 --> 00:01:03.956
+Des mesures interprétées,
+chacune avec sa confiance.
+
+18
+00:01:04.006 --> 00:01:07.128
+Et sous le seuil, on demande
+plutôt que de deviner.

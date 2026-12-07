@@ -84,8 +84,14 @@
             (commencer)="commencer($event)"
             (mesCartes)="ouvrir('mes-cartes')"
             (telechargements)="ouvrir('telechargements')"
+            (video)="ouvrirVideo($event)"
             (fermer)="accueil()"
           />
+        }
+        @case ('video') {
+          @if (videoOuverte(); as v) {
+            <app-ecran-video class="vue" [attr.data-mode]="modeFeuille()" [papier]="modeFeuille() === 'standard'" [video]="v" [etape]="e" (fermer)="ouvrir('activites')" />
+          }
         }
         @case ('telechargements') {
           <app-ecran-telechargements class="vue" [attr.data-mode]="modeFeuille()" [papier]="modeFeuille() === 'standard'" (fermer)="ouvrir('activites')" />

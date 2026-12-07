@@ -1,0 +1,56 @@
+WEBVTT - Chaînes de Markov en une minute
+
+1
+00:00:00.500 --> 00:00:05.532
+Une chaîne de Markov décrit un système
+qui passe d’un état à l’autre, au hasard.
+
+2
+00:00:05.582 --> 00:00:09.975
+Sa propriété : l’avenir ne dépend
+que du présent, pas du passé.
+
+3
+00:00:10.275 --> 00:00:13.906
+Prenons la météo, avec deux
+états : Soleil et Pluie.
+
+4
+00:00:13.956 --> 00:00:19.467
+Après un jour de soleil, il fait encore
+beau avec une probabilité de 0,8.
+
+5
+00:00:19.517 --> 00:00:25.049
+Après un jour de pluie, le soleil
+revient avec une probabilité de 0,4.
+
+6
+00:00:25.349 --> 00:00:29.278
+On range ces probabilités dans
+une matrice de transition, P.
+
+7
+00:00:29.328 --> 00:00:32.721
+Chaque ligne est une loi de
+probabilité : elle somme à 1.
+
+8
+00:00:32.771 --> 00:00:36.685
+La loi au jour n s’obtient
+en multipliant n fois par P.
+
+9
+00:00:36.985 --> 00:00:40.168
+À long terme, la chaîne
+oublie son point de départ.
+
+10
+00:00:40.218 --> 00:00:44.746
+Elle tend vers une loi stationnaire
+π, qui vérifie π P = π.
+
+11
+00:00:44.796 --> 00:00:48.920
+Ici : deux tiers de jours de
+soleil, un tiers de jours de pluie.

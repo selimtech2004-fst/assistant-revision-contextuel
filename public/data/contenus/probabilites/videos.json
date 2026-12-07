@@ -1,0 +1,15 @@
+{
+  "videos": [
+    {
+      "id": "mp-v1",
+      "titre": "Chaînes de Markov en une minute",
+      "chapitre": 1,
+      "resume": "États, matrice de transition et loi stationnaire sur un exemple.",
+      "dureeS": 50,
+      "fichier": "videos/probabilites/markov.mp4",
+      "sousTitres": "videos/probabilites/markov.vtt",
+      "affiche": "videos/probabilites/markov.jpg",
+      "octets": 1558111
+    }
+  ]
+}

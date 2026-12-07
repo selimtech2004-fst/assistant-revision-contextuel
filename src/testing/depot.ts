@@ -9,6 +9,7 @@ import { Provider } from '@angular/core';
 import flashcardsJson from '../../public/data/contenus/flashcards.json';
 import matieresJson from '../../public/data/contenus/matieres.json';
 import qcmJson from '../../public/data/contenus/qcm.json';
+import videosJson from '../../public/data/contenus/videos.json';
 
 import { CanalDiffusion } from '../app/donnees/canal';
 import { FICHIERS_CONTENUS } from './contenus';
@@ -64,6 +65,7 @@ export function servirSuivi(http: HttpTestingController): void {
   for (const r of http.match('data/contenus/flashcards.json')) r.flush(structuredClone(flashcardsJson));
   for (const r of http.match('data/contenus/qcm.json')) r.flush(structuredClone(qcmJson));
   for (const r of http.match('data/contenus/matieres.json')) r.flush(structuredClone(matieresJson));
+  for (const r of http.match('data/contenus/videos.json')) r.flush(structuredClone(videosJson));
 }
 
 /**

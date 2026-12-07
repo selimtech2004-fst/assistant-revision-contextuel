@@ -27,7 +27,7 @@ import {
 } from '@angular/core';
 
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
-import { Ambiance, Correction, ModeVisuel, TypeActivite, TypeProposition } from '../../modele';
+import { Ambiance, Correction, ModeVisuel, TypeActivite, TypeProposition, Video } from '../../modele';
 import { SessionAnnales } from '../annales/session-annales';
 import { EcranActivites } from '../ecran-activites/ecran-activites';
 import { EcranAnnales } from '../ecran-annales/ecran-annales';
@@ -36,6 +36,7 @@ import { EcranFinSession } from '../ecran-fin-session/ecran-fin-session';
 import { EcranFlashcard } from '../ecran-flashcard/ecran-flashcard';
 import { EcranMesCartes } from '../ecran-mes-cartes/ecran-mes-cartes';
 import { EcranTelechargements } from '../ecran-telechargements/ecran-telechargements';
+import { EcranVideo } from '../ecran-video/ecran-video';
 import { EcranProfil } from '../ecran-profil/ecran-profil';
 import { EcranProgres } from '../ecran-progres/ecran-progres';
 import { EcranPourquoi } from '../ecran-pourquoi/ecran-pourquoi';
@@ -62,7 +63,8 @@ type Vue =
   | 'activites'
   | 'progres'
   | 'mes-cartes'
-  | 'telechargements';
+  | 'telechargements'
+  | 'video';
 
 /**
  * Activité ouverte (hors flashcards), figée à l'ouverture : un QCM rapide ouvert dans le bus reste à 5 questions
@@ -88,6 +90,7 @@ const VUES_ETROITES: readonly Vue[] = [
   'progres',
   'mes-cartes',
   'telechargements',
+  'video',
   'temps',
 ];
 
@@ -112,6 +115,7 @@ const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'temps', 'prof
     EcranProgres,
     EcranMesCartes,
     EcranTelechargements,
+    EcranVideo,
     EcranTemps,
   ],
   templateUrl: './ecran-etudiant.html',
@@ -155,6 +159,8 @@ export class EcranEtudiant {
   protected readonly trajet = computed(() => adaptationsDuTrajet(this.assistant.deroulement()));
   /** Activité ouverte hors flashcards : QCM, résumé, écoute, annales sur téléphone. */
   protected readonly activiteOuverte = signal<ActiviteOuverte | null>(null);
+  /** Vidéo ouverte depuis Activités. */
+  protected readonly videoOuverte = signal<Video | null>(null);
   /** Son interdit maintenant (bruit fort ou inconnu, contexte incertain, économie) : l'écoute s'arrête. */
   protected readonly interdictionAudio = computed(() => {
     const e = this.etape();
@@ -222,6 +228,11 @@ export class EcranEtudiant {
       const etroit = !this.propositionEcran() && VUES_ETROITES.includes(this.vue());
       untracked(() => this.assistant.signalerEcran({ correction, etroit }));
     });
+  }
+
+  protected ouvrirVideo(video: Video): void {
+    this.videoOuverte.set(video);
+    this.ouvrir('video');
   }
 
   protected ouvrir(vue: Vue): void {

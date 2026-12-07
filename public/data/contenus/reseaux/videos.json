@@ -1,0 +1,15 @@
+{
+  "videos": [
+    {
+      "id": "rx-v1",
+      "titre": "TCP : la fenêtre de congestion",
+      "chapitre": 4,
+      "resume": "Démarrage lent, évitement de congestion et réaction aux pertes.",
+      "dureeS": 51,
+      "fichier": "videos/reseaux/congestion-tcp.mp4",
+      "sousTitres": "videos/reseaux/congestion-tcp.vtt",
+      "affiche": "videos/reseaux/congestion-tcp.jpg",
+      "octets": 1688230
+    }
+  ]
+}

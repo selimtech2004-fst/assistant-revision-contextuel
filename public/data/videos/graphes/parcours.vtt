@@ -1,0 +1,67 @@
+WEBVTT - Parcours en largeur et en profondeur
+
+1
+00:00:00.500 --> 00:00:04.097
+Parcourir un graphe, c’est
+visiter chaque sommet une fois,
+
+2
+00:00:04.097 --> 00:00:06.020
+à partir d’un sommet de départ.
+
+3
+00:00:06.070 --> 00:00:09.415
+Deux stratégies : en
+largeur, ou en profondeur.
+
+4
+00:00:09.715 --> 00:00:15.015
+En largeur, on range les voisins dans
+une file : premier entré, premier sorti.
+
+5
+00:00:15.065 --> 00:00:19.072
+Depuis A, on visite B et C,
+les sommets à distance 1.
+
+6
+00:00:19.122 --> 00:00:24.142
+Puis D, E et F, à distance 2 :
+l’ordre suit la distance au départ.
+
+7
+00:00:24.442 --> 00:00:26.800
+En profondeur, on utilise une pile,
+
+8
+00:00:26.800 --> 00:00:29.899
+ou la récursion : on va
+le plus loin possible.
+
+9
+00:00:29.949 --> 00:00:33.114
+Depuis A, on descend vers B, puis vers D.
+
+10
+00:00:33.164 --> 00:00:38.355
+Bloqué en D, on remonte en B, on
+prend E, puis F, et C en dernier.
+
+11
+00:00:38.655 --> 00:00:43.094
+À retenir : une file pour la
+largeur, une pile pour la profondeur.
+
+12
+00:00:43.144 --> 00:00:47.575
+Les deux parcours coûtent O(n
++ m) : sommets plus arêtes.
+
+13
+00:00:47.625 --> 00:00:50.056
+Et le parcours en largeur donne, en prime,
+
+14
+00:00:50.056 --> 00:00:52.544
+les plus courts chemins
+en nombre d’arêtes.

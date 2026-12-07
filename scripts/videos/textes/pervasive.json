@@ -1,0 +1,498 @@
+{
+  "matiere": "pervasive",
+  "entete": "INFORMATIQUE PERVASIVE",
+  "videos": [
+    {
+      "id": "ip-v1",
+      "nom": "contexte-upe",
+      "titre": "Le contexte U/P/E",
+      "chapitre": 8,
+      "diapos": [
+        {
+          "type": "titre",
+          "titre": "Le contexte U/P/E",
+          "sousTitre": "Utilisateur · Plateforme · Environnement",
+          "phrases": [
+            {
+              "texte": "Une application sensible au contexte adapte son interface à la situation de l’étudiant."
+            },
+            {
+              "texte": "Mais qu’appelle-t-on le contexte ?"
+            }
+          ]
+        },
+        {
+          "type": "cartes",
+          "titre": "Trois dimensions",
+          "elements": [
+            {
+              "lettre": "U",
+              "titre": "Utilisateur",
+              "lignes": [
+                "Temps libre : 22 min",
+                "Examen dans 3 jours",
+                "Préférence : visuel",
+                "Cours à 09:00"
+              ]
+            },
+            {
+              "lettre": "P",
+              "titre": "Plateforme",
+              "lignes": [
+                "Téléphone",
+                "Batterie : 22 %",
+                "Réseau : 4G"
+              ]
+            },
+            {
+              "lettre": "E",
+              "titre": "Environnement",
+              "lignes": [
+                "Lieu : bus",
+                "Bruit : 82 dB",
+                "Vitesse : 25 km/h",
+                "Heure : 08:42"
+              ]
+            }
+          ],
+          "phrases": [
+            {
+              "texte": "Le modèle décrit le contexte selon trois dimensions.",
+              "montre": 0
+            },
+            {
+              "texte": "L’utilisateur : son temps disponible, son échéance d’examen, ses préférences.",
+              "montre": 1
+            },
+            {
+              "texte": "La plateforme : le terminal, la batterie et le réseau.",
+              "montre": 2
+            },
+            {
+              "texte": "L’environnement : le lieu, le bruit, la vitesse et l’heure.",
+              "montre": 3
+            }
+          ]
+        },
+        {
+          "type": "chaine",
+          "titre": "De la mesure à l’écran",
+          "elements": [
+            {
+              "etiquette": "Capteur",
+              "titre": "Microphone",
+              "texte": "82 dB, mesuré à 08:42"
+            },
+            {
+              "etiquette": "Interprétation",
+              "titre": "Lieu bruyant",
+              "texte": "seuil : 70 dB"
+            },
+            {
+              "etiquette": "Adaptation",
+              "titre": "Son coupé",
+              "texte": "activités visuelles en tête"
+            }
+          ],
+          "pied": "Même chemin pour la vitesse : 25 km/h → en déplacement → mode transport.",
+          "phrases": [
+            {
+              "texte": "Chaque valeur vient d’un capteur, ici simulé.",
+              "montre": 1
+            },
+            {
+              "texte": "Elle arrive brute, 82 décibels, puis elle est interprétée : le lieu est bruyant.",
+              "dit": "Elle arrive brute, quatre-vingt-deux décibels, puis elle est interprétée : le lieu est bruyant.",
+              "montre": 2
+            },
+            {
+              "texte": "C’est cette interprétation qui fait changer l’écran : le son est coupé.",
+              "montre": 3
+            }
+          ]
+        },
+        {
+          "type": "jauge",
+          "titre": "Chaque valeur a une confiance",
+          "seuil": 0.6,
+          "elements": [
+            {
+              "libelle": "Bruit",
+              "valeur": 0.9,
+              "note": "micro · mesure directe"
+            },
+            {
+              "libelle": "Lieu (GPS seul)",
+              "valeur": 0.7,
+              "note": "GPS : campus"
+            },
+            {
+              "libelle": "Lieu, sources en désaccord",
+              "valeur": 0.42,
+              "note": "Wi-Fi : maison · 0,70 × 0,6"
+            }
+          ],
+          "phrases": [
+            {
+              "texte": "Chaque valeur porte aussi une confiance, entre 0 et 1.",
+              "dit": "Chaque valeur porte aussi une confiance, entre zéro et un.",
+              "montre": 2
+            },
+            {
+              "texte": "Quand deux sources se contredisent, le GPS et le Wi-Fi par exemple, la confiance baisse.",
+              "dit": "Quand deux sources se contredisent, le G P S et le wifi par exemple, la confiance baisse.",
+              "montre": 3
+            },
+            {
+              "texte": "Sous 0,60, l’interface ne s’adapte pas : elle reste sûre et demande où vous êtes.",
+              "dit": "Sous zéro virgule soixante, l’interface ne s’adapte pas : elle reste sûre et demande où vous êtes.",
+              "montre": 3
+            }
+          ]
+        },
+        {
+          "type": "puces",
+          "titre": "À retenir",
+          "elements": [
+            "Utilisateur, plateforme, environnement",
+            "Des mesures brutes, puis interprétées",
+            "Une confiance pour chaque valeur",
+            "Sous 0,60 : pas d’adaptation, une question"
+          ],
+          "phrases": [
+            {
+              "texte": "À retenir : trois dimensions, utilisateur, plateforme et environnement.",
+              "montre": 1
+            },
+            {
+              "texte": "Des mesures interprétées, chacune avec sa confiance.",
+              "montre": 3
+            },
+            {
+              "texte": "Et sous le seuil, on demande plutôt que de deviner.",
+              "montre": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ip-v2",
+      "nom": "regles-eca",
+      "titre": "Les règles ECA",
+      "chapitre": 11,
+      "diapos": [
+        {
+          "type": "titre",
+          "titre": "Les règles ECA",
+          "sousTitre": "Événement · Condition · Action",
+          "phrases": [
+            {
+              "texte": "Comment l’application décide-t-elle de changer d’écran ?"
+            },
+            {
+              "texte": "Avec des règles ECA : événement, condition, action.",
+              "dit": "Avec des règles E C A : événement, condition, action."
+            }
+          ]
+        },
+        {
+          "type": "chaine",
+          "titre": "Une règle, trois parties",
+          "elements": [
+            {
+              "etiquette": "Événement",
+              "titre": "Vitesse mise à jour",
+              "texte": "le capteur renvoie une nouvelle valeur"
+            },
+            {
+              "etiquette": "Condition",
+              "titre": "Vitesse > 15 km/h",
+              "texte": "pendant 30 s, contexte fiable"
+            },
+            {
+              "etiquette": "Action",
+              "titre": "Mode transport",
+              "texte": "une colonne, gros boutons, activités courtes"
+            }
+          ],
+          "pied": "R1 « En déplacement » · initiative du système · +40 flashcards",
+          "phrases": [
+            {
+              "texte": "Prenons la règle R1, « En déplacement ».",
+              "dit": "Prenons la règle R 1, en déplacement.",
+              "montre": 0
+            },
+            {
+              "texte": "Elle attend un événement : la vitesse vient d’être mise à jour.",
+              "montre": 1
+            },
+            {
+              "texte": "Elle vérifie une condition : plus de 15 km/h pendant 30 secondes.",
+              "dit": "Elle vérifie une condition : plus de quinze kilomètres-heure pendant trente secondes.",
+              "montre": 2
+            },
+            {
+              "texte": "Alors elle agit : mode transport, une colonne et de gros boutons.",
+              "montre": 3
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "titre": "Les règles sont des données",
+          "fichier": "public/data/rules.json",
+          "elements": [
+            "{",
+            "  \"id\": \"R1\",",
+            "  \"nom\": \"En déplacement\",",
+            "  \"active\": true,",
+            "  \"evenement\": \"vitesse-mise-a-jour\",",
+            "  \"conditions\": [",
+            "    { \"variable\": \"vitesseKmh\", \"operateur\": \">\", \"valeur\": 15 }",
+            "  ],",
+            "  \"pendantS\": 30,",
+            "  \"action\": \"mode-transport\",",
+            "  \"poids\": [{ \"type\": \"flashcards\", \"points\": 40 }],",
+            "  \"exclut\": [\"annales\"]",
+            "}"
+          ],
+          "phrases": [
+            {
+              "texte": "Ces règles sont écrites dans un fichier JSON, pas dans le code.",
+              "dit": "Ces règles sont écrites dans un fichier jason, pas dans le code.",
+              "surligne": [4, 5, 6, 7, 8, 9]
+            },
+            {
+              "texte": "On peut en désactiver une, ou en ajouter une, sans recompiler l’application.",
+              "surligne": [3]
+            }
+          ]
+        },
+        {
+          "type": "barres",
+          "titre": "Score et exclusions · bus, 08:42",
+          "max": 80,
+          "elements": [
+            {
+              "libelle": "Flashcards",
+              "valeur": 80,
+              "detail": "R1 +40 · R1b +20 · mobile +20"
+            },
+            {
+              "libelle": "QCM",
+              "valeur": 30,
+              "detail": "R5 +30 · examen dans 3 jours"
+            },
+            {
+              "libelle": "Annales",
+              "exclue": "R1 : en déplacement"
+            },
+            {
+              "libelle": "Résumé audio",
+              "exclue": "bruit trop fort (82 dB)"
+            }
+          ],
+          "phrases": [
+            {
+              "texte": "Chaque règle déclenchée ajoute un poids à une activité.",
+              "montre": 1
+            },
+            {
+              "texte": "Dans le bus, les flashcards cumulent 80 points : elles passent en tête.",
+              "dit": "Dans le bus, les flashcards cumulent quatre-vingts points : elles passent en tête.",
+              "montre": 2
+            },
+            {
+              "texte": "D’autres activités sont exclues : les annales, trop longues, et l’audio, dans un bus bruyant.",
+              "montre": 4
+            }
+          ]
+        },
+        {
+          "type": "puces",
+          "titre": "Expliquer et annuler",
+          "elements": [
+            "Pourquoi ? : la règle, les valeurs, le score",
+            "Annuler : l’effet disparaît jusqu’à la fin de la règle",
+            "Contexte incertain : aucune règle ne se déclenche"
+          ],
+          "phrases": [
+            {
+              "texte": "Enfin, toute adaptation forte s’explique : le bouton Pourquoi montre la règle, les valeurs et le score.",
+              "montre": 1
+            },
+            {
+              "texte": "Et elle s’annule d’un geste, jusqu’à la fin de la règle.",
+              "montre": 2
+            },
+            {
+              "texte": "Si le contexte est incertain, aucune règle ne se déclenche.",
+              "montre": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ip-v3",
+      "nom": "hysteresis-confiance",
+      "titre": "Hystérésis et confiance",
+      "chapitre": 10,
+      "diapos": [
+        {
+          "type": "titre",
+          "titre": "Hystérésis et confiance",
+          "sousTitre": "Un écran stable, même quand les capteurs bougent",
+          "phrases": [
+            {
+              "texte": "Un capteur bouge sans arrêt."
+            },
+            {
+              "texte": "Si l’interface suivait chaque mesure, elle changerait d’écran toutes les dix secondes."
+            }
+          ]
+        },
+        {
+          "type": "courbe",
+          "titre": "Deux seuils pour la vitesse",
+          "axeX": {
+            "max": 16,
+            "pas": 2,
+            "unite": "minutes"
+          },
+          "axeY": {
+            "max": 30,
+            "graduations": [0, 5, 15, 30],
+            "unite": "km/h"
+          },
+          "series": [
+            {
+              "points": [[0, 4], [1, 5], [2, 4], [2.6, 6], [3, 18], [3.5, 24], [4.2, 27], [5, 22], [5.8, 26], [6.6, 23], [7.4, 25], [8, 12], [8.2, 3], [8.9, 2], [9.1, 14], [9.5, 23], [10.2, 26], [10.8, 21], [11.4, 9], [11.8, 3], [12.4, 2], [13.2, 3], [14, 2], [15, 1], [16, 0]],
+              "montre": 1
+            }
+          ],
+          "lignes": [
+            {
+              "valeur": 15,
+              "etiquette": "entrée : > 15 km/h pendant 30 s",
+              "couleur": "bleu",
+              "montre": 2
+            },
+            {
+              "valeur": 5,
+              "etiquette": "sortie : < 5 km/h pendant 2 min",
+              "couleur": "rouge",
+              "pointille": true,
+              "montre": 3
+            }
+          ],
+          "zones": [
+            {
+              "de": 3.5,
+              "a": 14,
+              "etiquette": "MODE TRANSPORT",
+              "montre": 3
+            }
+          ],
+          "reperes": [
+            {
+              "t": 8.55,
+              "v": 2.5,
+              "texte": "feu rouge · 40 s : maintenu",
+              "montre": 4
+            }
+          ],
+          "phrases": [
+            {
+              "texte": "Prenons la vitesse pendant le trajet en bus.",
+              "montre": 1
+            },
+            {
+              "texte": "On entre en mode transport au-dessus de 15 km/h, pendant 30 secondes.",
+              "dit": "On entre en mode transport au-dessus de quinze kilomètres-heure, pendant trente secondes.",
+              "montre": 2
+            },
+            {
+              "texte": "Mais on n’en sort qu’en dessous de 5 km/h, pendant 2 minutes.",
+              "dit": "Mais on n’en sort qu’en dessous de cinq kilomètres-heure, pendant deux minutes.",
+              "montre": 3
+            },
+            {
+              "texte": "Au feu rouge, le bus s’arrête 40 secondes : l’écran ne bouge pas. C’est l’hystérésis.",
+              "dit": "Au feu rouge, le bus s’arrête quarante secondes : l’écran ne bouge pas. C’est l’hystérésis.",
+              "montre": 4
+            }
+          ]
+        },
+        {
+          "type": "jauge",
+          "titre": "Quand les capteurs doutent · 08:53",
+          "seuil": 0.6,
+          "elements": [
+            {
+              "libelle": "GPS : campus",
+              "valeur": 0.7,
+              "note": "position imprécise"
+            },
+            {
+              "libelle": "Wi-Fi : maison",
+              "valeur": 0.8,
+              "note": "réseau de la maison"
+            },
+            {
+              "libelle": "Lieu retenu",
+              "valeur": 0.42,
+              "note": "désaccord : 0,70 × 0,6"
+            }
+          ],
+          "phrases": [
+            {
+              "texte": "Deuxième garde-fou : la confiance.",
+              "montre": 0
+            },
+            {
+              "texte": "À 08:53, le GPS indique le campus, mais le Wi-Fi indique la maison.",
+              "dit": "À huit heures cinquante-trois, le G P S indique le campus, mais le wifi indique la maison.",
+              "montre": 2
+            },
+            {
+              "texte": "La confiance du lieu tombe de 0,70 à 0,42.",
+              "dit": "La confiance du lieu tombe de zéro virgule soixante-dix à zéro virgule quarante-deux.",
+              "montre": 3
+            },
+            {
+              "texte": "Sous le seuil de 0,60, rien ne s’adapte : l’application demande où vous êtes.",
+              "dit": "Sous le seuil de zéro virgule soixante, rien ne s’adapte : l’application demande où vous êtes.",
+              "montre": 3
+            }
+          ]
+        },
+        {
+          "type": "puces",
+          "titre": "À retenir",
+          "elements": [
+            "Entrée : > 15 km/h pendant 30 s",
+            "Sortie : < 5 km/h pendant 2 min",
+            "Confiance < 0,60 : affichage sûr et question",
+            "Stable au feu rouge, prudent dans le doute"
+          ],
+          "phrases": [
+            {
+              "texte": "À retenir : un seuil pour entrer, un autre pour sortir, chacun avec sa durée.",
+              "montre": 2
+            },
+            {
+              "texte": "Et une confiance minimale avant toute adaptation.",
+              "montre": 3
+            },
+            {
+              "texte": "Ainsi, l’écran reste stable, et il ne se trompe pas en silence.",
+              "montre": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

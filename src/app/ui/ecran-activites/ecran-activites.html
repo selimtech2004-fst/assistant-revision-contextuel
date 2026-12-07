@@ -56,10 +56,36 @@
       <span class="icone-boite"><app-icone nom="telecharger" [taille]="22" [trait]="1.8" /></span>
       <span class="texte">
         <span class="titre">Téléchargements</span>
-        <span class="detail">Réviser sans réseau : télécharger ou supprimer une matière</span>
+        <span class="detail">Réviser sans réseau : matières et vidéos, à télécharger ou supprimer</span>
       </span>
       <app-icone nom="fleche" [taille]="18" />
     </button>
+  }
+
+  @if (videos().length) {
+    <section aria-labelledby="videos-titre" class="catalogue">
+      <h2 id="videos-titre" class="titre-section">Vidéos</h2>
+      @for (l of videos(); track l.video.id) {
+        @if (l.indisponible) {
+          <div class="activite indisponible" aria-disabled="true">
+            <span class="icone-boite"><app-icone nom="video" [taille]="22" [trait]="1.8" /></span>
+            <span class="texte">
+              <span class="titre">{{ l.video.titre }}</span>
+              <span class="mono raison">{{ l.detail }}</span>
+            </span>
+          </div>
+        } @else {
+          <button type="button" class="activite" (click)="video.emit(l.video)">
+            <span class="icone-boite"><app-icone nom="video" [taille]="22" [trait]="1.8" /></span>
+            <span class="texte">
+              <span class="titre">{{ l.video.titre }}</span>
+              <span class="detail">{{ l.detail }}</span>
+            </span>
+            <app-icone nom="fleche" [taille]="18" />
+          </button>
+        }
+      }
+    </section>
   }
 
   <section aria-labelledby="catalogue-titre" class="catalogue">

@@ -1,0 +1,69 @@
+WEBVTT - TCP : la fenêtre de congestion
+
+1
+00:00:00.500 --> 00:00:03.165
+TCP ne connaît pas la capacité du réseau :
+
+2
+00:00:03.165 --> 00:00:05.639
+il la découvre en augmentant son débit.
+
+3
+00:00:05.689 --> 00:00:10.826
+Pour cela, il règle une fenêtre
+de congestion, notée cwnd.
+
+4
+00:00:11.126 --> 00:00:13.918
+Au démarrage lent, la fenêtre double à
+
+5
+00:00:13.918 --> 00:00:17.005
+chaque aller-retour : 1, 2, 4, 8 segments.
+
+6
+00:00:17.055 --> 00:00:20.533
+Au seuil, ssthresh, TCP passe
+en évitement de congestion :
+
+7
+00:00:20.533 --> 00:00:22.691
+un segment de plus par aller-retour.
+
+8
+00:00:22.741 --> 00:00:25.550
+Trois accusés de réception
+dupliqués signalent
+
+9
+00:00:25.550 --> 00:00:28.237
+une perte : la fenêtre
+est divisée par deux.
+
+10
+00:00:28.287 --> 00:00:33.322
+D’où les dents de scie : augmentation
+additive, diminution multiplicative.
+
+11
+00:00:33.622 --> 00:00:36.683
+Avec trois ACK dupliqués, TCP Reno divise
+
+12
+00:00:36.683 --> 00:00:39.893
+la fenêtre par deux et
+retransmet aussitôt.
+
+13
+00:00:39.943 --> 00:00:42.434
+Si le délai expire, c’est plus grave :
+
+14
+00:00:42.434 --> 00:00:45.713
+la fenêtre repart à un
+segment, en démarrage lent.
+
+15
+00:00:45.763 --> 00:00:49.860
+Le débit vaut à peu près la fenêtre
+divisée par le temps d’aller-retour.

@@ -1,0 +1,235 @@
+/* Écran Vidéo : lecteur, sous-titres, commandes (le reste : feuille-commune.css). Uniquement des variables. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notes:empty {
+  display: none;
+}
+
+.note-video {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.note-video.avertissement {
+  border-color: var(--alerte-texte);
+  background: var(--alerte-fond);
+  color: var(--alerte-texte);
+}
+
+.lien {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Lecteur (16:9), bandes noires et sous-titres de couleur constante dans tous les modes */
+/* Le cadre garde son 16:9 : il ne rétrécit pas dans la colonne, et sa hauteur reste sous 58 % de l’écran : les commandes restent visibles. */
+.cadre-video {
+  position: relative;
+  display: flex;
+  flex: none;
+  width: 100%;
+  max-width: calc(58dvh * 16 / 9);
+  margin-inline: auto;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--encre);
+  color: var(--papier);
+  text-align: center;
+}
+
+.lecteur {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--encre);
+  cursor: pointer;
+}
+
+.sous-titre {
+  position: absolute;
+  right: 6%;
+  bottom: 7%;
+  left: 6%;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 88%;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--voile);
+  color: var(--papier);
+  font-size: clamp(14px, 3.6cqi, 22px);
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: pre-line;
+  pointer-events: none;
+}
+
+.cadre-video.indisponible,
+.cadre-video.masquee {
+  padding: 20px;
+  border: 1px solid var(--bordure);
+}
+
+.cadre-video.masquee {
+  background: var(--surface);
+  color: var(--texte);
+}
+
+.cadre-video p {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.cadre-video .principal {
+  padding: 0 18px;
+}
+
+/* Commandes */
+.commandes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ligne-temps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.commande {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--texte);
+}
+
+.commande.principale {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.position {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.horloge {
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ligne-reglages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vitesses {
+  display: flex;
+  gap: 4px;
+}
+
+.vitesse {
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vitesse[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.bascule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bascule[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.aide-clavier,
+.poids {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 12px;
+}
+
+.a-ajouter code {
+  font-family: var(--police-mesure);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* Le toucher n'a pas de clavier : l'aide est inutile sur téléphone. */
+@media (pointer: coarse) {
+  .aide-clavier {
+    display: none;
+  }
+}
