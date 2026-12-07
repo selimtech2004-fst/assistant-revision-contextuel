@@ -30,9 +30,7 @@ export class EcranPourquoi {
 
   protected readonly configuration = computed(() => this.etape().configuration);
   protected readonly explication = computed(() => this.configuration().pourquoi);
-  protected readonly heure = computed(() => this.etape().contexte.heure.slice(0, 5));
   /** La feuille reste claire au-dessus du mode transport, comme sur la maquette ; le soir garde ses couleurs. */
-  protected readonly modeFeuille = computed(() => (this.configuration().mode === 'soir' ? 'soir' : 'standard'));
 
   protected readonly titre = computed(() => {
     const a = this.action();

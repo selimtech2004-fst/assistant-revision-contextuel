@@ -79,10 +79,16 @@ export class EcranTransport {
     const n = this.seance.su() + this.seance.aRevoir();
     return n ? `${n} réponse${n > 1 ? 's' : ''} en attente d'envoi` : 'reprendra au retour du réseau';
   });
+  /** Barre du bas : l'état réel du son (haut-parleur, ou barré avec les sous-titres), l'économie, le hors ligne. */
   protected readonly bandeau = computed<{ icone: NomIcone; texte: string }[]>(() => {
     const c = this.configuration();
     return [
-      { icone: 'son-coupe', texte: c.son ? 'Son actif' : 'Son coupé' },
+      ...(c.son
+        ? [{ icone: 'son' as NomIcone, texte: 'Son actif' }]
+        : [
+            { icone: 'son-coupe' as NomIcone, texte: 'Son coupé' },
+            { icone: 'sous-titres' as NomIcone, texte: 'Sous-titres' },
+          ]),
       c.economie ? { icone: 'batterie', texte: 'Économie' } : { icone: 'texte', texte: 'Texte agrandi' },
       c.horsLigne ? { icone: 'local', texte: 'Local' } : { icone: 'main', texte: 'Cibles larges' },
     ];

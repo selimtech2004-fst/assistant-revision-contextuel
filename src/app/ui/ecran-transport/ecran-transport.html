@@ -134,7 +134,7 @@
   }
 </div>
 
-<div class="reglages" aria-label="Réglages du mode transport">
+<div class="reglages" role="status" aria-label="Réglages du mode transport">
   @for (b of bandeau(); track b.texte) {
     <span><app-icone [nom]="b.icone" [taille]="20" />{{ b.texte }}</span>
   }

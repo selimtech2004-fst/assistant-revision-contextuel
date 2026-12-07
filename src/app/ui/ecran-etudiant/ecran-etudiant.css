@@ -6,6 +6,7 @@
 }
 
 .ecran {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -13,6 +14,36 @@
   container: coque / inline-size;
   background: var(--fond);
   color: var(--texte);
+}
+
+/* L'écran en cours et son bandeau ; inerte derrière une fenêtre. */
+.plan {
+  display: contents;
+}
+
+/*
+ * Fenêtre : l'écran en cours reste derrière, assombri par le voile ; la feuille prend les couleurs du mode actif
+ * (data-mode de la fenêtre), hachurée en haut hors ligne.
+ */
+.fenetre {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--voile);
+  color: var(--texte);
+  animation: apparition-voile var(--duree-apparition) ease-out;
+}
+
+.fenetre > .vue {
+  animation: none;
+}
+
+@keyframes apparition-voile {
+  from {
+    background: transparent;
+  }
 }
 
 /* Chaque nouvel écran apparaît en douceur (durée nulle en mode économie). */

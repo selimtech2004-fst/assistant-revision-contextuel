@@ -1,7 +1,8 @@
 /*
- * Maquette EcranIncertain : la feuille monte sur un affichage sûr voilé. Uniquement des variables.
- * Tout l'écran défile d'un bloc (la feuille ne défile pas seule) : le haut de la question reste toujours atteignable,
- * même sur un écran court. Ordinateur (conteneur ≥ 760 px) : deux colonnes, capteurs à gauche, question à droite.
+ * Maquette EcranIncertain : la feuille monte sur l'écran en cours, voilé par la coque (fenêtre aux couleurs du mode
+ * actif). Uniquement des variables. Toute la fenêtre défile d'un bloc (la feuille ne défile pas seule) : le haut de la
+ * question reste toujours atteignable, même sur un écran court. Ordinateur (conteneur ≥ 760 px) : deux cartes, les
+ * capteurs à gauche, la question à droite.
  */
 :host {
   display: flex;
@@ -17,37 +18,12 @@
   flex-direction: column;
   box-sizing: border-box;
   min-height: 100%;
-  background: var(--encre);
+  padding-top: 24px;
 }
 
+/* Sur téléphone, l'affichage sûr est l'écran voilé derrière : la carte des capteurs ne sert que sur ordinateur. */
 .dessous {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 16px;
-  box-sizing: border-box;
-  /* Plus court sur un petit écran, pour laisser la place à la question. */
-  height: min(268px, 30vh);
-  min-height: 150px;
-  padding: 22px 20px 0 60px;
-  color: var(--encre);
-  opacity: 0.42;
-  overflow: hidden;
-}
-
-.puces {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.puces span {
-  padding: 4px 8px;
-  border: 1px solid var(--bordure);
-  border-radius: 4px;
-  background: var(--papier);
+  display: none;
 }
 
 .dessous-titre {
@@ -57,16 +33,9 @@
 }
 
 .dessous-texte {
+  color: var(--texte-secondaire);
   font-size: 15px;
   line-height: 1.5;
-}
-
-.dessous-carte {
-  flex: none;
-  height: 70px;
-  border: 1px solid var(--bordure);
-  border-radius: 6px;
-  background: var(--papier);
 }
 
 /* Capteurs et motifs : seulement sur ordinateur. */
@@ -77,10 +46,10 @@
 
 .feuille {
   display: flex;
-  flex: 1 0 auto;
+  flex: none;
   flex-direction: column;
   gap: 14px;
-  margin-top: -20px;
+  margin-top: auto;
   padding: 10px 20px 16px;
   border-radius: 20px 20px 0 0;
   background: var(--fond);
@@ -257,31 +226,27 @@ legend {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(400px, 520px);
     align-items: start;
-    gap: 40px;
+    gap: 24px;
     width: 100%;
     max-width: 1120px;
     min-height: auto;
-    margin: 0 auto;
-    padding: 48px 40px;
-    background: transparent;
+    margin: auto;
+    padding: 40px;
   }
 
   .dessous {
-    height: auto;
-    min-height: 0;
-    padding: 0 0 0 28px;
-    background: transparent;
-    color: var(--texte);
-    opacity: 1;
-    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 28px;
+    border: 1px solid var(--bordure);
+    border-radius: 16px;
+    background: var(--fond);
+    box-shadow: var(--ombre-fiche);
   }
 
   .dessous-titre {
-    font-size: 40px;
-  }
-
-  .dessous-carte {
-    display: none;
+    font-size: 34px;
   }
 
   .capteurs {
@@ -350,7 +315,7 @@ legend {
     padding: 24px 28px 18px;
     border: 1px solid var(--bordure);
     border-radius: 16px;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+    box-shadow: var(--ombre-fiche);
   }
 
   .poignee {

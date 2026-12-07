@@ -418,7 +418,8 @@
 .reglages {
   display: grid;
   flex: none;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   height: 64px;
   border-top: 1px solid var(--bordure-douce);
 }

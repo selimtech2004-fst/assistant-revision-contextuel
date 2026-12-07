@@ -1,11 +1,4 @@
-<button type="button" class="voile" aria-label="Fermer l'explication" (click)="fermer.emit()">
-  <span class="mini-entete" [class.transport]="configuration().mode === 'transport'">
-    <span>{{ configuration().mode === 'transport' ? 'MODE TRANSPORT' : 'ACCUEIL' }}</span>
-    <span class="mono">{{ heure() }}</span>
-  </span>
-</button>
-
-<section class="feuille" role="dialog" aria-labelledby="pourquoi-titre" [attr.data-mode]="modeFeuille()">
+<section class="feuille" role="dialog" aria-modal="true" aria-labelledby="pourquoi-titre">
   <span class="poignee" aria-hidden="true"></span>
 
   <div class="contenu">

@@ -32,6 +32,11 @@ describe('écran de l’étudiant', () => {
   const vue = () => ecran.querySelector('.vue')?.tagName.toLowerCase() ?? null;
   const texte = (s: string) => ecran.querySelector(s)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const textes = (s: string) => [...ecran.querySelectorAll(s)].map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
+  /** Noms des icônes sous `s`. */
+  const icones = (s: string) => [...ecran.querySelectorAll(`${s} app-icone`)].map((i) => i.getAttribute('data-icone'));
+  /** La fenêtre ouverte : thème, et l'écran derrière, toujours affiché mais inerte. */
+  const fenetre = () => ecran.querySelector<HTMLElement>('.fenetre');
+  const derriere = () => ecran.querySelector('.plan > .vue')?.tagName.toLowerCase() ?? null;
   const bouton = (libelle: string) =>
     [...ecran.querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => b.textContent?.replace(/\s+/g, ' ').trim().startsWith(libelle) || b.getAttribute('aria-label') === libelle,
@@ -102,11 +107,49 @@ describe('écran de l’étudiant', () => {
     expect(texte('.sous-titre')).toBe('10 cartes · adaptation dynamique');
     expect(textes('.tableau div')).toEqual(['PROCHAIN COURS09:00', 'DURÉE CONSEILLÉE10 MIN']);
     expect(texte('.autre')).toBe('Autre option : QCM rapide 5 min');
-    expect(textes('.reglages span')).toEqual(['Son coupé', 'Texte agrandi', 'Cibles larges']);
+    // 82 dB : son coupé (haut-parleur barré) et sous-titres.
+    expect(textes('.reglages span')).toEqual(['Son coupé', 'Sous-titres', 'Texte agrandi', 'Cibles larges']);
+    expect(icones('.reglages')).toEqual(['son-coupe', 'sous-titres', 'texte', 'main']);
     expect(textes('.paire button')).toEqual(['Pourquoi ?', 'Annuler']);
     await cliquer('Annuler : Affichage standard');
     expect(racine().dataset['mode']).toBe('standard');
     expect(vue()).toBe('app-ecran-standard');
+  });
+
+  it('transport : la barre du bas suit le son réel ; « Calme » dans « Corriger » remet le haut-parleur, sans quitter le bus', async () => {
+    await ouvrir(s1Json, 2);
+    expect(icones('.reglages')[0]).toBe('son-coupe');
+    await cliquer('Modifier le contexte détecté');
+    expect(fenetre()!.dataset['mode']).toBe('transport');
+    expect(derriere()).toBe('app-ecran-transport');
+    await cliquer('Calme');
+    await cliquer('Confirmer');
+    expect(fenetre()).toBeNull();
+    expect(vue()).toBe('app-ecran-transport');
+    expect(service.configuration()?.son).toBe(true);
+    expect(textes('.reglages span')).toEqual(['Son actif', 'Texte agrandi', 'Cibles larges']);
+    expect(icones('.reglages')).toEqual(['son', 'texte', 'main']);
+    expect(texte('.encadre p')).toBe('Trajet détecté : écran simplifié, activités courtes.');
+  });
+
+  it('fenêtres aux couleurs du mode : « Combien de temps ? » en transport hors ligne (bande hachurée), fermée par le voile ou Échap', async () => {
+    await ouvrir(s1Json, 4);
+    await cliquer('Combien de temps ?');
+    expect(fenetre()!.dataset['mode']).toBe('transport');
+    expect(fenetre()!.hasAttribute('data-hors-ligne')).toBe(true);
+    expect(derriere()).toBe('app-ecran-transport');
+    // Un clic dans la feuille ne ferme rien ; un clic sur le voile, si.
+    ecran.querySelector<HTMLElement>('.fenetre [role="dialog"] h1')!.click();
+    await fixture.whenStable();
+    expect(fenetre()).not.toBeNull();
+    fenetre()!.click();
+    await fixture.whenStable();
+    expect(fenetre()).toBeNull();
+    expect(ecran.querySelector('.plan')!.hasAttribute('inert')).toBe(false);
+    await cliquer('Combien de temps ?');
+    fenetre()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(fenetre()).toBeNull();
   });
 
   it('« Combien de temps avez-vous ? » : 5, 10, 15, 20 min ; règle le temps disponible, reclasse, et répond toujours', async () => {
@@ -134,7 +177,10 @@ describe('écran de l’étudiant', () => {
     await ouvrir(s1Json, 2);
     await cliquer('Pourquoi ?');
     expect(vue()).toBe('app-ecran-pourquoi');
-    expect(ecran.querySelector('.feuille')!.getAttribute('data-mode')).toBe('standard');
+    // Fenêtre aux couleurs du mode actif, au-dessus de l'écran transport voilé (jamais un autre écran).
+    expect(fenetre()!.dataset['mode']).toBe('transport');
+    expect(derriere()).toBe('app-ecran-transport');
+    expect(ecran.querySelector('.plan')!.hasAttribute('inert')).toBe(true);
     expect(texte('.feuille h1')).toBe('Pourquoi le mode transport ?');
     expect(textes('.titres .discret')).toEqual([
       'Règle R1 · 08:42 · décidé par le système',
@@ -233,11 +279,17 @@ describe('écran de l’étudiant', () => {
       'Synchronisation',
     ]);
     expect(indisponibles.every((e) => e.classList.contains('indisponible') && e.getAttribute('aria-disabled') === 'true')).toBe(true);
-    expect(textes('.reglages span')).toEqual(['Son coupé', 'Texte agrandi', 'Local']);
+    expect(textes('.reglages span')).toEqual(['Son coupé', 'Sous-titres', 'Texte agrandi', 'Local']);
   });
 
-  it('08:53 : contexte incertain, « Où êtes-vous ? » remplace l’écran, Campus suggéré par le GPS', async () => {
+  it('08:53 : contexte incertain, « Où êtes-vous ? » au-dessus de l’affichage sûr, Campus suggéré par le GPS', async () => {
     await ouvrir(s1Json, 6);
+    expect(vue()).toBe('app-ecran-question');
+    expect(fenetre()!.dataset['mode']).toBe('standard');
+    expect(derriere()).toBe('app-ecran-standard');
+    // La question attend une réponse : le voile ne la ferme pas.
+    fenetre()!.click();
+    await fixture.whenStable();
     expect(vue()).toBe('app-ecran-question');
     expect(texte('.etiquette')).toBe('CONTEXTE INCERTAIN · CONFIANCE 0,42');
     expect(texte('.choix')).toBe('Campus suggéré par le GPS');

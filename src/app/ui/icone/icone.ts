@@ -45,7 +45,7 @@ export type NomIcone =
 @Component({
   selector: 'app-icone',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'aria-hidden': 'true' },
+  host: { 'aria-hidden': 'true', '[attr.data-icone]': 'nom()' },
   styles: `
     :host {
       display: inline-flex;

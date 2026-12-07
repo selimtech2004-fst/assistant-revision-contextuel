@@ -1,15 +1,8 @@
 <div class="cadre">
-  <div class="dessous seyes">
-    <div class="puces mono" aria-hidden="true">
-      @for (p of puces(); track $index) {
-        <span>{{ p.texte }}</span>
-      }
-    </div>
+  <!-- Ordinateur : ce que disent les capteurs, dans une carte à côté de la question. -->
+  <div class="dessous">
     <span class="dessous-titre">Affichage sûr</span>
     <span class="dessous-texte">Texte simple, sans son, en attendant votre confirmation.</span>
-    <span class="dessous-carte" aria-hidden="true"></span>
-
-    <!-- Ordinateur : ce que disent les capteurs, à côté de la question. -->
     <dl class="capteurs" aria-label="Ce que disent les capteurs">
       @for (c of capteurs(); track c.nom) {
         <div class="capteur" [class.doute]="c.doute">
@@ -26,7 +19,7 @@
     }
   </div>
 
-  <section class="feuille" role="dialog" aria-labelledby="question-titre">
+  <section class="feuille" role="dialog" aria-modal="true" aria-labelledby="question-titre">
     <span class="poignee" aria-hidden="true"></span>
     <span class="mono etiquette" [class.correction]="!proposition()">{{ etiquette() }}</span>
     <div class="titres">

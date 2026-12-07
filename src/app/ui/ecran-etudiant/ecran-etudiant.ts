@@ -16,6 +16,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -96,6 +99,9 @@ const VUES_ETROITES: readonly Vue[] = [
 
 /** Écrans d'information : ils décrivent le contexte d'avant et se referment quand le mode change. */
 const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'temps', 'profil', 'activites', 'progres'];
+/** Fenêtres posées au-dessus de l'écran en cours ; « question » : « Où êtes-vous ? » demandé par le système. */
+type Fenetre = 'question' | 'contexte' | 'temps' | 'pourquoi';
+const VUES_FENETRE: readonly Vue[] = ['contexte', 'temps', 'pourquoi'];
 
 @Component({
   selector: 'app-ecran-etudiant',
@@ -139,6 +145,8 @@ export class EcranEtudiant {
   /** Une matière choisie dans Activités ; null : retour à l'examen le plus proche. */
   readonly choisirMatiere = output<string | null>();
 
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly etape = this.assistant.etape;
   protected readonly configuration = this.assistant.configuration;
   protected readonly catalogue = this.assistant.catalogue;
@@ -171,11 +179,24 @@ export class EcranEtudiant {
   protected readonly retour = signal<string | null>(null);
 
   protected readonly proposition = computed(() => this.configuration()?.proposition ?? null);
-  /** « Où êtes-vous ? » et la fin de session remplacent l'écran. */
+  /** « Où êtes-vous ? » (fenêtre au-dessus de l'écran en cours) et la fin de session (qui remplace l'écran). */
   protected readonly propositionEcran = computed(() => {
     const p = this.proposition();
     return p?.affichage === 'ecran' ? p : null;
   });
+  protected readonly finDeSession = computed(() => {
+    const p = this.propositionEcran();
+    return p?.type === 'reprise' ? p : null;
+  });
+  /** Fenêtre ouverte : l'écran en cours reste affiché derrière, voilé et inerte. */
+  protected readonly fenetre = computed<Fenetre | null>(() => {
+    const p = this.propositionEcran();
+    if (p) return p.type === 'reprise' ? null : 'question';
+    const v = this.vue();
+    return VUES_FENETRE.includes(v) ? (v as Fenetre) : null;
+  });
+  /** Écran affiché derrière une fenêtre : celui d'où elle a été ouverte (l'accueil pour Pourquoi, Combien de temps…). */
+  protected readonly vueFond = computed<Vue>(() => (VUES_FENETRE.includes(this.vue()) ? 'accueil' : this.vue()));
   /** Économie et « Lieu bruyant ? » s'affichent en bandeau, sous l'écran en cours. */
   protected readonly propositionBandeau = computed(() => {
     const p = this.proposition();
@@ -183,7 +204,7 @@ export class EcranEtudiant {
   });
   /** Ordinateur en mode standard : écran PC à deux colonnes (maquette BureauBibliotheque). */
   protected readonly bureau = computed(() => affichageBureau(this.configuration()));
-  /** Feuilles claires (questions, bandeau) au-dessus du mode transport ; le soir garde ses couleurs. */
+  /** Écrans d'information (profil, progrès, activités…) : feuilles claires, ou aux couleurs du soir. */
   protected readonly modeFeuille = computed(() => (this.configuration()?.mode === 'soir' ? 'soir' : 'standard'));
 
   protected readonly annulations = computed<Annulation[]>(() =>
@@ -222,12 +243,36 @@ export class EcranEtudiant {
         this.annales.reinitialiserChrono();
       });
     });
+    // Fenêtre ouverte : le focus va dans la feuille (l'écran derrière est inerte).
+    effect(() => {
+      if (!this.fenetre()) return;
+      afterNextRender(
+        () => {
+          const feuille = this.hote.nativeElement.querySelector<HTMLElement>('.fenetre [role="dialog"]');
+          if (feuille && !feuille.contains(document.activeElement)) {
+            feuille.tabIndex = -1;
+            feuille.focus({ preventScroll: true });
+          }
+        },
+        { injector: this.injector },
+      );
+    });
     // « Où êtes-vous ? » ouvert par l'étudiant : la pastille du panneau dit « Affichage sûr », comme l'écran.
     effect(() => {
       const correction = this.vue() === 'contexte' && !this.propositionEcran();
       const etroit = !this.propositionEcran() && VUES_ETROITES.includes(this.vue());
       untracked(() => this.assistant.signalerEcran({ correction, etroit }));
     });
+  }
+
+  /** Un clic sur le voile (hors de la feuille) ferme la fenêtre ; « Où êtes-vous ? » attend une réponse. */
+  protected clicFenetre(evenement: MouseEvent, fenetre: Fenetre): void {
+    const cible = evenement.target as HTMLElement | null;
+    if (!cible?.closest('[role="dialog"]')) this.fermerFenetre(fenetre);
+  }
+
+  protected fermerFenetre(fenetre: Fenetre): void {
+    if (fenetre !== 'question') this.accueil();
   }
 
   protected ouvrirVideo(video: Video): void {

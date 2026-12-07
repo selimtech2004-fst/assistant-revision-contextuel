@@ -6,52 +6,58 @@
     [attr.data-economie]="c.economie ? '' : null"
     [attr.data-hors-ligne]="c.horsLigne ? '' : null"
   >
-    @if (propositionEcran(); as p) {
-      @if (p.type === 'reprise') {
-        <app-ecran-fin-session
-          class="vue"
-          [attr.data-mode]="modeFeuille()"
-          [etape]="e"
-          [proposition]="p"
-          [trajet]="trajet()"
-          (accepter)="repondre(p.type, true)"
-          (refuser)="repondre(p.type, false)"
-        />
-      } @else {
-        <app-ecran-question
-          class="vue"
-          [attr.data-mode]="modeFeuille()"
-          [etape]="e"
-          [proposition]="p"
-          (confirmer)="corriger($event, false)"
-          (refuser)="repondre(p.type, false)"
-        />
-      }
+    <!--
+      Fenêtres (« Où êtes-vous ? », correction du contexte, « Combien de temps ? », « Pourquoi ? ») : au-dessus de
+      l'écran en cours, qui reste affiché derrière, voilé et inerte ; aux couleurs du mode actif.
+    -->
+    @if (fenetre(); as f) {
+      <div
+        class="fenetre"
+        [attr.data-mode]="c.mode"
+        [attr.data-hors-ligne]="c.horsLigne ? '' : null"
+        (click)="clicFenetre($event, f)"
+        (keydown.escape)="fermerFenetre(f)"
+      >
+        @switch (f) {
+          @case ('question') {
+            @if (propositionEcran(); as p) {
+              <app-ecran-question class="vue" [etape]="e" [proposition]="p" (confirmer)="corriger($event, false)" (refuser)="repondre(p.type, false)" />
+            }
+          }
+          @case ('contexte') {
+            <app-ecran-question class="vue" [etape]="e" (confirmer)="corriger($event, true)" (refuser)="accueil()" />
+          }
+          @case ('temps') {
+            <app-ecran-temps class="vue" [etape]="e" (choisir)="declarerTemps($event)" (fermer)="accueil()" />
+          }
+          @case ('pourquoi') {
+            <app-ecran-pourquoi
+              class="vue"
+              [etape]="e"
+              [catalogue]="catalogue()"
+              [action]="actionPourquoi()"
+              [annulations]="annulations()"
+              (fermer)="accueil()"
+              (annuler)="annulerDepuisPourquoi($event)"
+            />
+          }
+        }
+      </div>
+    }
+
+    <div class="plan" [attr.inert]="fenetre() ? '' : null">
+    @if (finDeSession(); as p) {
+      <app-ecran-fin-session
+        class="vue"
+        [attr.data-mode]="modeFeuille()"
+        [etape]="e"
+        [proposition]="p"
+        [trajet]="trajet()"
+        (accepter)="repondre(p.type, true)"
+        (refuser)="repondre(p.type, false)"
+      />
     } @else {
-      @switch (vue()) {
-        @case ('contexte') {
-          <app-ecran-question
-            class="vue"
-            [attr.data-mode]="modeFeuille()"
-            [etape]="e"
-            (confirmer)="corriger($event, true)"
-            (refuser)="accueil()"
-          />
-        }
-        @case ('temps') {
-          <app-ecran-temps class="vue" [attr.data-mode]="modeFeuille()" [etape]="e" (choisir)="declarerTemps($event)" (fermer)="accueil()" />
-        }
-        @case ('pourquoi') {
-          <app-ecran-pourquoi
-            class="vue"
-            [etape]="e"
-            [catalogue]="catalogue()"
-            [action]="actionPourquoi()"
-            [annulations]="annulations()"
-            (fermer)="accueil()"
-            (annuler)="annulerDepuisPourquoi($event)"
-          />
-        }
+      @switch (vueFond()) {
         @case ('profil') {
           <app-ecran-profil
             class="vue"
@@ -208,7 +214,7 @@
     }
 
     @if (propositionBandeau(); as p) {
-      <aside class="bandeau" [attr.data-mode]="modeFeuille()" aria-labelledby="bandeau-titre" aria-live="polite">
+      <aside class="bandeau" aria-labelledby="bandeau-titre" aria-live="polite">
         <span class="poignee" aria-hidden="true"></span>
         @if (p.type === 'economie') {
           <div class="eco-haut">
@@ -262,6 +268,7 @@
         }
       </aside>
     }
+    </div>
   </div>
 } @else {
   <div class="ecran seyes vide">

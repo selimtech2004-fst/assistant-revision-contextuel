@@ -1,11 +1,13 @@
-/* « Combien de temps avez-vous ? » : feuille claire (ou aux couleurs du soir), quatre grands boutons. Uniquement des variables. */
+/*
+ * « Combien de temps avez-vous ? » : feuille aux couleurs du mode actif, au-dessus de l'écran en cours voilé par
+ * la coque ; quatre grands boutons. Uniquement des variables.
+ */
 :host {
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
   padding-top: 24px;
-  background: var(--encre);
   color: var(--texte);
   container-type: inline-size;
 }

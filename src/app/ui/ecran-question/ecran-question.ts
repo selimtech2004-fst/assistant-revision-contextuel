@@ -23,7 +23,7 @@ import {
   Question,
   nombre,
 } from '../../modele';
-import { confiance, majuscule, pucesContexte } from '../presentation';
+import { confiance, majuscule } from '../presentation';
 
 const AMBIANCES_TEXTE: Record<Ambiance, string> = { calme: 'Calme', bruyant: 'Bruyant' };
 /** Lieux les plus probables d'un étudiant en déplacement, après ceux qu'ont lus les capteurs. */
@@ -39,7 +39,6 @@ type Choix<T> = T | null | undefined;
   templateUrl: './ecran-question.html',
   styleUrl: './ecran-question.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'seyes' },
 })
 export class EcranQuestion {
   readonly etape = input.required<EtapeAssistant>();
@@ -85,11 +84,6 @@ export class EcranQuestion {
     return c === undefined ? this.ambianceMesuree() : c;
   });
 
-  /** Le lieu en cause est affiché « Lieu ? » sous la feuille. */
-  protected readonly puces = computed(() => {
-    const puces = pucesContexte(this.etape().contexte);
-    return this.lieuDouteux() && this.proposition() ? [{ ...puces[0], texte: 'Lieu ?' }, ...puces.slice(1)] : puces;
-  });
   protected readonly titre = computed(() => this.proposition()?.titre ?? 'Où êtes-vous ?');
   protected readonly message = computed(
     () => this.proposition()?.message ?? 'Corrigez ce que les capteurs ont détecté : vos réponses font foi pendant 10 minutes.',
