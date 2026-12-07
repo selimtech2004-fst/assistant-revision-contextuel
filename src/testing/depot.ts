@@ -73,6 +73,9 @@ export function servirSuivi(http: HttpTestingController): void {
 export function servirContenus(http: HttpTestingController): void {
   const fichier = (url: string) => (url.startsWith('data/contenus/') ? url.slice('data/contenus/'.length) : '');
   for (const r of http.match((req) => fichier(req.url) in FICHIERS_CONTENUS)) {
-    r.flush(structuredClone(FICHIERS_CONTENUS[fichier(r.request.url)]) as object);
+    const corps = FICHIERS_CONTENUS[fichier(r.request.url)];
+    // Téléchargements : le fichier tel quel (Blob), comme le réseau.
+    if (r.request.responseType === 'blob') r.flush(new Blob([JSON.stringify(corps)], { type: 'application/json' }));
+    else r.flush(structuredClone(corps) as object);
   }
 }

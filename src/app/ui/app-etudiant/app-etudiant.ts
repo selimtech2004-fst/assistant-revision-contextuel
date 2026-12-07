@@ -10,11 +10,13 @@
  *
  * Matières : le catalogue, les contenus et le suivi sont ceux de la matière en cours (choisie dans Activités, sinon
  * l'examen le plus proche). Quand elle change, ses contenus sont lus, le moteur reconfiguré et la session rouverte.
+ * Contenus illisibles (hors ligne, matière non téléchargée) : la matière est écartée, une autre matière suivie la
+ * remplace (Informatique pervasive, livrée avec l'application, en dernier recours).
  */
 
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 
-import { CatalogueActivites, FichierRegles, ReferenceScenario } from '../../modele';
+import { CatalogueActivites, FichierRegles, MATIERE_PAR_DEFAUT, ReferenceScenario } from '../../modele';
 import { HorlogeApplication } from '../../context/horloge-application';
 import { ChargeurDonnees } from '../../context/sources/chargeur-donnees';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
@@ -23,6 +25,7 @@ import { MatiereCourante } from '../../context/sources/matiere-courante';
 import { ProfilEtudiant } from '../../context/sources/profil-etudiant';
 import { ReglesLocales } from '../../context/sources/regles-locales';
 import { SourceNavigateur } from '../../context/sources/source-navigateur';
+import { Telechargements } from '../../donnees/telechargements';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { EcranEtudiant } from '../ecran-etudiant/ecran-etudiant';
 import { DUREE_BIENVENUE_MS, EcranBienvenue } from '../ouverture/ecran-bienvenue';
@@ -58,6 +61,7 @@ export class AppEtudiant implements OnInit, OnDestroy {
   private readonly matieres = inject(MatiereCourante);
   private readonly contenus = inject(ContenusRevision);
   private readonly horloge = inject(HorlogeApplication);
+  private readonly telechargements = inject(Telechargements);
   /** Matière dont le catalogue est chargé (ou en cours de chargement). */
   private matiereOuverte: string | null = null;
   private readonly dureeBienvenue = inject(DUREE_BIENVENUE_MS);
@@ -79,7 +83,14 @@ export class AppEtudiant implements OnInit, OnDestroy {
 
   /** Matière en cours et matières suivies : accueil (« Réseaux · examen le plus proche… ») et Activités. */
   protected readonly matieresEcran = computed<MatieresEcran>(() =>
-    presenterMatieres(this.matieres.courante(), this.matieres.suivies(), this.profil.profil().examens, this.horloge.maintenant()),
+    presenterMatieres(
+      this.matieres.courante(),
+      this.matieres.suivies(),
+      this.profil.profil().examens,
+      this.horloge.maintenant(),
+      // Hors ligne (vrai réseau ou réseau simulé) : seules les matières disponibles sans réseau sont proposées.
+      this.assistant.configuration()?.horsLigne ? this.matieres.disponiblesHorsLigne() : null,
+    ),
   );
 
   /** « Réessayer » n'a de sens que sur la vraie connexion (pas sur le réseau d'un scénario). */
@@ -102,10 +113,12 @@ export class AppEtudiant implements OnInit, OnDestroy {
       untracked(() => this.appliquerRegles(regles));
     });
     // Autre matière en cours (choix dans Activités, profil enregistré) : ses contenus, puis une nouvelle session.
+    // Une matière écartée (illisible hors ligne) n'est pas relue avant le retour du réseau ou son téléchargement.
     effect(() => {
       const id = this.matieres.courante().id;
+      const ecartees = this.matieres.indisponibles();
       untracked(() => {
-        if (this.phase() !== 'chargement' && id !== this.matiereOuverte) void this.changerMatiere(id);
+        if (this.phase() !== 'chargement' && id !== this.matiereOuverte && !ecartees.has(id)) void this.changerMatiere(id);
       });
     });
     // Données effacées (Mon profil) : retour à la présentation du premier lancement.
@@ -132,13 +145,19 @@ export class AppEtudiant implements OnInit, OnDestroy {
       return;
     }
     try {
-      await Promise.all([this.profil.charger(), this.localisation.charger(), this.suivi.charger(), this.matieres.charger()]);
+      await Promise.all([
+        this.profil.charger(),
+        this.localisation.charger(),
+        this.suivi.charger(),
+        this.matieres.charger(),
+        this.telechargements.charger(),
+      ]);
     } catch (e) {
       // Base locale illisible : l'application marche quand même, sans les données gardées.
       this.erreur.set(`Base locale illisible : ${e instanceof Error ? e.message : String(e)}`);
     }
     try {
-      await this.ouvrirMatiere(this.matieres.courante().id);
+      await this.ouvrirPremiereMatiere();
     } catch (e) {
       this.signaler(e);
       return;
@@ -187,8 +206,10 @@ export class AppEtudiant implements OnInit, OnDestroy {
     this.matieres.choisir(id);
   }
 
-  protected reessayer(): void {
-    void this.navigateur.verifierConnexion();
+  /** « Réessayer » : si le serveur répond, les matières écartées faute de réseau sont relues. */
+  protected async reessayer(): Promise<void> {
+    await this.navigateur.verifierConnexion();
+    if (this.navigateur.verification().resultat === 'en-ligne') this.matieres.retablir();
   }
 
   /** Profil enregistré : l'accueil est rouvert avec la nouvelle échéance, le nouveau cours et la préférence. */
@@ -218,13 +239,35 @@ export class AppEtudiant implements OnInit, OnDestroy {
     return true;
   }
 
+  /** Au lancement : la matière en cours, ou la suivante si ses contenus sont illisibles (hors ligne). */
+  private async ouvrirPremiereMatiere(): Promise<void> {
+    for (;;) {
+      const id = this.matieres.courante().id;
+      try {
+        await this.ouvrirMatiere(id);
+        return;
+      } catch (e) {
+        this.matieres.marquerIllisible(id);
+        if (this.matieres.courante().id !== id) continue;
+        // Plus aucune matière suivie lisible : Informatique pervasive, livrée avec l'application.
+        if (id === MATIERE_PAR_DEFAUT) throw e;
+        await this.ouvrirMatiere(MATIERE_PAR_DEFAUT);
+        return;
+      }
+    }
+  }
+
   private async changerMatiere(id: string): Promise<void> {
     const precedente = this.matiereOuverte;
     try {
       if (!(await this.ouvrirMatiere(id))) return;
     } catch (e) {
+      // Contenus illisibles : la matière est écartée ; une autre matière suivie prend la place (l'accueil le dit).
       this.matiereOuverte = precedente;
-      this.erreur.set(`Contenus de ${this.matieres.matiere(id).nom} illisibles : ${e instanceof Error ? e.message : String(e)}`);
+      this.matieres.marquerIllisible(id);
+      if (this.matieres.courante().id === id) {
+        this.erreur.set(`Contenus de ${this.matieres.matiere(id).nom} illisibles : ${e instanceof Error ? e.message : String(e)}`);
+      }
       return;
     }
     this.erreur.set(null);

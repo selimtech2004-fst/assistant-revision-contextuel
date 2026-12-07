@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import indexJson from '../../../../public/data/scenarios/index.json';
 
-import { donneesRegles } from '../../../testing/fabriques';
+import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
 import { FauxNavigateur, POSITION_MAISON } from '../../../testing/faux-navigateur';
 import { fournirDepot, servirContenus } from '../../../testing/depot';
 import { NAVIGATEUR } from '../../context/sources/navigateur';
@@ -13,6 +13,7 @@ import { SourceNavigateur } from '../../context/sources/source-navigateur';
 import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { Depot } from '../../donnees/depot';
 import { MoteurMemoire } from '../../donnees/moteur';
+import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { Profil } from '../../modele';
 import { AppEtudiant } from '../app-etudiant/app-etudiant';
 import { REDUCTEUR_PHOTO, ReducteurPhoto } from '../photo/photo';
@@ -28,6 +29,8 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
   let page: HTMLElement;
   let moteur: MoteurMemoire;
   let reductions: number;
+  /** Fichiers que le réseau ne donne pas (lancement hors ligne, matière non téléchargée). */
+  let injoignables: Set<string>;
 
   const texte = (s: string) => page.querySelector(s)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const textes = (s: string) => [...page.querySelectorAll(s)].map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
@@ -64,6 +67,9 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
   };
   /** Répond aux lectures de public/data, dans l'ordre où l'application les fait. */
   const servir = () => {
+    for (const r of http.match((req) => injoignables.has(req.url))) {
+      r.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+    }
     servirContenus(http);
     for (const r of http.match('data/rules.json')) r.flush(donneesRegles());
     for (const r of http.match('data/scenarios/index.json')) r.flush(indexJson);
@@ -106,6 +112,7 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
   beforeEach(() => {
     moteur = new MoteurMemoire();
     reductions = 0;
+    injoignables = new Set();
   });
 
   afterEach(() => {
@@ -299,6 +306,25 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
     expect(await TestBed.inject(Depot).profils.lister()).toEqual([]);
     expect(TestBed.inject(SuiviRevision).mesCartes()).toEqual([]);
     expect(TestBed.inject(SourceNavigateur).actif()).toBe(false);
+  });
+
+  it('lancement hors ligne : la matière de l’examen le plus proche n’est pas téléchargée, une autre matière suivie la remplace', async () => {
+    await lancer();
+    await TestBed.inject(ProfilEtudiant).enregistrer({
+      nom: 'Selim',
+      photo: null,
+      prochainCours: null,
+      matieres: ['pervasive', 'reseaux'],
+      examens: { reseaux: '2026-12-10' },
+      style: 'visuel',
+    });
+    fixture.destroy();
+    injoignables = new Set(['data/contenus/reseaux/activites.json']);
+    await lancer();
+    expect(phase()).toBe('application');
+    expect(page.querySelector('.erreur-chargement, [role="alert"]')).toBeNull();
+    expect(texte('.matiere-en-cours span:last-child')).toBe('Informatique pervasive · Réseaux n’est pas téléchargée : en attendant le réseau');
+    expect(TestBed.inject(AdaptationService).catalogue()?.chapitres[0].titre).toBe(donneesCatalogue().chapitres[0].titre);
   });
 
   it('Mon profil : exporter une sauvegarde, puis l’importer dans un autre navigateur ; un fichier refusé ne change rien', async () => {

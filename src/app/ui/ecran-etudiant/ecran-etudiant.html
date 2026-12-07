@@ -83,8 +83,12 @@
             (choisirMatiere)="choisirMatiere.emit($event)"
             (commencer)="commencer($event)"
             (mesCartes)="ouvrir('mes-cartes')"
+            (telechargements)="ouvrir('telechargements')"
             (fermer)="accueil()"
           />
+        }
+        @case ('telechargements') {
+          <app-ecran-telechargements class="vue" [attr.data-mode]="modeFeuille()" [papier]="modeFeuille() === 'standard'" (fermer)="ouvrir('activites')" />
         }
         @case ('mes-cartes') {
           <app-ecran-mes-cartes

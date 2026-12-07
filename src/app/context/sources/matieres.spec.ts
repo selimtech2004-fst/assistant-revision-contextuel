@@ -29,17 +29,33 @@ describe('matière en cours (fonctions pures)', () => {
 
   it('choisie dans Activités, sinon l’examen le plus proche, sinon la première suivie', () => {
     const p = profil(['pervasive', 'reseaux'], { pervasive: '2026-12-10', reseaux: '2026-12-09' });
-    expect(matiereEnCours(p, null, lundi)).toEqual({ id: 'reseaux', raison: 'examen-proche', examen: '2026-12-09', jours: 2 });
-    expect(matiereEnCours(p, 'pervasive', lundi)).toEqual({ id: 'pervasive', raison: 'choisie', examen: '2026-12-10', jours: 3 });
+    expect(matiereEnCours(p, null, lundi)).toEqual({ id: 'reseaux', raison: 'examen-proche', examen: '2026-12-09', jours: 2, remplace: null });
+    expect(matiereEnCours(p, 'pervasive', lundi)).toEqual({ id: 'pervasive', raison: 'choisie', examen: '2026-12-10', jours: 3, remplace: null });
     // Une matière choisie qui n'est plus suivie ne compte plus.
     expect(matiereEnCours(p, 'graphes', lundi).id).toBe('reseaux');
-    expect(matiereEnCours(profil(['graphes', 'reseaux'], {}), null, lundi)).toEqual({ id: 'graphes', raison: 'premiere', examen: null, jours: null });
+    expect(matiereEnCours(profil(['graphes', 'reseaux'], {}), null, lundi)).toEqual({ id: 'graphes', raison: 'premiere', examen: null, jours: null, remplace: null });
     expect(matiereEnCours(profil(['reseaux'], { reseaux: '2026-12-01' }), null, lundi)).toEqual({
       id: 'reseaux',
       raison: 'premiere',
       examen: '2026-12-01',
       jours: null,
+      remplace: null,
     });
+  });
+
+  it('hors ligne, une matière non téléchargée est remplacée par la plus proche des autres ; seule, elle reste', () => {
+    const p = profil(['pervasive', 'reseaux', 'graphes'], { pervasive: '2026-12-10', reseaux: '2026-12-09' });
+    expect(matiereEnCours(p, null, lundi, new Set(['reseaux']))).toEqual({
+      id: 'pervasive',
+      raison: 'examen-proche',
+      examen: '2026-12-10',
+      jours: 3,
+      remplace: 'reseaux',
+    });
+    expect(matiereEnCours(p, 'graphes', lundi, new Set(['graphes']))).toMatchObject({ id: 'reseaux', remplace: 'graphes' });
+    // Une matière indisponible qui n'est pas en cours ne change rien.
+    expect(matiereEnCours(p, null, lundi, new Set(['graphes']))).toMatchObject({ id: 'reseaux', remplace: null });
+    expect(matiereEnCours(profil(['reseaux'], {}), null, lundi, new Set(['reseaux']))).toMatchObject({ id: 'reseaux', remplace: null });
   });
 });
 
@@ -82,6 +98,27 @@ describe('MatiereCourante et source navigateur', () => {
     expect(matieres.courante()).toMatchObject({ id: 'pervasive', raison: 'choisie' });
     source.reinitialiser();
     expect(releves.at(-1)!.utilisateur.examenJours.valeur).toBe(3);
+  });
+
+  it('matière illisible : remplacée ; la choisir réessaie, le retour du réseau la rétablit', async () => {
+    await TestBed.inject(ProfilEtudiant).enregistrer({
+      nom: 'Selim',
+      photo: null,
+      prochainCours: null,
+      matieres: ['pervasive', 'reseaux'],
+      examens: { reseaux: '2026-12-09' },
+      style: 'visuel',
+    });
+    const matieres = TestBed.inject(MatiereCourante);
+    matieres.marquerIllisible('reseaux');
+    expect(matieres.courante()).toMatchObject({ id: 'pervasive', remplace: 'reseaux' });
+    expect([...matieres.indisponibles()]).toEqual(['reseaux']);
+    matieres.choisir('reseaux');
+    expect(matieres.courante()).toMatchObject({ id: 'reseaux', raison: 'choisie', remplace: null });
+    matieres.choisir(null);
+    matieres.marquerIllisible('reseaux');
+    window.dispatchEvent(new Event('online'));
+    expect(matieres.courante()).toMatchObject({ id: 'reseaux', raison: 'examen-proche' });
   });
 
   it('nom d’une matière : celui de la liste, sinon son identifiant', () => {

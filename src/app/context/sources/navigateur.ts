@@ -122,7 +122,8 @@ export class NavigateurReel implements Navigateur {
     const controle = new AbortController();
     const minuterie = setTimeout(() => controle.abort(), delaiMs);
     try {
-      const reponse = await fetch(new URL(`data/rules.json?verification=${Date.now()}`, document.baseURI), {
+      // ngsw-bypass : la question est posée au serveur, pas à la copie hors ligne du service worker.
+      const reponse = await fetch(new URL(`data/rules.json?verification=${Date.now()}&ngsw-bypass=1`, document.baseURI), {
         method: 'HEAD',
         cache: 'no-store',
         signal: controle.signal,

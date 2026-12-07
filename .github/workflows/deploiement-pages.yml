@@ -41,6 +41,7 @@ jobs:
         uses: actions/configure-pages@v6
 
       # Les données (data/...) et les liens (app, demo) sont relatifs : ils suivent le base-href.
+      # Le build produit aussi le service worker (ngsw-worker.js, ngsw.json) : application installable et hors ligne.
       - name: Build de production
         run: npx ng build --base-href "${{ steps.pages.outputs.base_path }}/"
 

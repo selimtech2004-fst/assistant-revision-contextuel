@@ -1,0 +1,24 @@
+{
+  "name": "Révision·Contexte",
+  "short_name": "Révision",
+  "description": "Assistant de révision qui s'adapte au lieu, au bruit, au temps libre et à l'échéance de l'examen. Fonctionne hors ligne.",
+  "lang": "fr",
+  "dir": "ltr",
+  "id": "./app",
+  "start_url": "./app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FBFBF8",
+  "theme_color": "#1F4FD1",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-masquable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Console de démonstration", "short_name": "Démo", "url": "./demo", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Règles", "short_name": "Règles", "url": "./admin", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] }
+  ]
+}

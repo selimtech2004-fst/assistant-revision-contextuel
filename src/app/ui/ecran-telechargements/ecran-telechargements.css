@@ -1,0 +1,143 @@
+/* Téléchargements : une ligne par matière (le reste : feuille-commune.css). */
+
+.titre-section {
+  margin: 0 0 8px;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.espace {
+  gap: 10px;
+}
+
+.resume {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.note {
+  align-items: flex-start;
+  line-height: 1.4;
+}
+
+.note app-icone {
+  flex: none;
+  margin-top: 1px;
+}
+
+.hors-ligne {
+  color: var(--texte);
+  font-weight: 600;
+}
+
+.matieres {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matiere {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.matiere.bristol {
+  color: var(--encre);
+}
+
+.code {
+  flex: none;
+  width: 34px;
+  padding: 3px 0;
+  border: 1.5px solid var(--bordure);
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.matiere.disponible .code {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.textes {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.nom {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.statut {
+  color: var(--texte-secondaire);
+  font-size: 12px;
+}
+
+.matiere.bristol .statut {
+  color: var(--encre-secondaire);
+}
+
+.erreur {
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--alerte-fond);
+  color: var(--alerte-texte);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--texte);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.matiere.bristol .action {
+  border-color: var(--encre);
+}
+
+.action.principale {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.incluse {
+  display: inline-flex;
+  color: var(--accent);
+}

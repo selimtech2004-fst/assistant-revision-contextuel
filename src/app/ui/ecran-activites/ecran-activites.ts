@@ -30,6 +30,8 @@ export class EcranActivites {
   readonly choisirMatiere = output<string | null>();
   readonly commencer = output<string>();
   readonly mesCartes = output<void>();
+  /** /app : écran Téléchargements (matières gardées pour réviser sans réseau). */
+  readonly telechargements = output<void>();
   readonly fermer = output<void>();
 
   /** Ordre du catalogue ; durée, détail et exclusion d'après la décision en cours. */

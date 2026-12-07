@@ -285,7 +285,10 @@ export interface MatieresEcran {
   motif: string | null;
   /** Choisie dans Activités (on peut revenir à l'examen le plus proche). */
   choisie: boolean;
+  /** Matières proposées : hors ligne, seulement celles qui sont disponibles sans réseau. */
   suivies: MatiereSuivieEcran[];
+  /** Hors ligne : matières suivies non téléchargées, non proposées (« Réseaux, Test logiciel »). */
+  masquees: string[];
 }
 
 /** « de réseaux », « d’informatique pervasive » (titre de l'accueil : « Examen de réseaux dans »). */
@@ -308,11 +311,15 @@ export function presenterMatieres(
   suivies: readonly Matiere[],
   examens: Readonly<Record<string, string>>,
   maintenant: Date,
+  disponiblesHorsLigne: ReadonlySet<string> | null = null,
 ): MatieresEcran {
   const courante = suivies.find((m) => m.id === enCours.id) ?? suivies[0];
   const n = suivies.length;
-  const motif =
-    enCours.raison === 'choisie'
+  const remplacee = enCours.remplace ? (suivies.find((m) => m.id === enCours.remplace)?.nom ?? enCours.remplace) : null;
+  const proposees = disponiblesHorsLigne ? suivies.filter((m) => disponiblesHorsLigne.has(m.id) || m.id === enCours.id) : suivies;
+  const motif = remplacee
+    ? `${remplacee} n’est pas téléchargée : en attendant le réseau`
+    : enCours.raison === 'choisie'
       ? 'choisie dans Activités'
       : n < 2
         ? null
@@ -325,6 +332,7 @@ export function presenterMatieres(
     code: courante?.code ?? '',
     motif,
     choisie: enCours.raison === 'choisie',
-    suivies: suivies.map((m) => ({ id: m.id, nom: m.nom, code: m.code, echeance: echeanceExamen(examens[m.id], maintenant) })),
+    suivies: proposees.map((m) => ({ id: m.id, nom: m.nom, code: m.code, echeance: echeanceExamen(examens[m.id], maintenant) })),
+    masquees: suivies.filter((m) => !proposees.includes(m)).map((m) => m.nom),
   };
 }

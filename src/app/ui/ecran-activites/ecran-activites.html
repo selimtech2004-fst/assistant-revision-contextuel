@@ -28,6 +28,11 @@
         @if (m.motif) {
           <p class="motif"><strong>{{ m.nom }}</strong> · {{ m.motif }}</p>
         }
+        @if (m.masquees.length) {
+          <p class="motif">
+            Hors ligne : {{ m.masquees.join(', ') }} {{ m.masquees.length > 1 ? 'ne sont pas téléchargées' : 'n’est pas téléchargée' }}.
+          </p>
+        }
         @if (m.choisie) {
           <button type="button" class="lien" (click)="choisirMatiere.emit(null)">Revenir à l'examen le plus proche</button>
         }
@@ -45,6 +50,17 @@
     </span>
     <app-icone nom="fleche" [taille]="18" />
   </button>
+
+  @if (matieres()) {
+    <button type="button" class="carte mes-cartes" [class.bristol]="papier()" (click)="telechargements.emit()">
+      <span class="icone-boite"><app-icone nom="telecharger" [taille]="22" [trait]="1.8" /></span>
+      <span class="texte">
+        <span class="titre">Téléchargements</span>
+        <span class="detail">Réviser sans réseau : télécharger ou supprimer une matière</span>
+      </span>
+      <app-icone nom="fleche" [taille]="18" />
+    </button>
+  }
 
   <section aria-labelledby="catalogue-titre" class="catalogue">
     <h2 id="catalogue-titre" class="titre-section">Activités du cours</h2>

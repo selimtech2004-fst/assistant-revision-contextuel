@@ -35,6 +35,7 @@ import { EcranBureau } from '../ecran-bureau/ecran-bureau';
 import { EcranFinSession } from '../ecran-fin-session/ecran-fin-session';
 import { EcranFlashcard } from '../ecran-flashcard/ecran-flashcard';
 import { EcranMesCartes } from '../ecran-mes-cartes/ecran-mes-cartes';
+import { EcranTelechargements } from '../ecran-telechargements/ecran-telechargements';
 import { EcranProfil } from '../ecran-profil/ecran-profil';
 import { EcranProgres } from '../ecran-progres/ecran-progres';
 import { EcranPourquoi } from '../ecran-pourquoi/ecran-pourquoi';
@@ -60,7 +61,8 @@ type Vue =
   | 'profil'
   | 'activites'
   | 'progres'
-  | 'mes-cartes';
+  | 'mes-cartes'
+  | 'telechargements';
 
 /**
  * Activité ouverte (hors flashcards), figée à l'ouverture : un QCM rapide ouvert dans le bus reste à 5 questions
@@ -77,7 +79,17 @@ interface ActiviteOuverte {
 }
 
 /** Écrans d'une colonne (lecture, activités) : centrés sur ordinateur, sans « deux colonnes » dans la pastille. */
-const VUES_ETROITES: readonly Vue[] = ['flashcards', 'pourquoi', 'activite', 'profil', 'activites', 'progres', 'mes-cartes', 'temps'];
+const VUES_ETROITES: readonly Vue[] = [
+  'flashcards',
+  'pourquoi',
+  'activite',
+  'profil',
+  'activites',
+  'progres',
+  'mes-cartes',
+  'telechargements',
+  'temps',
+];
 
 /** Écrans d'information : ils décrivent le contexte d'avant et se referment quand le mode change. */
 const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'temps', 'profil', 'activites', 'progres'];
@@ -99,6 +111,7 @@ const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'temps', 'prof
     EcranActivites,
     EcranProgres,
     EcranMesCartes,
+    EcranTelechargements,
     EcranTemps,
   ],
   templateUrl: './ecran-etudiant.html',

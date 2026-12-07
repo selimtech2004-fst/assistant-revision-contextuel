@@ -111,6 +111,7 @@ describe('matières de /app : accueil et Activités', () => {
         { id: 'reseaux', nom: 'Réseaux', code: 'RX', echeance: 'J-3' },
         { id: 'graphes', nom: 'Théorie des graphes', code: 'TG', echeance: 'pas de date' },
       ],
+      masquees: [],
     });
     const choisie = presenterMatieres(matiereEnCours(profil, 'graphes', lundi), suivies(...profil.matieres), profil.examens, lundi);
     expect([choisie.courante, choisie.motif, choisie.choisie]).toEqual(['graphes', 'choisie dans Activités', true]);
@@ -118,6 +119,22 @@ describe('matières de /app : accueil et Activités', () => {
     expect([sansDate.courante, sansDate.motif]).toEqual(['pervasive', 'aucune date d’examen : la première de vos matières']);
     const seule = presenterMatieres(matiereEnCours({ matieres: ['reseaux'], examens: {} }, null, lundi), suivies('reseaux'), {}, lundi);
     expect(seule.motif).toBeNull();
+  });
+
+  it('hors ligne : seules les matières disponibles sont proposées ; une matière non téléchargée est remplacée, l’accueil le dit', () => {
+    const profil = { matieres: ['pervasive', 'reseaux', 'graphes'], examens: { pervasive: '2026-12-18', reseaux: '2026-12-10' } };
+    const enCours = matiereEnCours(profil, null, lundi, new Set(['reseaux']));
+    const x = presenterMatieres(enCours, suivies(...profil.matieres), profil.examens, lundi, new Set(['pervasive', 'graphes']));
+    expect(x.courante).toBe('pervasive');
+    expect(x.motif).toBe('Réseaux n’est pas téléchargée : en attendant le réseau');
+    expect(x.suivies.map((m) => m.id)).toEqual(['pervasive', 'graphes']);
+    expect(x.masquees).toEqual(['Réseaux']);
+    // La matière en cours reste proposée, même si elle n'est pas téléchargée (ses contenus sont déjà lus).
+    const enLigne = matiereEnCours(profil, null, lundi);
+    expect(presenterMatieres(enLigne, suivies(...profil.matieres), profil.examens, lundi, new Set(['pervasive'])).suivies.map((m) => m.id)).toEqual([
+      'pervasive',
+      'reseaux',
+    ]);
   });
 
   it('R5 dans une matière sans annales : le QCM est en tête, Annuler et Pourquoi le disent', () => {

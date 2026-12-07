@@ -1,0 +1,88 @@
+<header class="entete" [class.seyes]="papier()" [class.sans-papier]="!papier()">
+  <span class="mono date">TÉLÉCHARGEMENTS</span>
+  <h1>Réviser sans réseau</h1>
+  <p class="chapeau">Une matière téléchargée reste disponible dans le tunnel, dans le train ou quand le Wi-Fi tombe.</p>
+</header>
+
+<div class="corps">
+  <section class="carte" [class.bristol]="papier()" aria-labelledby="espace-titre">
+    <div class="carte-haut">
+      <span class="rouge" id="espace-titre">Espace utilisé</span>
+      <span class="mono">{{ octets() }}</span>
+    </div>
+    <div class="carte-corps espace">
+      <p class="resume">{{ resume() }}</p>
+      @if (espaceNavigateur(); as e) {
+        <p class="vide">{{ e }}</p>
+      }
+      @if (garde(); as g) {
+        <p class="note"><app-icone nom="info" [taille]="16" />{{ g }}</p>
+      }
+      @if (horsLigne()) {
+        <p class="note hors-ligne"><app-icone nom="hors-ligne" [taille]="16" />Hors ligne : seules les matières téléchargées sont proposées. Les téléchargements reprendront avec le réseau.</p>
+      }
+    </div>
+  </section>
+
+  <section aria-labelledby="suivies-titre">
+    <h2 class="titre-section" id="suivies-titre">Vos matières</h2>
+    <ul class="matieres">
+      @for (l of suivies(); track l.matiere.id) {
+        <ng-container *ngTemplateOutlet="ligne; context: { $implicit: l }" />
+      }
+    </ul>
+  </section>
+
+  @if (autres().length) {
+    <section aria-labelledby="autres-titre">
+      <h2 class="titre-section" id="autres-titre">Autres matières</h2>
+      <ul class="matieres">
+        @for (l of autres(); track l.matiere.id) {
+          <ng-container *ngTemplateOutlet="ligne; context: { $implicit: l }" />
+        }
+      </ul>
+    </section>
+  }
+
+  <button type="button" class="contour" (click)="fermer.emit()">Retour</button>
+</div>
+
+<ng-template #ligne let-l>
+  <li class="matiere" [class.bristol]="papier()" [class.disponible]="l.etat.disponible">
+    <span class="code mono" aria-hidden="true">{{ l.matiere.code }}</span>
+    <div class="textes">
+      <span class="nom">{{ l.matiere.nom }}</span>
+      @if (l.enCours; as p) {
+        <span class="statut mono" role="status">{{ p }}</span>
+      } @else {
+        <span class="statut mono">{{ l.statut }}</span>
+      }
+      @if (l.erreur; as err) {
+        <span class="erreur" role="alert">{{ err }}</span>
+      }
+    </div>
+    @if (!l.etat.incluse && !l.enCours) {
+      <div class="actions">
+        @if (!horsLigne() && !l.etat.disponible) {
+          <button type="button" class="action principale" [attr.aria-label]="'Télécharger ' + l.matiere.nom" (click)="telecharger(l.matiere)">
+            <app-icone nom="telecharger" [taille]="18" />
+            <span>{{ l.etat.presents > 0 ? 'Terminer' : 'Télécharger' }}</span>
+          </button>
+        } @else if (!horsLigne() && l.etat.disponible) {
+          <button type="button" class="action" [attr.aria-label]="'Mettre à jour ' + l.matiere.nom" (click)="telecharger(l.matiere)">
+            <app-icone nom="telecharger" [taille]="18" />
+            <span>Mettre à jour</span>
+          </button>
+        }
+        @if (l.etat.presents > 0) {
+          <button type="button" class="action" [attr.aria-label]="'Supprimer ' + l.matiere.nom" (click)="supprimer(l.matiere)">
+            <app-icone nom="supprimer" [taille]="18" />
+            <span>Supprimer</span>
+          </button>
+        }
+      </div>
+    } @else if (l.etat.incluse) {
+      <span class="incluse" aria-hidden="true"><app-icone nom="coche" [taille]="18" [trait]="2.4" /></span>
+    }
+  </li>
+</ng-template>

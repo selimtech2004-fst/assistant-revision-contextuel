@@ -283,6 +283,94 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     expect(texte('.matiere-en-cours span:last-child')).toBe('Réseaux · examen le plus proche de vos 3 matières');
   });
 
+  it('Téléchargements (depuis Activités) : télécharger une matière, la place qu’elle prend, la supprimer', async () => {
+    await cliquer('Activités');
+    await cliquer('Téléchargements');
+    expect(vue()).toBe('app-ecran-telechargements');
+    const ligne = (nom: string) =>
+      [...page.querySelectorAll('app-ecran-telechargements .matiere')].find((l) => l.querySelector('.nom')?.textContent === nom)!;
+    const statut = (nom: string) => ligne(nom).querySelector('.statut')!.textContent!.trim();
+    expect(textes('#suivies-titre + .matieres .nom')).toEqual(['Informatique pervasive']);
+    expect(textes('#autres-titre + .matieres .nom')).toEqual(['Théorie des graphes', 'Modélisation probabiliste', 'Réseaux', 'Test logiciel']);
+    expect(statut('Informatique pervasive')).toBe('Livrée avec l’application · toujours disponible');
+    expect(ligne('Informatique pervasive').querySelector('button')).toBeNull();
+    expect(statut('Réseaux')).toBe('Non téléchargée · 4 fichiers');
+    expect(texte('#espace-titre + .mono')).toBe('0 o');
+    expect(texte('.espace .resume')).toBe('Aucune matière téléchargée pour l’instant.');
+
+    await cliquer('Télécharger Réseaux');
+    await vi.waitFor(async () => {
+      servirContenus(http);
+      await fixture.whenStable();
+      expect(statut('Réseaux')).toMatch(/^Téléchargée le 07\/12 à 08:30 · \d+ ko$/);
+    });
+    expect(texte('#espace-titre + .mono')).toMatch(/^\d+ ko$/);
+    expect(texte('.espace .resume')).toBe('1 matière téléchargée pour réviser sans réseau.');
+    expect(bouton('Mettre à jour Réseaux')).toBeDefined();
+
+    await cliquer('Supprimer Réseaux');
+    await vi.waitFor(() => expect(statut('Réseaux')).toBe('Non téléchargée · 4 fichiers'));
+    await cliquer('Retour');
+    expect(vue()).toBe('app-ecran-activites');
+  });
+
+  it('contenus illisibles (hors ligne, non téléchargés) : une autre matière suivie remplace, l’accueil le dit ; le réseau revient, la matière aussi', async () => {
+    await TestBed.inject(ProfilEtudiant).enregistrer({
+      nom: 'Selim',
+      photo: null,
+      prochainCours: null,
+      matieres: ['pervasive', 'reseaux'],
+      examens: { pervasive: '2026-12-18', reseaux: '2026-12-10' },
+      style: 'visuel',
+    });
+    (await vi.waitFor(() => http.expectOne('data/contenus/reseaux/activites.json'))).error(new ProgressEvent('error'), {
+      status: 0,
+      statusText: 'Unknown Error',
+    });
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(texte('.matiere-en-cours span:last-child')).toBe('Informatique pervasive · Réseaux n’est pas téléchargée : en attendant le réseau');
+    });
+    expect(service.catalogue()?.activites.some((a) => a.id === 'qcm-reseaux')).toBe(false);
+    expect(page.querySelector('.badge-j')).toBeNull();
+    // Le réseau revient : Réseaux est relue, R5 sur son examen.
+    window.dispatchEvent(new Event('online'));
+    await vi.waitFor(async () => {
+      servirContenus(http);
+      await fixture.whenStable();
+      expect(service.catalogue()?.activites[0].id).toBe('qcm-reseaux');
+    });
+    await new Promise((r) => setTimeout(r));
+    await fixture.whenStable();
+    expect(texte('.badge-j')).toBe('J-3');
+    expect(texte('.matiere-en-cours span:last-child')).toBe('Réseaux · examen le plus proche de vos 2 matières');
+  });
+
+  it('réseau simulé « aucun » : Activités ne propose que les matières disponibles sans réseau', async () => {
+    await TestBed.inject(ProfilEtudiant).enregistrer({
+      nom: 'Selim',
+      photo: null,
+      prochainCours: null,
+      matieres: ['pervasive', 'graphes', 'test-logiciel'],
+      examens: {},
+      style: 'visuel',
+    });
+    await ouvrirPanneau();
+    await cliquer('Réseau : simulé');
+    panneau().querySelector<HTMLButtonElement>('[aria-label="Réseau simulé"] button:last-child')!.click();
+    await fixture.whenStable();
+    await ouvrirPanneau();
+    expect(service.etape()?.contexte.valeurs.reseau).toBe('aucun');
+    await cliquer('Activités');
+    expect([...page.querySelectorAll('.choix-matiere .matiere')].map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Informatique pervasive · pas de date',
+    ]);
+    expect(texte('.choix-matiere .motif:last-of-type')).toBe('Hors ligne : Théorie des graphes, Test logiciel ne sont pas téléchargées.');
+    await cliquer('Téléchargements');
+    expect(texte('.hors-ligne')).toContain('Hors ligne : seules les matières téléchargées sont proposées.');
+    expect(bouton('Télécharger Théorie des graphes')).toBeUndefined();
+  });
+
   it('« Mes lieux » : le campus pris à la position actuelle est reconnu ; le panneau le montre à la place du menu', async () => {
     faux.gps = { ok: true, position: POSITION_CAMPUS };
     await cliquer('Profil');

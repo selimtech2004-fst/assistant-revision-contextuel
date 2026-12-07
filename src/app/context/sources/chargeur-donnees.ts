@@ -2,6 +2,7 @@
  * Lecture des fichiers JSON de public/data (chemins relatifs : fonctionne aussi sous GitHub Pages).
  * rules.json et flashcards.json sont lus une fois par page (règles en vigueur et initialisation de la base
  * locale les demandent tous les deux) ; une lecture qui échoue sera retentée.
+ * Sans réseau, un fichier téléchargé (écran Téléchargements) est relu dans le magasin de fichiers.
  */
 
 import { HttpClient } from '@angular/common/http';
@@ -21,6 +22,7 @@ import {
   Scenario,
   SujetAnnales,
 } from '../../modele';
+import { MAGASIN_FICHIERS } from '../../donnees/magasin-fichiers';
 
 /** « reseaux/qcm.json » → « contenus/reseaux/qcm.json » ; refuse tout chemin qui sortirait de contenus/. */
 export function cheminContenu(fichier: string): string {
@@ -31,6 +33,7 @@ export function cheminContenu(fichier: string): string {
 @Injectable({ providedIn: 'root' })
 export class ChargeurDonnees {
   private readonly http = inject(HttpClient);
+  private readonly magasin = inject(MAGASIN_FICHIERS);
   private readonly memoire = new Map<string, Promise<unknown>>();
 
   async regles(): Promise<FichierRegles> {
@@ -99,7 +102,14 @@ export class ChargeurDonnees {
     return lecture;
   }
 
-  private lire<T>(chemin: string): Promise<T> {
-    return firstValueFrom(this.http.get<T>(`data/${chemin}`));
+  /** Le réseau d'abord (contenus à jour), puis la copie téléchargée ; sans copie, l'erreur du réseau. */
+  private async lire<T>(chemin: string): Promise<T> {
+    try {
+      return await firstValueFrom(this.http.get<T>(`data/${chemin}`));
+    } catch (e) {
+      const copie = await this.magasin.lire(`data/${chemin}`).catch(() => null);
+      if (!copie) throw e;
+      return JSON.parse(await copie.text()) as T;
+    }
   }
 }
