@@ -67,7 +67,15 @@ export class EcranStandard {
   readonly ouvrirActivites = output<void>({ alias: 'activites' });
   readonly ouvrirProgres = output<void>({ alias: 'progres' });
   readonly reessayer = output<void>();
+  /** « Rien ne tient dans le temps restant » : « Me le rappeler après le cours ». */
+  readonly rappeler = output<void>();
+  /** « Rien ne tient » : micro-activité d'une minute (une flashcard). */
+  readonly micro = output<void>();
 
+  /** « Me le rappeler après le cours » (sans cours connu : « plus tard »). */
+  protected readonly libelleRappel = computed(() =>
+    typeof this.etape().contexte.valeurs.prochainCours === 'string' ? 'Me le rappeler après le cours' : 'Me le rappeler plus tard',
+  );
   protected readonly libelleCommencer = libelleCommencer;
   protected readonly configuration = computed(() => this.etape().configuration);
   /** Papier Seyès et bristol en mode standard seulement (le soir garde un fond sombre). */

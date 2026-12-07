@@ -93,6 +93,12 @@
           <div class="fiche-corps">
             <h1>Rien ne tient dans le temps restant</h1>
             <p class="contenu">Votre progression est sauvegardée.</p>
+            <div class="rien-actions">
+              <button type="button" class="plein grand-bouton" (click)="rappeler.emit()">
+                <app-icone nom="cloche" [taille]="18" />{{ libelleRappel() }}
+              </button>
+              <button type="button" class="contour-bleu" (click)="micro.emit()">Micro-activité · une flashcard · 1 min</button>
+            </div>
           </div>
         </article>
       }

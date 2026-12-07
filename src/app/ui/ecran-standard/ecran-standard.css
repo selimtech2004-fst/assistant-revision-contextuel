@@ -585,3 +585,16 @@ h2 {
     height: 64px;
   }
 }
+
+/* « Rien ne tient » : la micro-activité d'une minute, sous le rappel. */
+.micro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.micro .mono {
+  color: var(--texte-doux);
+  font-size: 13px;
+}

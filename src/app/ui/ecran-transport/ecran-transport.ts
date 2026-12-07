@@ -18,6 +18,10 @@ export class EcranTransport {
   private readonly seance = inject(SeanceFlashcards);
 
   readonly etape = input.required<EtapeAssistant>();
+  /** « Me le rappeler après le cours » (sans cours connu : « plus tard »). */
+  protected readonly libelleRappel = computed(() =>
+    typeof this.etape().contexte.valeurs.prochainCours === 'string' ? 'Me le rappeler après le cours' : 'Me le rappeler plus tard',
+  );
   readonly catalogue = input<CatalogueActivites | null>(null);
   readonly annulations = input<Annulation[]>([]);
   /** /app : « Réessayer » dans le panneau HORS LIGNE (null : pas de bouton, réseau simulé). */
@@ -31,6 +35,10 @@ export class EcranTransport {
   /** « Corriger » : lieu et ambiance (« Calme » retire R1b, un autre lieu que le bus fait sortir du mode). */
   readonly contexte = output<void>();
   readonly reessayer = output<void>();
+  /** « Rien ne tient dans le temps restant » : « Me le rappeler après le cours ». */
+  readonly rappeler = output<void>();
+  /** « Rien ne tient » : micro-activité d'une minute (une flashcard). */
+  readonly micro = output<void>();
 
   protected readonly configuration = computed(() => this.etape().configuration);
   /** Seul le mode lui-même s'annule depuis cet écran (les autres adaptations restent dans « Pourquoi ? »). */

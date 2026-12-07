@@ -1,6 +1,6 @@
 /**
  * Fin de session (maquette EcranFinSession, R6) : cours imminent, progression sauvegardée, reprise proposée,
- * et la frise « Votre trajet en N adaptations » tirée du déroulement réel.
+ * et la frise « Votre trajet en N adaptations » tirée du déroulement réel (« Vos adaptations » sans trajet).
  */
 
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
@@ -45,8 +45,10 @@ export class EcranFinSession {
     const debut = this.trajet()[0]?.heure;
     return debut && debut !== this.heure() ? `${debut} → ${this.heure()}` : this.heure();
   });
+  /** « Votre trajet en 4 adaptations » après un trajet (mode transport) ; sinon « Vos adaptations ». */
   protected readonly titreTrajet = computed(() => {
     const n = this.trajet().length;
+    if (!this.trajet().some((a) => a.ton === 'transport')) return 'Vos adaptations';
     return `Votre trajet en ${n} adaptation${n > 1 ? 's' : ''}`;
   });
   /** Cartes déjà vues pendant la séance. */

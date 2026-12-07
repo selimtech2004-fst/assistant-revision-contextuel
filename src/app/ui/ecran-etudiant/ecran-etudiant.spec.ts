@@ -8,7 +8,8 @@ import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
 import s3Json from '../../../../public/data/scenarios/scenario_s3_soir.json';
 import s4Json from '../../../../public/data/scenarios/scenario_s4_erreurs.json';
 
-import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
+import { FaussesAlertes, fournirAlertes } from '../../../testing/alertes';
+import { donneesCatalogue, donneesRegles, etat, scenarioDe } from '../../../testing/fabriques';
 import { FauxNavigateur } from '../../../testing/faux-navigateur';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
 import { NAVIGATEUR } from '../../context/sources/navigateur';
@@ -20,6 +21,8 @@ import { EcranEtudiant } from './ecran-etudiant';
 import { servirSuivi } from '../../../testing/depot';
 import { fournirFausseCarte } from '../../../testing/carte';
 import { FOURNISSEURS_DEMONSTRATION } from '../../demo/fournisseurs-demo';
+import { SeanceFlashcards } from '../flashcards/seance-flashcards';
+import { Rappels } from '../rappels/rappels.service';
 
 describe('écran de l’étudiant', () => {
   let fixture: ComponentFixture<EcranEtudiant>;
@@ -27,6 +30,7 @@ describe('écran de l’étudiant', () => {
   let lecteur: LecteurScenario;
   let http: HttpTestingController;
   let ecran: HTMLElement;
+  let alertes: FaussesAlertes;
 
   const racine = () => ecran.querySelector<HTMLElement>('.ecran')!;
   const vue = () => ecran.querySelector('.vue')?.tagName.toLowerCase() ?? null;
@@ -54,9 +58,11 @@ describe('écran de l’étudiant', () => {
   };
 
   beforeEach(async () => {
+    alertes = new FaussesAlertes();
     TestBed.configureTestingModule({
       providers: [
         fournirFausseCarte(),
+        fournirAlertes(alertes),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: NAVIGATEUR, useValue: new FauxNavigateur() },
@@ -380,14 +386,183 @@ describe('écran de l’étudiant', () => {
     expect(service.configuration()?.son).toBe(true);
   });
 
-  it('08:58 : fin de session en plein écran, la réponse ferme la proposition', async () => {
+  it('08:58 : fin de session en plein écran ; « Me le rappeler plus tard » ouvre les choix, le rappel ferme la proposition', async () => {
     await ouvrir(s1Json, 7);
     expect(vue()).toBe('app-ecran-fin-session');
     expect(texte('.grand')).toBe('2 MIN');
     expect(texte('.sauvegarde')).toBe('Progression sauvegardée automatiquement');
     expect(textes('.carte-haut span')).toEqual(['Session du trajet', '08:42 → 08:58']);
     await cliquer('Me le rappeler plus tard');
-    expect(ecran.querySelector('app-ecran-fin-session')).toBeNull();
+    expect(vue()).toBe('app-fenetre-rappel');
+    expect(derriere()).toBe('app-ecran-fin-session');
+    expect(textes('.option')).toEqual([
+      'Après le cours aujourd’hui à 10:30',
+      'Avant mon prochain cours demain à 08:45',
+      'À une heure choisie l’heure de votre choix',
+    ]);
+    expect(texte('.resume')).toBe('Rappel aujourd’hui à 10:30.');
+    await cliquer('Programmer le rappel');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(ecran.querySelector('app-ecran-fin-session')).toBeNull();
+    });
+    expect(service.configuration()?.proposition).toBeNull();
+    expect(texte('.annonce-rappel p')).toBe('Rappel programmé aujourd’hui à 10:30 (après le cours).');
+    expect(TestBed.inject(Rappels).prevus().map((r) => r.le)).toEqual(['2026-12-07T10:30:00']);
+  });
+
+  it('séance de cartes commencée puis fin de session : la notification rouvre « Reprendre » à la même carte', async () => {
+    await ouvrir(s1Json, 1);
+    await cliquer('Flashcards');
+    http.expectOne('data/contenus/flashcards.json').flush(flashcardsJson);
+    const seance = TestBed.inject(SeanceFlashcards);
+    await vi.waitFor(() => expect(seance.total()).toBe(10));
+    seance.repondre(true);
+    seance.repondre(false);
+    seance.repondre(false);
+    while (lecteur.suivant());
+    await fixture.whenStable();
+    expect(vue()).toBe('app-ecran-fin-session');
+    await cliquer('Me le rappeler plus tard');
+    expect(texte('.titres p')).toContain('Flashcards · reprise à la carte 4 · 2 à revoir.');
+    await cliquer('Programmer le rappel');
+    const rappels = TestBed.inject(Rappels);
+    await vi.waitFor(() => expect(rappels.prevus().length).toBe(1));
+
+    alertes.cliquer(rappels.prevus()[0].id);
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(vue()).toBe('app-ecran-reprise');
+    });
+    expect(texte('.date')).toBe('RAPPEL · 10:30');
+    expect([texte('.quoi'), texte('.position')]).toEqual(['Flashcards', 'reprise à la carte 4 · 2 à revoir']);
+    expect(bouton('Voir mes progrès')).toBeDefined();
+    await cliquer('Reprendre');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(vue()).toBe('app-ecran-flashcard');
+    });
+    expect([seance.index(), seance.su(), seance.aRevoir()]).toEqual([3, 1, 2]);
+    expect(rappels.liste()).toEqual([]);
+  });
+
+  it('premier rappel : la fenêtre explique la notification avant que le navigateur la demande', async () => {
+    alertes.etat = 'a-demander';
+    await ouvrir(s1Json, 7);
+    await cliquer('Me le rappeler plus tard');
+    await cliquer('Programmer le rappel');
+    expect(texte('#permission-titre')).toBe('Une notification, si vous voulez');
+    expect(alertes.demandes).toBe(0);
+    await cliquer('Autoriser les notifications');
+    await vi.waitFor(() => expect(TestBed.inject(Rappels).prevus().length).toBe(1));
+    expect(alertes.demandes).toBe(1);
+  });
+
+  it('demandé à 23:00 : « Demain 08:00 » en premier, une heure de nuit passe à demain 08:00 (plage de repos)', async () => {
+    alertes.etat = 'a-demander';
+    await ouvrir(scenarioDe([etat('23:00:00', { tempsDisponibleMin: 3, bruitDb: 40, prochainCours: '09:00', lieu: { valeur: 'maison' } })]), 0);
+    expect(texte('.recommandee h2')).toBe('Rien ne tient dans le temps restant');
+    await cliquer('Me le rappeler après le cours');
+    expect(vue()).toBe('app-fenetre-rappel');
+    expect(texte('.repos')).toBe('Plage de repos (22:00–06:00) : pas de rappel la nuit. Demain 08:00 est proposé.');
+    expect(textes('.option')[0]).toBe('Demain 08:00 demain à 08:00');
+    expect(bouton('Demain 08:00')!.getAttribute('aria-pressed')).toBe('true');
+    await cliquer('À une heure choisie');
+    const champ = ecran.querySelector<HTMLInputElement>('input[name="heure-rappel"]')!;
+    champ.value = '23:30';
+    champ.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(texte('.resume')).toBe('23:30 tombe dans la plage de repos (22:00–06:00) : rappel demain à 08:00.');
+    await cliquer('Programmer le rappel');
+    await cliquer('Sans notification : bandeau et son');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(texte('.annonce-rappel p')).toBe('Rappel programmé demain à 08:00 (plage de repos : pas de rappel la nuit).');
+    });
+    expect(TestBed.inject(Rappels).prevus()[0]).toMatchObject({ le: '2026-12-08T08:00:00', reporte: true });
+    expect(alertes.demandes).toBe(0);
+  });
+
+  it('« Rien ne tient dans le temps restant » : rappel après le cours, silencieux en bibliothèque ; micro-activité d’une carte', async () => {
+    const calme = { tempsDisponibleMin: 3, bruitDb: 40 };
+    await ouvrir(
+      scenarioDe([etat('12:10:00', { ...calme, lieu: { valeur: 'maison' } }), etat('15:30:00', { ...calme, lieu: { valeur: 'bibliotheque' } })]),
+      0,
+    );
+    expect(texte('.recommandee h2')).toBe('Rien ne tient dans le temps restant');
+    await cliquer('Me le rappeler après le cours');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(texte('.annonce-rappel p')).toBe('Rappel programmé aujourd’hui à 15:30 (après le cours).');
+    });
+    const rappels = TestBed.inject(Rappels);
+    lecteur.suivant();
+    await fixture.whenStable();
+    await rappels.verifier();
+    expect(alertes.notifications.map((n) => [n.titre, n.corps, n.silencieuse])).toEqual([
+      ['On reprend ? Annales 2025 — partie 1', '20 min, ne tenait pas dans le temps restant. Touchez pour reprendre là où vous étiez.', true],
+    ]);
+    expect(alertes.sons).toBe(0);
+
+    await cliquer('Micro-activité');
+    http.expectOne('data/contenus/flashcards.json').flush(flashcardsJson);
+    const seance = TestBed.inject(SeanceFlashcards);
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(seance.total()).toBe(1);
+    });
+    expect(vue()).toBe('app-ecran-flashcard');
+  });
+
+  it('notification refusée : bandeau « Rappel » et son dans l’application, « Reprendre » puis « Voir mes progrès »', async () => {
+    alertes.etat = 'refusee';
+    const calme = { tempsDisponibleMin: 3, bruitDb: 40, lieu: { valeur: 'maison' } };
+    await ouvrir(scenarioDe([etat('12:10:00', calme), etat('15:30:00', calme)]), 0);
+    await cliquer('Me le rappeler après le cours');
+    const rappels = TestBed.inject(Rappels);
+    await vi.waitFor(() => expect(rappels.prevus().length).toBe(1));
+    lecteur.suivant();
+    await rappels.verifier();
+    await fixture.whenStable();
+    expect(texte('.bandeau-rappel p')).toBe('Rappel · 15:30 Annales 2025 — partie 1 · 20 min, ne tenait pas dans le temps restant');
+    expect(alertes.sons).toBe(1);
+    await cliquer('Reprendre');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(vue()).toBe('app-ecran-reprise');
+    });
+    expect(ecran.querySelector('.bandeau-rappel')).toBeNull();
+    await cliquer('Voir mes progrès');
+    expect(vue()).toBe('app-ecran-progres');
+  });
+
+  it('/app : « Mes rappels » dans Mon profil, avec Annuler', async () => {
+    fixture.componentRef.setInput('autonome', true);
+    await ouvrir(s1Json, 0);
+    const rappels = TestBed.inject(Rappels);
+    await rappels.programmer('apres-cours', { vue: 'accueil', activite: null, titre: 'Révision', position: 'reprendre à l’accueil' });
+    await cliquer('Profil');
+    expect(texte('#rappels-titre')).toBe('Mes rappels');
+    expect(textes('.rappels li .rappel-texte')).toEqual(['aujourd’hui à 10:30 Révision · reprendre à l’accueil']);
+    expect(texte('.carte:has(#rappels-titre) .aide')).toContain('Notifications autorisées');
+    await cliquer('Annuler le rappel de 10:30');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(texte('.carte:has(#rappels-titre) .vide')).toMatch(/^Aucun rappel programmé\./);
+    });
+    expect(rappels.liste()).toEqual([]);
+  });
+
+  it('fin de session sans trajet en transport : « Vos adaptations »', async () => {
+    const calme = { bruitDb: 40, lieu: { valeur: 'maison' } };
+    await ouvrir(scenarioDe([etat('12:10:00', calme), etat('12:20:00', { ...calme, batterie: 15 }), etat('13:58:00', { ...calme, batterie: 14 })]), 1);
+    await cliquer('Activer');
+    lecteur.suivant();
+    await fixture.whenStable();
+    expect(vue()).toBe('app-ecran-fin-session');
+    expect(texte('.trajet h2')).toBe('Vos adaptations');
+    expect(textes('.trajet li')).toEqual(['12:20 ÉCONOMIE']);
+    expect(textes('.carte-haut span')).toEqual(['Session de révision', '12:20 → 13:58']);
   });
 
   it('08:58 après « Activer » : la fin de session montre « Votre trajet en 4 adaptations »', async () => {

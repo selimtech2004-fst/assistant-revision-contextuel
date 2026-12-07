@@ -228,3 +228,41 @@ legend {
   font-weight: 600;
   text-align: right;
 }
+
+/* Mes rappels : à venir, avec Annuler. */
+.rappels {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rappels li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--bordure-douce);
+}
+
+.rappel-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rappel-quand {
+  font-weight: 700;
+}
+
+.rappel-quoi {
+  color: var(--texte-doux);
+  font-size: 12px;
+}
+
+.carte.bristol .rappel-quoi {
+  color: var(--encre-secondaire);
+}

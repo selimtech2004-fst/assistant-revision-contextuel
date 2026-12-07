@@ -670,3 +670,11 @@ h1 {
   gap: 8px;
   font-size: 14px;
 }
+
+/* « Rien ne tient » : le rappel et la micro-activité d'une minute. */
+.rien-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

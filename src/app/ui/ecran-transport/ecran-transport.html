@@ -100,6 +100,12 @@
       <span class="mono surtitre">AUCUNE ACTIVITÉ</span>
       <span class="sous-titre">Rien ne tient dans le temps restant.</span>
     </div>
+    <button type="button" class="commencer rappel" (click)="rappeler.emit()">
+      {{ libelleRappel() }}<app-icone nom="cloche" [taille]="30" [trait]="2.4" />
+    </button>
+    <button type="button" class="autre" (click)="micro.emit()">
+      <span>Micro-activité · une flashcard</span>&ngsp;<span class="mono">1 min</span>
+    </button>
   }
 
   @if (activites().alternative && !configuration().horsLigne) {

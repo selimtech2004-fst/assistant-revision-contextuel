@@ -66,6 +66,7 @@ Chaque adaptation forte a son **Pourquoi ?** (règle, valeurs mesurées, détail
 - **Activités jouables** : flashcards (retournement 3D), QCM corrigé, résumé lu à voix haute (synthèse vocale), annales chronométrées avec brouillon ; « Mes flashcards » pour ajouter les siennes ; écran **Progrès** (par chapitre, scores, cartes à revoir, historique des séances).
 - **Mes lieux** : maison, campus, bibliothèque, enregistrés par la position ou placés sur une **carte OpenStreetMap** (clic, glisser, recherche d'adresse), rayon réglable ; le lieu est ensuite reconnu tout seul.
 - **Hors ligne** : application installable (service worker), matières et vidéos **téléchargeables** pour réviser sans réseau, « Réessayer » qui vérifie vraiment la connexion.
+- **« Me le rappeler plus tard »** : après le cours, avant le prochain cours ou à une heure choisie ; la nuit (22:00–06:00), « demain 08:00 ». À l'heure dite (horloge simulée comprise, ×60), notification du navigateur et son court, **silencieux en salle de cours et en bibliothèque**, bandeau dans l'application si la notification est refusée. « Reprendre » ramène à la position exacte (« Flashcards · reprise à la carte 4 · 2 à revoir ») ; liste des rappels dans Mon profil. Quand rien ne tient dans le temps restant : rappel après le cours ou micro-activité d'une carte.
 - **Vidéos de cours** (sept, d'environ une minute) : sous-titres, vitesses, reprise là où on s'était arrêté ; muettes et sous-titrées dans le bruit, avertissement en économie et en 4G, seules les vidéos téléchargées hors ligne. Pour ajouter les siennes : [`docs/videos.md`](docs/videos.md).
 
 **/admin : les règles**
@@ -127,6 +128,11 @@ Build de production (avec le service worker) : `npx ng build`.
 ## Déploiement
 
 Chaque push sur `main` lance [`.github/workflows/deploiement-pages.yml`](.github/workflows/deploiement-pages.yml) : tests (pas de mise en ligne si un test échoue), build avec le base-href du dépôt, copie de `index.html` en `404.html` (rechargement direct de /app, /demo et /admin), mise en ligne sur GitHub Pages.
+
+## Limites et perspectives
+
+- **Rappels sans serveur** : la notification est affichée par le navigateur lui-même ; l'application doit donc rester ouverte (un onglet en arrière-plan suffit). Un rappel dont l'heure est passée pendant que l'application était fermée sonne à la réouverture, et un rappel qui a sonné sans être repris revient en bandeau. **Perspective** : un serveur de notifications push (Web Push, clés VAPID) qui enverrait le rappel au service worker, application fermée ; le service worker gère déjà le clic (ouverture de l'écran « Reprendre »).
+- **Capteurs simulés** par défaut (choix du sujet) ; dans /app, chaque capteur peut passer en réel (heure, terminal, batterie, réseau, position, micro, vitesse).
 
 ## Documents
 

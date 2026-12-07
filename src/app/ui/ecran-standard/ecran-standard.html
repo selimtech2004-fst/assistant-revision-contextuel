@@ -110,6 +110,12 @@
       <div class="carte-corps">
         <h2>Rien ne tient dans le temps restant</h2>
         <span class="contenu">Votre progression est sauvegardée.</span>
+        <button type="button" class="principal" (click)="rappeler.emit()">
+          <app-icone nom="cloche" [taille]="18" />{{ libelleRappel() }}
+        </button>
+        <button type="button" class="secondaire micro" (click)="micro.emit()">
+          <span>Micro-activité · une flashcard</span>&ngsp;<span class="mono">1 min</span>
+        </button>
       </div>
     </article>
   }

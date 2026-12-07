@@ -438,3 +438,8 @@
 .reglages span + span {
   border-left: 1px solid var(--bordure-douce);
 }
+
+/* « Rien ne tient » : le rappel prend la place du grand bouton, en plus petit. */
+.commencer.rappel {
+  font-size: 24px;
+}

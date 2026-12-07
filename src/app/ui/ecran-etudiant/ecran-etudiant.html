@@ -30,6 +30,9 @@
           @case ('temps') {
             <app-ecran-temps class="vue" [etape]="e" (choisir)="declarerTemps($event)" (fermer)="accueil()" />
           }
+          @case ('rappel') {
+            <app-fenetre-rappel class="vue" [etape]="e" [reprise]="repriseRappel()" (programme)="rappelProgramme($event)" (fermer)="accueil()" />
+          }
           @case ('pourquoi') {
             <app-ecran-pourquoi
               class="vue"
@@ -46,6 +49,22 @@
     }
 
     <div class="plan" [attr.inert]="fenetre() ? '' : null">
+    @if (rappels.bandeau(); as b) {
+      <!-- Rappel sans notification (refusée ou indisponible) : bandeau dans l'application, avec le son. -->
+      <div class="bandeau-rappel" role="alert">
+        <app-icone nom="cloche" [taille]="20" />
+        <p><strong>Rappel · {{ b.le.slice(11, 16) }}</strong>&ngsp;<span>{{ b.reprise.titre }} · {{ b.reprise.position }}</span></p>
+        <button type="button" class="plein" (click)="rappels.ouvrir(b.id)">Reprendre</button>
+        <button type="button" (click)="laisserRappel(b)">Ignorer</button>
+      </div>
+    }
+    @if (annonceRappel(); as a) {
+      <div class="annonce-rappel" role="status">
+        <app-icone nom="cloche" [taille]="18" />
+        <p>{{ a.texte }}</p>
+        <button type="button" (click)="annulerRappel(a.id)">Annuler le rappel</button>
+      </div>
+    }
     @if (verrou(); as v) {
       <div class="verrou" role="status">
         <app-icone nom="verrou" [taille]="18" />
@@ -60,7 +79,7 @@
         [etape]="e"
         [proposition]="p"
         [trajet]="trajet()"
-        (accepter)="repondre(p.type, true)"
+        (accepter)="demanderRappel()"
         (refuser)="repondre(p.type, false)"
       />
     } @else {
@@ -104,6 +123,19 @@
         @case ('video') {
           @if (videoOuverte(); as v) {
             <app-ecran-video class="vue" [attr.data-mode]="modeFeuille()" [papier]="modeFeuille() === 'standard'" [video]="v" [etape]="e" (fermer)="ouvrir('activites')" />
+          }
+        }
+        @case ('reprise') {
+          @if (rappels.aReprendre(); as r) {
+            <app-ecran-reprise
+              class="vue"
+              [attr.data-mode]="modeFeuille()"
+              [papier]="modeFeuille() === 'standard'"
+              [rappel]="r"
+              (reprendre)="reprendre(r)"
+              (progres)="repriseVersProgres(r)"
+              (plusTard)="laisserRappel(r)"
+            />
           }
         }
         @case ('telechargements') {
@@ -167,6 +199,8 @@
               (temps)="ouvrir('temps')"
               (contexte)="ouvrir('contexte')"
               (reessayer)="reessayer.emit()"
+              (rappeler)="rappelerApresCours()"
+              (micro)="microActivite()"
             />
           } @else if (bureau()) {
             <app-ecran-bureau
@@ -187,6 +221,8 @@
               (activites)="ouvrir('activites')"
               (progres)="ouvrir('progres')"
               (reessayer)="reessayer.emit()"
+              (rappeler)="rappelerApresCours()"
+              (micro)="microActivite()"
             />
           } @else {
             <app-ecran-standard
@@ -208,6 +244,8 @@
               (activites)="ouvrir('activites')"
               (progres)="ouvrir('progres')"
               (reessayer)="reessayer.emit()"
+              (rappeler)="rappelerApresCours()"
+              (micro)="microActivite()"
             />
           }
         }

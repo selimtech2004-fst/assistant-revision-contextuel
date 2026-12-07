@@ -15,6 +15,7 @@
 
 import {
   ChangeDetectionStrategy,
+  DestroyRef,
   Component,
   ElementRef,
   Injector,
@@ -51,6 +52,10 @@ import { EcranStandard } from '../ecran-standard/ecran-standard';
 import { EcranTemps } from '../ecran-temps/ecran-temps';
 import { EcranTransport } from '../ecran-transport/ecran-transport';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
+import { EcranReprise } from '../rappels/ecran-reprise';
+import { FenetreRappel } from '../rappels/fenetre-rappel';
+import { Rappel, Reprise, dateDe, positionFlashcards, texteQuand } from '../rappels/rappels';
+import { Rappels } from '../rappels/rappels.service';
 import {
   Annulation,
   EtatReessai,
@@ -78,7 +83,9 @@ type Vue =
   | 'progres'
   | 'mes-cartes'
   | 'telechargements'
-  | 'video';
+  | 'video'
+  | 'rappel'
+  | 'reprise';
 
 /**
  * Activité ouverte (hors flashcards), figée à l'ouverture : un QCM rapide ouvert dans le bus reste à 5 questions
@@ -106,13 +113,23 @@ const VUES_ETROITES: readonly Vue[] = [
   'telechargements',
   'video',
   'temps',
+  'rappel',
+  'reprise',
 ];
 
 /** Écrans d'information : ils décrivent le contexte d'avant et se referment quand le mode change. */
 const VUES_INFORMATION: readonly Vue[] = ['pourquoi', 'contexte', 'temps', 'profil', 'activites', 'progres'];
 /** Fenêtres posées au-dessus de l'écran en cours ; « question » : « Où êtes-vous ? » demandé par le système. */
-type Fenetre = 'question' | 'contexte' | 'temps' | 'pourquoi';
-const VUES_FENETRE: readonly Vue[] = ['contexte', 'temps', 'pourquoi'];
+type Fenetre = 'question' | 'contexte' | 'temps' | 'pourquoi' | 'rappel';
+const VUES_FENETRE: readonly Vue[] = ['contexte', 'temps', 'pourquoi', 'rappel'];
+
+/** Texte du choix d'un rappel, dans l'annonce qui suit sa programmation. */
+const MOTIFS_RAPPEL: Record<Rappel['choix'], string> = {
+  'apres-cours': 'après le cours',
+  'avant-cours': 'avant votre prochain cours',
+  heure: 'à l’heure choisie',
+  'demain-matin': 'demain matin',
+};
 
 @Component({
   selector: 'app-ecran-etudiant',
@@ -135,6 +152,8 @@ const VUES_FENETRE: readonly Vue[] = ['contexte', 'temps', 'pourquoi'];
     EcranTelechargements,
     EcranVideo,
     EcranTemps,
+    FenetreRappel,
+    EcranReprise,
   ],
   templateUrl: './ecran-etudiant.html',
   styleUrl: './ecran-etudiant.css',
@@ -145,6 +164,7 @@ export class EcranEtudiant {
   private readonly seance = inject(SeanceFlashcards);
   private readonly annales = inject(SessionAnnales);
   private readonly suivi = inject(SuiviRevision);
+  protected readonly rappels = inject(Rappels);
 
   /** /app : écran seul, branché sur le vrai navigateur (« Mon profil », « Réessayer »). */
   readonly autonome = input(false);
@@ -191,6 +211,31 @@ export class EcranEtudiant {
 
   /** Retour de « Combien de temps avez-vous ? », affiché sur l'accueil jusqu'au prochain geste. */
   protected readonly retour = signal<string | null>(null);
+  /** « Rappel programmé : aujourd'hui à 10:30 (après le cours). » après « Me le rappeler » ; Annuler possible. */
+  protected readonly annonceRappel = signal<{ id: string; texte: string } | null>(null);
+  private minuterieAnnonce: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * Ce que « Me le rappeler » fera reprendre : la séance de cartes commencée (à sa carte), sinon l'activité
+   * ouverte, sinon la recommandée, sinon l'accueil.
+   */
+  protected readonly repriseRappel = computed<Reprise>(() => {
+    const s = this.seance;
+    if (s.su() + s.aRevoir() > 0 && !s.terminee()) {
+      return { vue: 'flashcards', activite: null, titre: 'Flashcards', position: positionFlashcards(s.index(), s.total(), s.aRevoir()), seance: s.instantane() };
+    }
+    const ouverte = this.activiteOuverte();
+    if (ouverte) return { vue: 'activite', activite: ouverte.id, titre: ouverte.titre, position: 'à reprendre au début' };
+    const id = this.configuration()?.activiteRecommandee ?? null;
+    const recommandee = id ? this.catalogue()?.activites.find((a) => a.id === id) : undefined;
+    if (recommandee) return { vue: 'activite', activite: recommandee.id, titre: recommandee.titre, position: 'recommandée à ce moment-là' };
+    // Rien ne tenait dans le temps restant : la première du classement, mise de côté faute de temps.
+    const tete = this.etape()?.decision.classement[0];
+    if (tete) {
+      const position = `${tete.dureeMin} min, ne tenait pas dans le temps restant`;
+      return { vue: 'activite', activite: tete.activiteId, titre: tete.titre, position };
+    }
+    return { vue: 'accueil', activite: null, titre: 'Révision', position: 'reprendre à l’accueil' };
+  });
 
   protected readonly proposition = computed(() => this.configuration()?.proposition ?? null);
   /** « Où êtes-vous ? » (fenêtre au-dessus de l'écran en cours) et la fin de session (qui remplace l'écran). */
@@ -205,8 +250,9 @@ export class EcranEtudiant {
   /** Fenêtre ouverte : l'écran en cours reste affiché derrière, voilé et inerte. */
   protected readonly fenetre = computed<Fenetre | null>(() => {
     const p = this.propositionEcran();
-    if (p) return p.type === 'reprise' ? null : 'question';
     const v = this.vue();
+    // Sur la fin de session, seule « Me le rappeler » s'ouvre au-dessus.
+    if (p) return p.type === 'reprise' ? (v === 'rappel' ? 'rappel' : null) : 'question';
     return VUES_FENETRE.includes(v) ? (v as Fenetre) : null;
   });
   /** Écran affiché derrière une fenêtre : celui d'où elle a été ouverte (l'accueil pour Pourquoi, Combien de temps…). */
@@ -276,6 +322,12 @@ export class EcranEtudiant {
         { injector: this.injector },
       );
     });
+    // Rappels : relus de la base ; un clic sur la notification (ou sur le bandeau) ouvre « Reprendre ».
+    void this.rappels.charger();
+    inject(DestroyRef).onDestroy(() => this.minuterieAnnonce && clearTimeout(this.minuterieAnnonce));
+    effect(() => {
+      if (this.rappels.aReprendre()) untracked(() => this.ouvrir('reprise'));
+    });
     // « Où êtes-vous ? » ouvert par l'étudiant : la pastille du panneau dit « Affichage sûr », comme l'écran.
     effect(() => {
       const correction = this.vue() === 'contexte' && !this.propositionEcran();
@@ -301,6 +353,7 @@ export class EcranEtudiant {
 
   protected ouvrir(vue: Vue): void {
     this.retour.set(null);
+    if (vue !== 'accueil') this.annoncer(null);
     this.vue.set(vue);
   }
 
@@ -313,6 +366,7 @@ export class EcranEtudiant {
   protected commencer(id: string, courte = false): void {
     const activite = this.catalogue()?.activites.find((a) => a.id === id);
     if (!activite) return;
+    this.annoncer(null);
     if (activite.type === 'flashcards') {
       void this.seance.preparer();
       if (this.seance.terminee()) this.seance.recommencer();
@@ -358,6 +412,85 @@ export class EcranEtudiant {
 
   protected repondre(type: TypeProposition, accepte: boolean): void {
     this.assistant.repondre(type, accepte);
+  }
+
+  /** « Me le rappeler plus tard » (fin de session) : la fenêtre des choix s'ouvre au-dessus. */
+  protected demanderRappel(): void {
+    this.rappels.preparerSon();
+    this.vue.set('rappel');
+  }
+
+  /** Rappel programmé : la fin de session est acceptée (R6), retour à l'accueil avec l'annonce. */
+  protected rappelProgramme(rappel: Rappel): void {
+    if (this.finDeSession()) this.assistant.repondre('reprise', true);
+    this.accueil();
+    this.annoncer(rappel);
+  }
+
+  /**
+   * « Rien ne tient dans le temps restant » : « Me le rappeler après le cours » programme tout de suite ; sans cours
+   * connu, ou avant la première demande de notification (explication d'abord), la fenêtre s'ouvre.
+   */
+  protected async rappelerApresCours(): Promise<void> {
+    this.rappels.preparerSon();
+    const cours = this.etape()?.contexte.valeurs.prochainCours;
+    if (typeof cours !== 'string' || this.rappels.permissionActuelle() === 'a-demander') {
+      this.vue.set('rappel');
+      return;
+    }
+    const rappel = await this.rappels.programmer('apres-cours', this.repriseRappel());
+    if (rappel) this.annoncer(rappel);
+  }
+
+  /** Micro-activité d'une minute : une seule flashcard. */
+  protected microActivite(): void {
+    this.annoncer(null);
+    void this.seance.micro();
+    this.vue.set('flashcards');
+  }
+
+  protected async annulerRappel(id: string): Promise<void> {
+    this.annoncer(null);
+    await this.rappels.annuler(id);
+  }
+
+  /** « Reprendre » : la séance de cartes à la même carte, l'activité, ou l'accueil ; le rappel est retiré. */
+  protected reprendre(rappel: Rappel): void {
+    void this.rappels.terminer(rappel.id);
+    const r = rappel.reprise;
+    if (r.vue === 'flashcards' && r.seance) {
+      void this.seance.reprendre(r.seance);
+      this.vue.set('flashcards');
+    } else if (r.vue === 'activite' && r.activite) {
+      this.vue.set('accueil');
+      this.commencer(r.activite);
+    } else {
+      this.accueil();
+    }
+  }
+
+  protected repriseVersProgres(rappel: Rappel): void {
+    void this.rappels.terminer(rappel.id);
+    this.ouvrir('progres');
+  }
+
+  protected laisserRappel(rappel: Rappel): void {
+    void this.rappels.terminer(rappel.id);
+    this.accueil();
+  }
+
+  /** Annonce de la programmation (8 s), ou rien. */
+  private annoncer(rappel: Rappel | null): void {
+    if (this.minuterieAnnonce) clearTimeout(this.minuterieAnnonce);
+    this.minuterieAnnonce = null;
+    if (!rappel) {
+      this.annonceRappel.set(null);
+      return;
+    }
+    const quand = texteQuand(dateDe(rappel.le), dateDe(rappel.cree));
+    const motif = rappel.reporte ? 'plage de repos : pas de rappel la nuit' : MOTIFS_RAPPEL[rappel.choix];
+    this.annonceRappel.set({ id: rappel.id, texte: `Rappel programmé ${quand} (${motif}).` });
+    this.minuterieAnnonce = setTimeout(() => this.annonceRappel.set(null), 8000);
   }
 
   protected corriger(correction: Correction, retour: boolean): void {

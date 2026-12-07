@@ -34,6 +34,7 @@ import { PanneauContexte } from '../panneau-contexte/panneau-contexte';
 import { ContenusRevision } from '../contenus-revision';
 import { EtatReessai, MatieresEcran, affichageBureau, presenterMatieres } from '../presentation';
 import { SuiviRevision } from '../suivi/suivi-revision';
+import { Rappels } from '../rappels/rappels.service';
 
 export const SOURCE_NAVIGATEUR = 'navigateur';
 
@@ -50,6 +51,7 @@ export type PhaseOuverture = 'chargement' | 'presentation' | 'bienvenue' | 'appl
 })
 export class AppEtudiant implements OnInit, OnDestroy {
   private readonly chargeur = inject(ChargeurDonnees);
+  private readonly rappels = inject(Rappels);
   private readonly assistant = inject(AdaptationService);
   private readonly navigateur = inject(SourceNavigateur);
   private readonly lecteur = inject(LecteurScenario);
@@ -165,6 +167,8 @@ export class AppEtudiant implements OnInit, OnDestroy {
     if (!this.profil.existe()) this.phase.set('presentation');
     else if (this.dureeBienvenue > 0) this.phase.set('bienvenue');
     else this.entrer();
+    // Ouverte par la notification d'un rappel (« app?rappel=… ») : l'écran « Reprendre ».
+    void this.rappels.depuisAdresse(globalThis.location?.search ?? '');
   }
 
   /** Fin de la présentation ou de l'écran d'accueil : la source et le moteur démarrent. */

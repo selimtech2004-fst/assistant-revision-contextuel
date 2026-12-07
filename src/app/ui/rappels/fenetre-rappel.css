@@ -1,0 +1,236 @@
+/*
+ * « Me le rappeler » : feuille aux couleurs du mode actif, au-dessus de l'écran en cours voilé par la coque
+ * (comme « Combien de temps ? »). Uniquement des variables.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 24px;
+  color: var(--texte);
+  container-type: inline-size;
+}
+
+.feuille {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  margin: auto auto 0;
+  padding: 10px 20px 18px;
+  border-radius: 20px 20px 0 0;
+  background: var(--fond);
+  animation: montee-feuille var(--duree-apparition) ease-out;
+}
+
+.poignee {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bordure);
+}
+
+.etiquette {
+  align-self: flex-start;
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: var(--surface-accent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.titres {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(26px, 8cqi, 34px);
+  font-weight: 800;
+  font-stretch: 88%;
+  line-height: 1.05;
+}
+
+h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+p {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.repos {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--alerte-fond);
+  color: var(--alerte-texte);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 8px;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--texte);
+  text-align: left;
+}
+
+.option[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.option:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: var(--texte-doux);
+}
+
+.libelle {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.detail {
+  color: var(--texte-doux);
+  font-size: 12px;
+  text-align: right;
+}
+
+.champ-heure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.champ-heure input {
+  min-height: var(--cible-min);
+  padding: 0 10px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+  font-family: var(--police-mesure);
+  font-size: 16px;
+}
+
+:host-context([data-mode='transport']) .champ-heure input,
+:host-context([data-mode='soir']) .champ-heure input {
+  color-scheme: dark;
+}
+
+.resume {
+  color: var(--texte);
+  font-size: 13px;
+}
+
+.permission {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.boutons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.principal,
+.contour {
+  min-height: 54px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.principal {
+  border: 0;
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.principal:disabled {
+  border: 2px solid var(--bordure);
+  background: transparent;
+  color: var(--texte-doux);
+}
+
+.contour {
+  border: 2px solid var(--texte);
+  background: transparent;
+  color: var(--texte);
+}
+
+.lien {
+  align-self: center;
+  min-height: var(--cible-min);
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.note {
+  color: var(--texte-doux);
+  font-size: 12px;
+}
+
+/* Ordinateur : boîte de dialogue au milieu de l'écran. */
+@container (min-width: 720px) {
+  .feuille {
+    margin: auto;
+    border-radius: 16px;
+    padding: 28px 32px 22px;
+  }
+}

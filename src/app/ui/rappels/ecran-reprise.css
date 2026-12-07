@@ -1,0 +1,38 @@
+/* « Reprendre » : la carte dit où l'on en était (le reste : feuille-commune.css). */
+.quoi {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  font-stretch: 90%;
+  line-height: 1.15;
+}
+
+.position {
+  margin: 0 0 6px;
+  color: var(--texte-secondaire);
+  font-size: 14px;
+}
+
+.carte.bristol .position {
+  color: var(--encre-secondaire);
+}
+
+.principal,
+.contour {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+@container coque (min-width: 800px) {
+  .corps {
+    align-items: center;
+  }
+
+  .carte,
+  .boutons {
+    width: 100%;
+    max-width: 560px;
+  }
+}

@@ -1,0 +1,60 @@
+<section class="feuille" role="dialog" aria-modal="true" aria-labelledby="rappel-titre">
+  <span class="poignee" aria-hidden="true"></span>
+  <span class="mono etiquette">ME LE RAPPELER</span>
+  <div class="titres">
+    <h1 id="rappel-titre">Quand vous le rappeler&nbsp;?</h1>
+    <p>
+      <strong>{{ reprise().titre }}</strong> · {{ reprise().position }}. La progression est sauvegardée : « Reprendre »
+      vous ramènera là.
+    </p>
+  </div>
+
+  @if (etapeFenetre() === 'choix') {
+    @if (repos()) {
+      <p class="repos" role="note">Plage de repos (22:00–06:00) : pas de rappel la nuit. Demain 08:00 est proposé.</p>
+    }
+    <fieldset>
+      <legend>Quand ?</legend>
+      <div class="options">
+        @for (o of options(); track o.choix) {
+          <button
+            type="button"
+            class="option"
+            [attr.aria-pressed]="choix() === o.choix"
+            [disabled]="!o.disponible"
+            (click)="choisir(o.choix)"
+          >
+            <span class="libelle">{{ o.libelle }}</span>&ngsp;<span class="mono detail">{{ o.detail }}</span>
+          </button>
+        }
+      </div>
+      @if (choix() === 'heure') {
+        <label class="champ-heure">
+          <span>Heure</span>
+          <input type="time" name="heure-rappel" [value]="heureChoisie()" (input)="changerHeure($any($event.target).value)" />
+        </label>
+      }
+    </fieldset>
+    <p class="mono resume" role="status">{{ resume() }}</p>
+
+    <div class="boutons">
+      <button type="button" class="principal" [disabled]="!pret() || enCours()" (click)="valider()">Programmer le rappel</button>
+      <button type="button" class="lien" (click)="fermer.emit()">Annuler</button>
+    </div>
+  } @else {
+    <section class="permission" aria-labelledby="permission-titre">
+      <h2 id="permission-titre">Une notification, si vous voulez</h2>
+      <p>
+        Pour vous prévenir à l'heure dite, même dans un autre onglet, le navigateur va vous demander d'autoriser les
+        notifications. Elles sont affichées par ce navigateur : rien n'est envoyé. En salle de cours ou en
+        bibliothèque, elles restent silencieuses.
+      </p>
+      <p class="mono resume">{{ resume() }}</p>
+      <div class="boutons">
+        <button type="button" class="principal" [disabled]="enCours()" (click)="autoriser()">Autoriser les notifications</button>
+        <button type="button" class="contour" [disabled]="enCours()" (click)="programmer()">Sans notification : bandeau et son</button>
+      </div>
+    </section>
+  }
+  <p class="note">Sans serveur, l'application doit rester ouverte (un onglet en arrière-plan suffit).</p>
+</section>

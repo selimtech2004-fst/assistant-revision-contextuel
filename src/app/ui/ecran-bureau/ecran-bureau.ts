@@ -34,6 +34,10 @@ export class EcranBureau {
   private readonly suivi = inject(SuiviRevision);
 
   readonly etape = input.required<EtapeAssistant>();
+  /** « Me le rappeler après le cours » (sans cours connu : « plus tard »). */
+  protected readonly libelleRappel = computed(() =>
+    typeof this.etape().contexte.valeurs.prochainCours === 'string' ? 'Me le rappeler après le cours' : 'Me le rappeler plus tard',
+  );
   readonly catalogue = input<CatalogueActivites | null>(null);
   readonly annulations = input<Annulation[]>([]);
   /** /app : bouton « Profil ». */
@@ -55,6 +59,10 @@ export class EcranBureau {
   readonly ouvrirActivites = output<void>({ alias: 'activites' });
   readonly ouvrirProgres = output<void>({ alias: 'progres' });
   readonly reessayer = output<void>();
+  /** « Rien ne tient dans le temps restant » : « Me le rappeler après le cours ». */
+  readonly rappeler = output<void>();
+  /** « Rien ne tient » : micro-activité d'une minute (une flashcard). */
+  readonly micro = output<void>();
 
   protected readonly libelleCommencer = libelleCommencer;
   /** F : la colonne de droite et le bandeau disparaissent. */

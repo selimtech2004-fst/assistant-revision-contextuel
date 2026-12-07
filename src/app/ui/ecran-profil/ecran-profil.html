@@ -126,6 +126,32 @@
     </div>
   </fieldset>
 
+  <article class="carte" [class.bristol]="papier()" aria-labelledby="rappels-titre">
+    <div class="carte-haut">
+      <span class="rouge" id="rappels-titre">Mes rappels</span>
+      <span class="mono">{{ listeRappels().length }} programmé{{ listeRappels().length > 1 ? 's' : '' }}</span>
+    </div>
+    <div class="carte-corps">
+      @if (listeRappels().length) {
+        <ul class="rappels">
+          @for (r of listeRappels(); track r.id) {
+            <li>
+              <span class="rappel-texte">
+                <span class="rappel-quand">{{ r.quand }}{{ r.reporte ? ' · plage de repos' : '' }}</span>&ngsp;<span class="mono rappel-quoi">{{ r.quoi }}</span>
+              </span>
+              <button type="button" class="oublier" [attr.aria-label]="'Annuler le rappel de ' + r.heure" (click)="rappels.annuler(r.id)">
+                Annuler
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="vide">Aucun rappel programmé. « Me le rappeler plus tard » en fin de session, ou quand rien ne tient dans le temps restant.</p>
+      }
+      <p class="aide">{{ textePermission() }} Sans serveur, l'application doit rester ouverte pour sonner.</p>
+    </div>
+  </article>
+
   <article class="carte" [class.bristol]="papier()" aria-labelledby="donnees-titre">
     <div class="carte-haut">
       <span class="rouge" id="donnees-titre">Mes données</span>

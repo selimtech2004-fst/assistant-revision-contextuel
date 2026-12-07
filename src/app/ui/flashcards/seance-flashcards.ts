@@ -73,12 +73,46 @@ export class SeanceFlashcards {
     if (this.terminee()) void this.suivi.terminerCartes(this.su(), this.total(), this.debut);
   }
 
-  /** Nouvelle séance : 10 cartes choisies d'après les dernières réponses. */
-  recommencer(): void {
-    this._cartes.set(ordreDeSeance(this.suivi.cartes(), this.suivi.etats()).slice(0, CARTES_PAR_SEANCE));
+  /** Nouvelle séance : 10 cartes (ou `taille`) choisies d'après les dernières réponses. */
+  recommencer(taille = CARTES_PAR_SEANCE): void {
+    this._cartes.set(ordreDeSeance(this.suivi.cartes(), this.suivi.etats()).slice(0, taille));
     this._index.set(0);
     this._retournee.set(false);
     this._reponses.set([]);
+    this.debut = null;
+  }
+
+  /** Micro-activité d'une minute (« Rien ne tient dans le temps restant ») : une seule carte, la plus utile. */
+  async micro(): Promise<void> {
+    await this.preparer();
+    this.recommencer(1);
+  }
+
+  /** La séance telle qu'elle est (rappel « Me le rappeler plus tard ») : cartes, carte courante, réponses. */
+  instantane(): { cartes: string[]; index: number; reponses: boolean[] } {
+    return { cartes: this._cartes().map((c) => c.id), index: this._index(), reponses: [...this._reponses()] };
+  }
+
+  /**
+   * Reprise d'un rappel : la même séance, à la même carte (cartes supprimées depuis : écartées). Rien ne reste
+   * (cartes effacées, import) : une nouvelle séance.
+   */
+  async reprendre(etat: { cartes: string[]; index: number; reponses: boolean[] }): Promise<void> {
+    await this.preparer();
+    const parId = new Map(this.suivi.cartes().map((c) => [c.id, c]));
+    const gardees = etat.cartes.flatMap((id, i) => {
+      const carte = parId.get(id);
+      return carte ? [{ carte, i }] : [];
+    });
+    if (!gardees.length) {
+      this.recommencer();
+      return;
+    }
+    const index = gardees.filter((g) => g.i < etat.index).length;
+    this._cartes.set(gardees.map((g) => g.carte));
+    this._reponses.set(gardees.filter((g) => g.i < etat.index).map((g) => etat.reponses[g.i] ?? true));
+    this._index.set(index);
+    this._retournee.set(false);
     this.debut = null;
   }
 

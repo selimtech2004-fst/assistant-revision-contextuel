@@ -41,7 +41,8 @@ export type NomIcone =
   | 'son'
   | 'sous-titres'
   | 'reculer'
-  | 'verrou';
+  | 'verrou'
+  | 'cloche';
 
 @Component({
   selector: 'app-icone',
@@ -182,6 +183,9 @@ export type NomIcone =
         }
         @case ('verrou') {
           <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
+        }
+        @case ('cloche') {
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
         }
         @case ('reculer') {
           <path d="M4 12a8 8 0 1 0 2.3-5.7" /><path d="M4 4v4.5h4.5" />

@@ -37,6 +37,8 @@ import { ChoixMatieres } from '../choix-matieres/choix-matieres';
 import { Icone } from '../icone/icone';
 import { MESSAGES_PHOTO, REDUCTEUR_PHOTO, preparerPhoto } from '../photo/photo';
 import { DonneesEtudiant } from '../suivi/donnees-etudiant';
+import { dateDe, texteQuand } from '../rappels/rappels';
+import { Rappels } from '../rappels/rappels.service';
 
 export const ERREURS_POSITION: Record<ErreurPosition, string> = {
   refusee: 'Permission refusée : autorisez la localisation pour ce site dans le navigateur. En attendant, le lieu reste manuel.',
@@ -108,6 +110,28 @@ export class EcranProfil {
   protected readonly listeMatieres = inject(MatiereCourante).liste;
   private readonly reducteur = inject(REDUCTEUR_PHOTO);
   private readonly donnees = inject(DonneesEtudiant);
+  protected readonly rappels = inject(Rappels);
+  /** « Mes rappels » : à venir, le plus proche d'abord (« demain à 08:00 · Flashcards · reprise à la carte 4 »). */
+  protected readonly listeRappels = computed(() => {
+    const maintenant = this.horlogeApp.maintenant();
+    this.assistant.etape();
+    return this.rappels.prevus().map((r) => ({
+      id: r.id,
+      heure: r.le.slice(11, 16),
+      quand: texteQuand(dateDe(r.le), maintenant),
+      quoi: `${r.reprise.titre} · ${r.reprise.position}`,
+      reporte: r.reporte,
+    }));
+  });
+  protected readonly textePermission = computed(
+    () =>
+      ({
+        accordee: 'Notifications autorisées : le rappel s’affiche même dans un autre onglet (silencieux en salle de cours et en bibliothèque).',
+        refusee: 'Notifications refusées : le rappel se fera par un bandeau et un son dans l’application.',
+        'a-demander': 'Notifications pas encore demandées : la question viendra au premier rappel, expliquée avant.',
+        indisponible: 'Notifications indisponibles dans ce navigateur : bandeau et son dans l’application.',
+      })[this.rappels.permission()],
+  );
   private readonly document = inject(DOCUMENT);
 
   /** Papier Seyès et bristol (mode standard) ; le soir garde son fond sombre. */
