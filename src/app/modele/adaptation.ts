@@ -34,6 +34,8 @@ export interface ScoreActivite {
   details: DetailScore[];
   /** Au moins un point vient d'une règle (et pas seulement du bonus de terminal). */
   soutenue: boolean;
+  /** Règle « en tête » annulée par l'étudiant (« R5 ») : l'activité passe après les autres (sauf si une autre règle la soutient). */
+  ecarteePar?: string;
   exclue: boolean;
   /** Ex. « 20 min > 18 min », « bruit trop fort (82 dB) », « hors ligne ». */
   raisonsExclusion: string[];

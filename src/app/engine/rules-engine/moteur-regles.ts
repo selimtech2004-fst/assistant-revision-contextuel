@@ -8,12 +8,15 @@
  *   n'est appliquée ; seules les exclusions de sécurité restent (audio, hors ligne, durée).
  * - Ouverture de l'accueil : l'application s'ouvre en affichage sûr si le contexte est incertain ; l'accueil
  *   n'est adapté (événement « ouverture-accueil ») qu'au premier contexte fiable.
- * - Annuler : l'effet d'une règle est retiré jusqu'à ce qu'elle s'arrête d'elle-même.
+ * - Annuler : l'effet d'une règle est retiré jusqu'à ce qu'elle s'arrête d'elle-même. Pour une règle qui met des
+ *   activités en tête (ACTIONS_EN_TETE, R5), ces activités passent en plus après les autres tant qu'aucune autre règle
+ *   appliquée ne les soutient : sur ordinateur, le bonus de terminal (+20 annales) ne les ramène pas en tête.
  * - Score : poids des règles appliquées + bonus du terminal + bonus de la préférence du profil (/app) ; égalité : une activité soutenue par une règle
  *   passe devant un simple bonus de terminal, puis l'ordre de activites.json départage.
  */
 
 import {
+  ACTIONS_EN_TETE,
   Activite,
   CatalogueActivites,
   ConditionEvaluee,
@@ -141,7 +144,8 @@ export class MoteurRegles {
     // 3. Effets appliqués et classement.
     const effectives = this.regles.regles.filter((r) => actives.has(r.id) && !this._annulees.has(r.id));
     const appliquees = bloquee ? [] : effectives;
-    const classement = this.classer(contexte, appliquees, options);
+    const annulees = this.regles.regles.filter((r) => actives.has(r.id) && this._annulees.has(r.id) && ACTIONS_EN_TETE.includes(r.action));
+    const classement = this.classer(contexte, appliquees, annulees, options);
     const retenues = classement.filter((s) => !s.exclue);
 
     return {
@@ -246,14 +250,20 @@ export class MoteurRegles {
     return ['inactive', fausse ? `${fausse.texte} : non (${texteValeur(fausse.variable, fausse.valeur)})` : 'aucune condition'];
   }
 
-  private classer(ctx: ContexteInterprete, appliquees: RegleEca[], options: OptionsEvaluation): ScoreActivite[] {
+  private classer(ctx: ContexteInterprete, appliquees: RegleEca[], annulees: RegleEca[], options: OptionsEvaluation): ScoreActivite[] {
     const transport = appliquees.some((r) => r.action === 'mode-transport');
-    const scores = this.catalogue.activites.map((a) => this.noter(a, ctx, appliquees, transport, options));
+    const scores = this.catalogue.activites.map((a) => {
+      const score = this.noter(a, ctx, appliquees, transport, options);
+      // L'étudiant a refusé que la règle mette cette activité en tête : seule une autre règle peut l'y ramener.
+      const ecartee = score.soutenue ? undefined : annulees.find((r) => r.poids.some((p) => p.type === a.type));
+      return ecartee ? { ...score, ecarteePar: ecartee.id } : score;
+    });
     const ordre = new Map(this.catalogue.activites.map((a, i) => [a.id, i]));
     const rang = (s: ScoreActivite) => ordre.get(s.activiteId)!;
     return scores.sort((a, b) => {
       if (a.exclue !== b.exclue) return a.exclue ? 1 : -1;
       if (a.exclue) return rang(a) - rang(b);
+      if (!!a.ecarteePar !== !!b.ecarteePar) return a.ecarteePar ? 1 : -1;
       return b.score - a.score || Number(b.soutenue) - Number(a.soutenue) || rang(a) - rang(b);
     });
   }

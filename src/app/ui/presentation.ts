@@ -75,7 +75,8 @@ function afficher(s: ScoreActivite, catalogue: CatalogueActivites | null): Activ
     contenu,
     dureeMin: s.dureeMin,
     score: s.score,
-    points: s.details.map((d) => `${d.origine} +${d.points}`).join(' · '),
+    // « pc +20 · R5 annulée : après les autres » : le rang d'une activité écartée par Annuler s'explique.
+    points: [...s.details.map((d) => `${d.origine} +${d.points}`), ...(s.ecarteePar ? [`${s.ecarteePar} annulée : après les autres`] : [])].join(' · '),
     exclue: s.exclue,
     raisons: s.raisonsExclusion.join(' · '),
     horsLigne: s.raisonsExclusion.includes('hors ligne'),

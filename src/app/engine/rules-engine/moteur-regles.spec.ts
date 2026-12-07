@@ -271,4 +271,44 @@ describe('moteur de règles : scores et exclusions', () => {
     const d = chaine(donneesRegles(), pc).evaluer(calme('14:00:00', { tempsDisponibleMin: 120, prochainCours: '16:00' }));
     expect(d.classement[0]).toMatchObject({ activiteId: 'annales-2025', score: 20, soutenue: false });
   });
+
+  it('sur PC, « Ne plus mettre les annales en tête » (Annuler R5) : annales et QCM passent après, malgré le bonus du terminal', () => {
+    const pc: Appareil = { terminal: 'pc', largeur: 1440, hauteur: 900 };
+    const { moteur, evaluer } = chaine(donneesRegles(), pc);
+    const libre = { tempsDisponibleMin: 120, prochainCours: '16:00', examenJours: 1 };
+    const avant = evaluer(calme('14:00:00', libre));
+    expect(avant.recommandee).toBe('annales-2025');
+    expect(avant.classement[0].score).toBe(50);
+
+    expect(moteur.annuler('R5')).toBe(true);
+    const apres = evaluer(calme('14:01:00', libre));
+    // Sans R5, les annales gardent 20 (pc) contre 0 aux autres : sans l'écart, elles resteraient en tête.
+    expect(apres.recommandee).toBe('flashcards-ch11');
+    expect(apres.classement.map((s) => s.activiteId)).toEqual([
+      'flashcards-ch11',
+      'audio-ch8',
+      'resume-express-ch11',
+      'annales-2025',
+      'qcm-points-faibles',
+    ]);
+    expect(apres.classement.find((s) => s.activiteId === 'annales-2025')).toMatchObject({ score: 20, ecarteePar: 'R5' });
+    expect(apres.classement.find((s) => s.activiteId === 'flashcards-ch11')!.ecarteePar).toBeUndefined();
+
+    // Fin de R5 (examen plus loin) : l'écart tombe, le bonus du terminal remet les annales en tête.
+    const fin = evaluer(calme('14:02:00', { ...libre, examenJours: 5 }));
+    expect(fin.terminees).toEqual(['R5']);
+    expect(fin.recommandee).toBe('annales-2025');
+    expect(fin.classement.some((s) => s.ecarteePar)).toBe(false);
+  });
+
+  it('Annuler une règle qui ne met rien en tête (R1, transport) ne fait pas passer ses activités après les autres', () => {
+    const { moteur, evaluer } = chaine();
+    evaluer(etat('08:41:30', { lieu: { valeur: 'bus', source: 'gps' }, vitesseKmh: 25, bruitDb: 40 }));
+    const dansLeBus = evaluer(etat('08:42:00', { lieu: { valeur: 'bus', source: 'gps' }, vitesseKmh: 25, bruitDb: 40 }));
+    expect(dansLeBus.actives).toContain('R1');
+    expect(moteur.annuler('R1')).toBe(true);
+    const d = evaluer(etat('08:42:30', { lieu: { valeur: 'bus', source: 'gps' }, vitesseKmh: 25, bruitDb: 40 }));
+    expect(d.classement.some((s) => s.ecarteePar)).toBe(false);
+    expect(d.recommandee).toBe('flashcards-ch11');
+  });
 });

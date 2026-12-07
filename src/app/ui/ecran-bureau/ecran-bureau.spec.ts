@@ -245,6 +245,30 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
       expect(ecran.querySelector('.cote')).not.toBeNull();
     });
 
+    it('examen demain (R5) : « Ne plus mettre les annales en tête » remplace l’épreuve par l’activité suivante', async () => {
+      // S2 avec l'examen demain : R5 met les annales en tête (+30), en plus du bonus du terminal (+20).
+      const s2Examen = structuredClone(s2Json) as unknown as Scenario;
+      s2Examen.echantillons[0].utilisateur!.examenJours!.valeur = 1;
+      await ouvrir(s2Examen);
+      http.expectOne('data/contenus/annales.json').flush(annalesJson);
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(ecran.querySelector('.sujet-carte')).not.toBeNull();
+      });
+      expect(texte('.affichage-texte')).toContain('annales chronométrées');
+
+      bouton('Ne plus mettre les annales en tête')!.click();
+      await fixture.whenStable();
+      // Sans R5, les annales gardaient 20 (ordinateur) contre 0 : elles restaient en tête et rien ne changeait.
+      expect(ecran.querySelector('app-epreuve-annales')).toBeNull();
+      expect(texte('#recommandee-titre')).toBe('Flashcards · adaptation dynamique');
+      expect(texte('.affichage-texte')).toBe(
+        'Affichage complet. Ordinateur, lieu calme et 2 heures devant vous : deux colonnes et raccourcis clavier.',
+      );
+      expect(bouton('Ne plus mettre les annales en tête')).toBeUndefined();
+      expect(textes('.autres .activite-titre').slice(-2)).toEqual(['Annales 2025 · sujet complet', 'QCM ciblé · points faibles']);
+    });
+
     it('sur mobile (S1), pas d’écran bureau et les raccourcis ne réagissent pas', async () => {
       await ouvrir(s1Json, 0);
       expect(vue()).toBe('app-ecran-standard');

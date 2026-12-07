@@ -33,6 +33,13 @@ export const ACTIONS = [
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
+/**
+ * Actions qui mettent des activités en tête du classement. Les annuler (« Ne plus mettre les annales en tête ») fait
+ * passer ces activités après les autres, sauf si une autre règle appliquée les soutient : un simple bonus (terminal,
+ * préférence) ne les ramène pas en tête.
+ */
+export const ACTIONS_EN_TETE: readonly Action[] = ['annales-en-tete'];
+
 /** Les 5 types d'adaptation du cours. */
 export const TYPES_ADAPTATION = ['presentation', 'contenu', 'navigation', 'interaction', 'fonctionnalite'] as const;
 export type TypeAdaptation = (typeof TYPES_ADAPTATION)[number];
