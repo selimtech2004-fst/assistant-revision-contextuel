@@ -1,8 +1,10 @@
 import { POSITION_CAMPUS, POSITION_MAISON } from '../../../testing/faux-navigateur';
 import {
   LieuEnregistre,
+  adresseCourte,
   MesLieux,
   PositionGps,
+  bornerRayon,
   confiancePosition,
   distanceM,
   parDistance,
@@ -53,6 +55,44 @@ describe('Mes lieux : distance, confiance et reconnaissance (fonctions pures)', 
       confiance: 0.57,
       ambigu: 'campus',
     });
+  });
+
+  it('rayon réglé par lieu (50 à 500 m) : la maison à 200 m n’est reconnue qu’avec un rayon de 250 m ; la confiance ne change pas', () => {
+    const loin = auNord(POSITION_MAISON, 200, 30);
+    expect(reconnaitreLieu(loin, { maison: enregistre(POSITION_MAISON) })).toBeNull();
+    expect(reconnaitreLieu(loin, { maison: { ...enregistre(POSITION_MAISON), rayonM: 250 } })).toEqual({
+      lieu: 'maison',
+      distanceM: 200,
+      precisionM: 30,
+      confiance: 0.9,
+      ambigu: null,
+    });
+    // À 45 m du campus et 55 m de la bibliothèque : doute avec 150 m ; bibliothèque réduite à 50 m, plus de doute.
+    const lieux: MesLieux = { campus: enregistre(POSITION_CAMPUS), bibliotheque: enregistre(auNord(POSITION_CAMPUS, 100)) };
+    const entreLesDeux = auNord(POSITION_CAMPUS, 45);
+    expect(reconnaitreLieu(entreLesDeux, lieux)).toMatchObject({ lieu: 'campus', confiance: 0.57, ambigu: 'bibliotheque' });
+    lieux.bibliotheque = { ...lieux.bibliotheque!, rayonM: 50 };
+    expect(reconnaitreLieu(entreLesDeux, lieux)).toMatchObject({ lieu: 'campus', confiance: 0.95, ambigu: null });
+    expect([10, 50, 137, 163, 1000, Number.NaN].map(bornerRayon)).toEqual([50, 50, 125, 175, 500, 150]);
+  });
+
+  it('stockage : rayon, origine et adresse gardés s’ils sont valides ; sinon retirés, le lieu reste', () => {
+    const carte = { ...enregistre(POSITION_MAISON), precisionM: 0, rayonM: 200, origine: 'carte' as const };
+    const adresse = { ...enregistre(POSITION_CAMPUS), origine: 'adresse' as const, adresse: '  Campus universitaire, Tunis  ' };
+    expect(validerLieux({ maison: carte, campus: adresse })).toEqual({
+      maison: carte,
+      campus: { ...adresse, adresse: 'Campus universitaire, Tunis' },
+    });
+    expect(validerLieux({ maison: { ...carte, rayonM: 9000, origine: 'satellite', adresse: 42 } })).toEqual({
+      maison: { ...enregistre(POSITION_MAISON), precisionM: 0 },
+    });
+  });
+
+  it('adresse courte : les deux premières parties de l’adresse de Nominatim', () => {
+    expect(adresseCourte('Faculté des Sciences de Tunis, Rue Bechir Salem Belkheria, El Manar, Tunis, 2092, Tunisie')).toBe(
+      'Faculté des Sciences de Tunis, Rue Bechir Salem Belkheria',
+    );
+    expect(adresseCourte('Tunis')).toBe('Tunis');
   });
 
   it('stockage : seuls les lieux valides sont gardés', () => {

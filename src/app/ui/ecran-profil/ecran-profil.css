@@ -201,3 +201,30 @@ legend {
   color: var(--alerte-texte);
   font-weight: 600;
 }
+
+/* Rayon de reconnaissance d'un lieu */
+.rayon-lieu-reglage {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 10px;
+  font-size: 13px;
+}
+
+.rayon-lieu-reglage label {
+  grid-column: 1 / -1;
+}
+
+.rayon-lieu-reglage input {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.rayon-lieu-reglage output {
+  min-width: 56px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}

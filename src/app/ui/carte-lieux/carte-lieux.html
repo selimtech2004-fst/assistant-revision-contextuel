@@ -1,0 +1,82 @@
+<div class="placer" role="group" aria-labelledby="placer-titre">
+  <span class="mono placer-titre" id="placer-titre">Placer sur la carte</span>
+  <div class="placer-choix">
+    @for (l of lieux; track l.lieu) {
+      <button type="button" class="choix-lieu" [attr.aria-pressed]="aPlacer() === l.lieu" (click)="choisirLieu(l.lieu)">
+        {{ l.nom }}
+      </button>
+    }
+  </div>
+</div>
+
+@if (horsLigne()) {
+  <div class="carte-indisponible indisponible" role="note">
+    <app-icone nom="hors-ligne" [taille]="22" />
+    <p>
+      <strong>Hors ligne : pas de carte.</strong>
+      La carte et la recherche d’adresse reviendront avec le réseau. « Utiliser ma position actuelle » reste possible
+      ci-dessous.
+    </p>
+  </div>
+} @else {
+  <div class="cadre-carte">
+    <div
+      #conteneur
+      class="carte-osm"
+      role="region"
+      [attr.aria-label]="'Carte de vos lieux. Cliquez pour placer ' + nomAPlacer() + ' ; flèches pour déplacer la carte, plus et moins pour zoomer.'"
+    ></div>
+    @if (etat() === 'chargement') {
+      <p class="bandeau-carte" role="status">Chargement de la carte…</p>
+    } @else if (etat() === 'erreur') {
+      <p class="bandeau-carte alerte" role="alert">La carte n’a pas pu s’ouvrir : utilisez la recherche d’adresse ou votre position actuelle.</p>
+    } @else if (tuilesMuettes()) {
+      <p class="bandeau-carte alerte" role="status">Les images de la carte n’arrivent pas (réseau lent ou coupé) : la carte reste cliquable.</p>
+    }
+  </div>
+
+  <div class="actions-carte">
+    <button type="button" class="action-carte" [disabled]="etat() !== 'prete'" (click)="placerAuCentre()">
+      <app-icone nom="lieu" [taille]="18" />
+      <span>Placer {{ nomAPlacer() }} au centre</span>
+    </button>
+    @if (aDesLieux()) {
+      <button type="button" class="action-carte" [disabled]="etat() !== 'prete'" (click)="toutVoir()">Voir tous mes lieux</button>
+    }
+  </div>
+
+  <form class="recherche" role="search" (submit)="chercher($event)">
+    <label class="mono" for="recherche-adresse">Chercher l’adresse de {{ nomAPlacer() }}</label>
+    <div class="recherche-ligne">
+      <input
+        id="recherche-adresse"
+        type="search"
+        autocomplete="street-address"
+        placeholder="Rue, ville ou nom du lieu"
+        [maxLength]="rechercheMax"
+        [value]="texteRecherche()"
+        (input)="saisir($event)"
+      />
+      <button type="submit" class="chercher" [disabled]="rechercheEnCours()">Chercher</button>
+    </div>
+    <p class="message-recherche" role="status">{{ messageRecherche() }}</p>
+    @if (resultats().length) {
+      <ul class="resultats">
+        @for (r of resultats(); track $index) {
+          <li>
+            <button type="button" class="resultat" (click)="choisirAdresse(r)">
+              <span class="resultat-nom">{{ r.nom }}</span>
+              <span class="mono resultat-action">Placer {{ nomAPlacer() }} ici</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </form>
+  <p class="aide-carte">
+    Fond de carte © OpenStreetMap. La recherche envoie seulement le texte tapé au service Nominatim d’OpenStreetMap ; vos
+    lieux restent dans ce navigateur.
+  </p>
+}
+
+<p class="message-carte" role="status">{{ message() }}</p>

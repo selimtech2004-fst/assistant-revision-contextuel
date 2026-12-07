@@ -86,6 +86,11 @@ export interface LieuEnregistreDepot extends Enregistrement {
   longitude: number;
   precisionM: number;
   le: string;
+  /** Rayon de reconnaissance (50 à 500 m) ; absent : 150 m. */
+  rayonM?: number;
+  /** « position » (GPS), « carte » (clic) ou « adresse » (recherche) ; absente : position. */
+  origine?: 'position' | 'carte' | 'adresse';
+  adresse?: string;
 }
 
 /** Règle ECA telle que l'éditeur la garde (`id` : R1, R2…, R8 ajoutée). */

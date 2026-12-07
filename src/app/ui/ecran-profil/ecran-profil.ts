@@ -2,8 +2,9 @@
  * « Mon profil » (/app) : nom et photo, matières suivies et date d'examen de chacune, prochain cours, préférence
  * visuel ou texte, enregistrés dans la base locale. La photo est recadrée, réduite et compressée avant d'être gardée (photo.ts).
  * Ces valeurs remplacent l'agenda simulé des scénarios : temps disponible et R6, échéance et R5, bonus de préférence.
- * « Mes lieux » : maison, campus et bibliothèque pris à la position actuelle (avec permission), enregistrés aussitôt ;
- * la source « navigateur » reconnaît ensuite le lieu dans un rayon de 150 m.
+ * « Mes lieux » : maison, campus et bibliothèque pris à la position actuelle (avec permission), placés sur la carte
+ * OpenStreetMap ou trouvés par leur adresse (carte-lieux), enregistrés aussitôt ; la source « navigateur » reconnaît
+ * ensuite le lieu dans son rayon (150 m par défaut, réglable de 50 à 500 m).
  * « Mes données » : exporter une sauvegarde JSON complète, en importer une, tout effacer (retour à la présentation).
  */
 
@@ -14,16 +15,24 @@ import { StyleApprentissage } from '../../modele';
 import { Localisation } from '../../context/sources/localisation';
 import {
   LIEUX_PERSONNELS,
+  LieuEnregistre,
   LieuPersonnel,
+  PAS_RAYON_M,
   RAYON_LIEU_M,
+  RAYON_MAX_M,
+  RAYON_MIN_M,
+  adresseCourte,
   confiancePosition,
   nomLieu,
+  rayonDe,
 } from '../../context/sources/mes-lieux';
+import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { HorlogeApplication } from '../../context/horloge-application';
 import { ErreurPosition } from '../../context/sources/navigateur';
 import { MatiereCourante } from '../../context/sources/matiere-courante';
 import { NOM_MAX, ProfilEtudiant } from '../../context/sources/profil-etudiant';
 import { Avatar } from '../avatar/avatar';
+import { CarteLieux } from '../carte-lieux/carte-lieux';
 import { ChoixMatieres } from '../choix-matieres/choix-matieres';
 import { Icone } from '../icone/icone';
 import { MESSAGES_PHOTO, REDUCTEUR_PHOTO, preparerPhoto } from '../photo/photo';
@@ -75,9 +84,17 @@ function dateCourte(le: string): string {
   return `${j}/${m} à ${heure}`;
 }
 
+/** « enregistré le 07/12 à 08:30 · ± 18 m », « placé sur la carte le 07/12 à 08:30 », « 12 rue … · le 07/12 à 08:30 ». */
+export function detailLieu(point: LieuEnregistre): string {
+  const quand = dateCourte(point.le);
+  if (point.origine === 'carte') return `placé sur la carte le ${quand}`;
+  if (point.origine === 'adresse') return `${point.adresse ? adresseCourte(point.adresse) : 'adresse'} · le ${quand}`;
+  return `enregistré le ${quand} · ± ${Math.round(point.precisionM)} m`;
+}
+
 @Component({
   selector: 'app-ecran-profil',
-  imports: [Icone, Avatar, ChoixMatieres],
+  imports: [Icone, Avatar, ChoixMatieres, CarteLieux],
   templateUrl: './ecran-profil.html',
   styleUrls: ['../feuille-commune.css', './ecran-profil.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,6 +104,7 @@ export class EcranProfil {
   /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
   private readonly horlogeApp = inject(HorlogeApplication);
   private readonly localisation = inject(Localisation);
+  private readonly assistant = inject(AdaptationService);
   protected readonly listeMatieres = inject(MatiereCourante).liste;
   private readonly reducteur = inject(REDUCTEUR_PHOTO);
   private readonly donnees = inject(DonneesEtudiant);
@@ -120,7 +138,12 @@ export class EcranProfil {
   /** Heure de l'application à l'ouverture de l'écran : échéances « J-3 » et pas de date passée. */
   protected readonly maintenant = this.horlogeApp.maintenant();
 
-  protected readonly rayon = RAYON_LIEU_M;
+  protected readonly rayonDefaut = RAYON_LIEU_M;
+  protected readonly rayonMin = RAYON_MIN_M;
+  protected readonly rayonMax = RAYON_MAX_M;
+  protected readonly pasRayon = PAS_RAYON_M;
+  /** Réseau coupé (réel ou simulé) : la carte laisse place à un message. */
+  protected readonly horsLigne = computed(() => this.assistant.configuration()?.horsLigne ?? false);
   /** Lieu dont la position est en cours de lecture. */
   protected readonly enCours = signal<LieuPersonnel | null>(null);
   /** Résultat du dernier « Utiliser ma position actuelle », par lieu. */
@@ -134,8 +157,9 @@ export class EcranProfil {
       return {
         lieu,
         nom: nomLieu(lieu),
-        detail: point ? `enregistré le ${dateCourte(point.le)} · ± ${Math.round(point.precisionM)} m` : 'non enregistré',
+        detail: point ? detailLieu(point) : 'non enregistré',
         enregistre: !!point,
+        rayonM: point ? rayonDe(point) : RAYON_LIEU_M,
         ici: ici === lieu,
       };
     });
@@ -146,6 +170,10 @@ export class EcranProfil {
     const r = await this.localisation.enregistrerIci(lieu);
     this.enCours.set(null);
     this.messages.update((m) => ({ ...m, [lieu]: r.ok ? messageEnregistrement(r.position.precisionM) : ERREURS_POSITION[r.erreur] }));
+  }
+
+  protected reglerRayon(lieu: LieuPersonnel, evenement: Event): void {
+    void this.localisation.reglerRayon(lieu, Number((evenement.target as HTMLInputElement).value)).catch(() => undefined);
   }
 
   protected oublier(lieu: LieuPersonnel): void {

@@ -18,6 +18,7 @@ import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { Scenario } from '../../modele';
 import { EcranEtudiant } from './ecran-etudiant';
 import { servirSuivi } from '../../../testing/depot';
+import { fournirFausseCarte } from '../../../testing/carte';
 import { FOURNISSEURS_DEMONSTRATION } from '../../demo/fournisseurs-demo';
 
 describe('écran de l’étudiant', () => {
@@ -50,6 +51,7 @@ describe('écran de l’étudiant', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       providers: [
+        fournirFausseCarte(),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: NAVIGATEUR, useValue: new FauxNavigateur() },

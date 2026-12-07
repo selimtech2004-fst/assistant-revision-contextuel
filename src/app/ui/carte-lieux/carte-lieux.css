@@ -1,0 +1,295 @@
+/*
+ * Carte de « Mes lieux ». Styles globaux (les éléments de Leaflet sont créés hors du gabarit) : tout est préfixé par
+ * .carte-lieux. Uniquement des variables du mode ; les couleurs des cercles et repères passent par des classes.
+ * La feuille de Leaflet (leaflet.css, construite à part sans être injectée) est chargée avec la carte.
+ */
+
+.carte-lieux {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 16px 14px;
+}
+
+/* Lieu à placer */
+.carte-lieux .placer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.carte-lieux .placer-titre,
+.carte-lieux .recherche label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.carte-lieux .placer-choix {
+  display: flex;
+  gap: 6px;
+}
+
+.carte-lieux .choix-lieu {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.carte-lieux .choix-lieu[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+/* La carte */
+.carte-lieux .cadre-carte {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+}
+
+.carte-lieux .carte-osm {
+  height: clamp(240px, 46vh, 360px);
+  background: var(--surface-enfoncee);
+  font-family: var(--police-texte);
+}
+
+.carte-lieux .carte-osm:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.carte-lieux .leaflet-container a {
+  color: var(--bleu-bic);
+}
+
+.carte-lieux .leaflet-control-attribution {
+  font-size: 11px;
+}
+
+.carte-lieux .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
+}
+
+.carte-lieux .bandeau-carte {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  left: 56px;
+  z-index: 1000;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: var(--ombre-carte);
+  color: var(--texte);
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.carte-lieux .bandeau-carte.alerte {
+  background: var(--alerte-fond);
+  color: var(--alerte-texte);
+}
+
+/* Repères et cercles (classes posées par carte-leaflet.ts) */
+.carte-lieux .repere-lieu {
+  position: relative;
+  color: var(--accent);
+}
+
+.carte-lieux .repere-lieu svg path {
+  fill: var(--surface);
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.carte-lieux .repere-lettre {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 34px;
+  color: currentColor;
+  font-family: var(--police-texte);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+.carte-lieux .repere-lieu:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.carte-lieux .rayon-lieu {
+  fill: var(--accent);
+  fill-opacity: 0.12;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.carte-lieux .precision-ici {
+  fill: var(--signal);
+  fill-opacity: 0.15;
+  stroke: none;
+}
+
+.carte-lieux .point-ici {
+  fill: var(--signal);
+  fill-opacity: 1;
+  stroke: var(--surface);
+  stroke-width: 3;
+}
+
+/* Hors ligne */
+.carte-lieux .carte-indisponible {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--indisponible-bordure);
+  border-radius: 8px;
+}
+
+.carte-lieux .carte-indisponible p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.carte-lieux .carte-indisponible strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* Actions */
+.carte-lieux .actions-carte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.carte-lieux .action-carte {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.carte-lieux .action-carte:disabled {
+  border-color: var(--bordure);
+  color: var(--texte-doux);
+}
+
+/* Recherche d'adresse */
+.carte-lieux .recherche {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.carte-lieux .recherche-ligne {
+  display: flex;
+  gap: 8px;
+}
+
+.carte-lieux .recherche input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: 16px;
+}
+
+.carte-lieux .chercher {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.carte-lieux .chercher:disabled {
+  opacity: 0.7;
+}
+
+.carte-lieux .message-recherche:empty,
+.carte-lieux .message-carte:empty {
+  display: none;
+}
+
+.carte-lieux .message-recherche,
+.carte-lieux .message-carte,
+.carte-lieux .aide-carte {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.carte-lieux .aide-carte {
+  font-size: 12px;
+}
+
+.carte-lieux .resultats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carte-lieux .resultat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.carte-lieux .resultat-action {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}

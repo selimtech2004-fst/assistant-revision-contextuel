@@ -7,6 +7,7 @@ import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
 import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
 import { FauxNavigateur } from '../../../testing/faux-navigateur';
 import { fournirDepot, servirSuivi } from '../../../testing/depot';
+import { fournirFausseCarte } from '../../../testing/carte';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
 import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
@@ -58,6 +59,7 @@ describe('/app : Progrès, Activités et Mes flashcards sur les vraies données'
     navigateur = new FauxNavigateur();
     TestBed.configureTestingModule({
       providers: [
+        fournirFausseCarte(),
         provideHttpClient(),
         provideHttpClientTesting(),
         fournirDepot(new MoteurMemoire()),

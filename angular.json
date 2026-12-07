@@ -28,7 +28,12 @@
             "styles": [
               "src/styles/polices.css",
               "src/styles/modes.css",
-              "src/styles.css"
+              "src/styles.css",
+              {
+                "input": "node_modules/leaflet/dist/leaflet.css",
+                "bundleName": "leaflet",
+                "inject": false
+              }
             ]
           },
           "configurations": {

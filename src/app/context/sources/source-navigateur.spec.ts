@@ -413,3 +413,72 @@ describe('source « navigateur » : simulateur de capteurs et horloge', () => {
     expect(releves()).toHaveLength(avant + 1);
   });
 });
+
+describe('Mes lieux : placer sur la carte, par adresse, rayon réglable', () => {
+  let faux: FauxNavigateur;
+  let source: SourceNavigateur;
+  let localisation: Localisation;
+  let releves: Echantillon[];
+  const lieu = () => releves.at(-1)!.environnement.lieu;
+  const gps = () => new Promise<void>((r) => setTimeout(r));
+  /** 200 m au nord de la maison, à ± 30 m. */
+  const aDeuxCentsMetres = { ...POSITION_MAISON, latitude: POSITION_MAISON.latitude + 200 / 111_195, precisionM: 30 };
+
+  beforeEach(async () => {
+    faux = new FauxNavigateur();
+    releves = [];
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: NAVIGATEUR, useValue: faux },
+        { provide: STOCKAGE, useValue: stockageMemoire() },
+      ],
+    });
+    source = TestBed.inject(SourceNavigateur);
+    localisation = TestBed.inject(Localisation);
+    source.abonner((e) => e.type === 'echantillon' && releves.push(e.echantillon));
+    await localisation.charger();
+  });
+
+  afterEach(() => source.arreter());
+
+  it('clic sur la carte : la maison est placée (point exact, sans demander la position), le suivi démarre', async () => {
+    source.demarrer();
+    source.regler({ lieu: 'rue' });
+    faux.gps = { ok: true, position: aDeuxCentsMetres };
+    await localisation.placer('maison', { latitude: 36.8000004, longitude: 10.1800004 });
+    expect(faux.demandesPosition).toBe(0);
+    expect(localisation.lieux().maison).toEqual({
+      latitude: 36.8,
+      longitude: 10.18,
+      precisionM: 0,
+      le: '2026-12-07T08:30',
+      origine: 'carte',
+    });
+    expect(await TestBed.inject(Depot).lieux.lister()).toEqual([{ id: 'maison', ...localisation.lieux().maison }]);
+    await gps();
+    expect(faux.suivisPosition).toBe(1);
+    // À 200 m, hors du rayon de 150 m : le lieu reste manuel.
+    expect(lieu()).toEqual({ valeur: 'rue', source: 'gps', confiance: 0.9 });
+
+    // Rayon élargi à 250 m : reconnue aussitôt (relevé immédiat), confiance du GPS (± 30 m → 0,90).
+    await localisation.reglerRayon('maison', 240);
+    expect(localisation.lieux().maison?.rayonM).toBe(250);
+    expect(lieu()).toEqual({ valeur: 'maison', source: 'gps', confiance: 0.9 });
+    expect(localisation.reconnu()).toMatchObject({ lieu: 'maison', distanceM: 200 });
+  });
+
+  it('adresse choisie : origine « adresse » et texte gardé ; le rayon réglé survit à un nouveau placement et à la position actuelle', async () => {
+    await localisation.placer('campus', POSITION_CAMPUS, 'Campus universitaire El Manar, Tunis');
+    expect(localisation.lieux().campus).toMatchObject({ origine: 'adresse', adresse: 'Campus universitaire El Manar, Tunis', precisionM: 0 });
+    await localisation.reglerRayon('campus', 300);
+    await localisation.placer('campus', { latitude: 36.839, longitude: 10.18 });
+    expect(localisation.lieux().campus).toMatchObject({ origine: 'carte', rayonM: 300 });
+    expect(localisation.lieux().campus?.adresse).toBeUndefined();
+    faux.gps = { ok: true, position: POSITION_CAMPUS };
+    await localisation.enregistrerIci('campus');
+    expect(localisation.lieux().campus).toEqual({ ...POSITION_CAMPUS, le: '2026-12-07T08:30', rayonM: 300 });
+    // Un lieu non enregistré n'a pas de rayon à régler.
+    await localisation.reglerRayon('bibliotheque', 200);
+    expect(localisation.lieux().bibliotheque).toBeUndefined();
+  });
+});

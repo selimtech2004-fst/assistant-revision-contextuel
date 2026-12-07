@@ -18,6 +18,7 @@ import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { MoteurMemoire } from '../../donnees/moteur';
 import { fournirDepot, servirContenus } from '../../../testing/depot';
+import { fournirFausseCarte } from '../../../testing/carte';
 import { DUREE_BIENVENUE_MS } from '../ouverture/ecran-bienvenue';
 import { AppEtudiant } from './app-etudiant';
 
@@ -74,6 +75,7 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     faux = new FauxNavigateur();
     TestBed.configureTestingModule({
       providers: [
+        fournirFausseCarte(),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: NAVIGATEUR, useValue: faux },

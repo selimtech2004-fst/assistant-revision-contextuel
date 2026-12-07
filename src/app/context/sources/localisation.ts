@@ -2,7 +2,8 @@
  * « Mes lieux » et la position du navigateur (/app).
  *
  * - Les lieux (maison, campus, bibliothèque) sont enregistrés depuis « Mon profil » avec « Utiliser ma position
- *   actuelle », dans la base locale de ce navigateur (dépôt, collection « lieux »), jamais envoyés.
+ *   actuelle », un clic sur la carte ou une adresse cherchée, dans la base locale de ce navigateur (dépôt, collection
+ *   « lieux »), jamais envoyés. Chacun a son rayon de reconnaissance (150 m par défaut, réglable).
  * - La source « navigateur » demande le suivi de la position ; il ne démarre que si au moins un lieu est
  *   enregistré : sans lieu, rien n'est demandé au navigateur, pas de demande de permission à l'ouverture.
  * - Le suivi sert aussi à la vitesse réelle (simulateur de /app, vitesse sur « réel ») : il tourne alors même sans lieu.
@@ -13,11 +14,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
 import {
+  ADRESSE_MAX,
   LieuEnregistre,
   LieuPersonnel,
   LieuReconnu,
   MesLieux,
   PositionGps,
+  bornerRayon,
   parDistance,
   reconnaitreLieu,
   validerLieux,
@@ -113,7 +116,14 @@ export class Localisation {
     const resultat = await this.navigateur.position();
     if (resultat.ok) {
       const { latitude, longitude, precisionM } = resultat.position;
-      void this.ecrire(lieu, { latitude, longitude, precisionM, le: horodatage(this.navigateur.maintenant()) });
+      const rayonM = this._lieux()[lieu]?.rayonM;
+      void this.ecrire(lieu, {
+        latitude,
+        longitude,
+        precisionM,
+        le: horodatage(this.navigateur.maintenant()),
+        ...(rayonM !== undefined ? { rayonM } : {}),
+      });
       this._position.set(resultat.position);
       this._erreur.set(null);
       // Le suivi repart : après un refus, celui du navigateur est arrêté pour de bon.
@@ -125,6 +135,36 @@ export class Localisation {
     }
     this.prevenir();
     return resultat;
+  }
+
+  /**
+   * Clic sur la carte (ou marqueur déplacé), ou adresse choisie dans la recherche : le lieu est placé là, aussitôt.
+   * Le point est exact (précision 0) ; le rayon déjà réglé est gardé.
+   */
+  placer(lieu: LieuPersonnel, point: { latitude: number; longitude: number }, adresse: string | null = null): Promise<void> {
+    const rayonM = this._lieux()[lieu]?.rayonM;
+    const texte = adresse?.trim().slice(0, ADRESSE_MAX);
+    const promesse = this.ecrire(lieu, {
+      latitude: Math.round(point.latitude * 1e6) / 1e6,
+      longitude: Math.round(point.longitude * 1e6) / 1e6,
+      precisionM: 0,
+      le: horodatage(this.navigateur.maintenant()),
+      origine: texte ? 'adresse' : 'carte',
+      ...(texte ? { adresse: texte } : {}),
+      ...(rayonM !== undefined ? { rayonM } : {}),
+    });
+    this.actualiserSuivi();
+    this.prevenir();
+    return promesse;
+  }
+
+  /** Rayon de reconnaissance d'un lieu enregistré (50 à 500 m, pas de 25 m). */
+  reglerRayon(lieu: LieuPersonnel, rayonM: number): Promise<void> {
+    const point = this._lieux()[lieu];
+    if (!point) return Promise.resolve();
+    const promesse = this.ecrire(lieu, { ...point, rayonM: bornerRayon(rayonM) });
+    this.prevenir();
+    return promesse;
   }
 
   oublier(lieu: LieuPersonnel): Promise<void> {

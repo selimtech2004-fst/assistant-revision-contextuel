@@ -7,6 +7,7 @@ import indexJson from '../../../../public/data/scenarios/index.json';
 import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
 import { FauxNavigateur, POSITION_MAISON } from '../../../testing/faux-navigateur';
 import { fournirDepot, servirContenus } from '../../../testing/depot';
+import { fournirFausseCarte } from '../../../testing/carte';
 import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { ProfilEtudiant } from '../../context/sources/profil-etudiant';
 import { SourceNavigateur } from '../../context/sources/source-navigateur';
@@ -89,6 +90,7 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        fournirFausseCarte(),
         provideHttpClient(),
         provideHttpClientTesting(),
         fournirDepot(moteur),

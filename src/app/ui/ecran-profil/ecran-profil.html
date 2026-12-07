@@ -59,8 +59,9 @@
   <article class="carte" [class.bristol]="papier()" aria-labelledby="lieux-titre">
     <div class="carte-haut">
       <span class="rouge" id="lieux-titre">Mes lieux</span>
-      <span class="mono">environnement (E) · rayon {{ rayon }} m</span>
+      <span class="mono">environnement (E)</span>
     </div>
+    <app-carte-lieux [horsLigne]="horsLigne()" />
     <ul class="liste-lieux">
       @for (l of mesLieux(); track l.lieu) {
         <li class="lieu">
@@ -72,6 +73,22 @@
             }
           </div>
           <span class="mono aide">{{ l.detail }}</span>
+          @if (l.enregistre) {
+            <div class="rayon-lieu-reglage">
+              <label [for]="'rayon-' + l.lieu">Rayon de reconnaissance</label>
+              <input
+                type="range"
+                [id]="'rayon-' + l.lieu"
+                [min]="rayonMin"
+                [max]="rayonMax"
+                [step]="pasRayon"
+                [value]="l.rayonM"
+                [attr.aria-valuetext]="l.rayonM + ' mètres'"
+                (input)="reglerRayon(l.lieu, $event)"
+              />
+              <output class="mono" [for]="'rayon-' + l.lieu">{{ l.rayonM }} m</output>
+            </div>
+          }
           <div class="lieu-boutons">
             <button
               type="button"
@@ -91,8 +108,9 @@
       }
     </ul>
     <p class="aide note-lieux">
-      Dans ce rayon, le lieu est reconnu tout seul ; sa confiance suit la précision du GPS. Sans permission ou hors de
-      ces lieux, le lieu reste manuel (panneau Contexte). Enregistré aussitôt, dans ce navigateur seulement.
+      Dans son rayon ({{ rayonDefaut }} m par défaut), le lieu est reconnu tout seul ; sa confiance suit la précision du
+      GPS. Sans permission ou hors de ces lieux, le lieu reste manuel (panneau Contexte). Enregistré aussitôt, dans ce
+      navigateur seulement.
     </p>
   </article>
 
