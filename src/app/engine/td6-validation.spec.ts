@@ -7,6 +7,7 @@
  * V05–V29 : lignes ajoutées à partir du brief (règles R1–R7, seuils, exclusions, égalités, Annuler, confiance).
  * V30–V34 : séparation de R1 (déplacement) et R1b (bruit), lieu fixe à grande vitesse, confirmations immédiates,
  *           mode soir jusqu'à 06:00.
+ * V35–V36 : correction de l'étudiant appliquée tout de suite (sans hystérésis) et contexte verrouillé.
  */
 
 import { donneesCatalogue, donneesRegles, etat, Modifs, scenarioDe } from '../../testing/fabriques';
@@ -422,6 +423,39 @@ const TABLEAU_TD6: LigneTd6[] = [
     etapes: [ici('04:00:00', soirMaison)],
     attendu: { declenchees: ['R7'], mode: 'soir' },
   },
+  {
+    id: 'V35',
+    situation: 'En transport, l’étudiant corrige « Campus, calme » → sortie du transport tout de suite, sans hystérésis',
+    probleme: 'le bus roule encore : l’hystérésis (2 min sous 5 km/h) gardait le mode transport',
+    correction: 'l’hystérésis ne concerne que les capteurs ; la réponse de l’étudiant s’applique aussitôt',
+    origine: 'brief',
+    etapes: [ici('08:41:30', bus), ici('08:42:00', bus), ici('08:43:00', bus, { correction: { lieu: 'campus', ambiance: 'calme' } })],
+    attendu: {
+      declenchees: [],
+      terminees: ['R1', 'R1b'],
+      mode: 'standard',
+      son: true,
+      contexte: { fiable: true, valeurs: { lieu: 'campus', bruitDb: 45, vitesseKmh: 25 }, confiances: { lieu: 1, bruitDb: 1 } },
+    },
+  },
+  {
+    id: 'V36',
+    situation: 'Contexte fixé « jusqu’à ce que je change » : GPS « bus » ignoré, mais batterie et réseau déclenchent R2 et R3',
+    origine: 'brief',
+    etapes: [
+      ici('08:41:30', bus),
+      ici('08:42:00', bus),
+      ici('08:43:00', bus, { correction: { lieu: 'campus', ambiance: 'calme', verrou: 'jusqu-a-changement' } }),
+      ici('09:30:00', { ...bus, batterie: 19, reseau: 'aucun' }),
+    ],
+    attendu: {
+      declenchees: ['R2', 'R3'],
+      mode: 'standard',
+      horsLigne: true,
+      proposition: 'economie',
+      contexte: { fiable: true, valeurs: { lieu: 'campus', bruitDb: 45, batterie: 19, reseau: 'aucun' } },
+    },
+  },
 ];
 
 describe('tableau de validation du TD 6', () => {
@@ -446,7 +480,7 @@ describe('tableau de validation du TD 6', () => {
     expect([...couvertes].sort()).toEqual(donneesRegles().regles.map((r) => r.id));
   });
 
-  it('numérote les lignes de V01 à V34, sans trou', () => {
+  it('numérote les lignes de V01 à V36, sans trou', () => {
     expect(TABLEAU_TD6.map((l) => l.id)).toEqual(TABLEAU_TD6.map((_, i) => `V${String(i + 1).padStart(2, '0')}`));
   });
 });

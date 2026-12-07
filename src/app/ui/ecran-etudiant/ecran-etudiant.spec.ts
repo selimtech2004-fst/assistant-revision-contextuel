@@ -132,6 +132,36 @@ describe('écran de l’étudiant', () => {
     expect(texte('.encadre p')).toBe('Trajet détecté : écran simplifié, activités courtes.');
   });
 
+  it('correction immédiate : « Campus, calme » dans le bus quitte le transport aussitôt ; puce « Contexte fixé par vous » et Déverrouiller', async () => {
+    await ouvrir(s1Json, 2);
+    expect(racine().dataset['mode']).toBe('transport');
+    expect(ecran.querySelector('.verrou')).toBeNull();
+    await cliquer('Modifier le contexte détecté');
+    expect(textes('.feuille fieldset:last-of-type .segments button')).toEqual(['10 min', 'Jusqu’à ce que je change']);
+    expect(bouton('10 min')!.getAttribute('aria-pressed')).toBe('true');
+    await cliquer('Campus');
+    await cliquer('Calme');
+    await cliquer('Confirmer');
+    // Le bus roule encore à 25 km/h : pas d'hystérésis pour une réponse de l'étudiant.
+    expect(racine().dataset['mode']).toBe('standard');
+    expect(vue()).toBe('app-ecran-standard');
+    expect(texte('.verrou p')).toBe('Contexte fixé par vous Campus · calme · jusqu’à 08:52');
+    expect(service.deroulement().at(-1)!.geste).toEqual({ type: 'corriger', correction: { lieu: 'campus', ambiance: 'calme', verrou: '10-min' } });
+
+    // « Jusqu'à ce que je change » : plus d'heure de fin.
+    await cliquer('Modifier le contexte détecté');
+    await cliquer('Jusqu’à ce que je change');
+    await cliquer('Confirmer');
+    expect(texte('.verrou p')).toBe('Contexte fixé par vous Campus · calme · jusqu’à ce que vous changiez');
+
+    // Déverrouiller : les capteurs reprennent la main (GPS « bus », 25 km/h depuis plus de 30 s : R1 revient).
+    await cliquer('Déverrouiller');
+    expect(ecran.querySelector('.verrou')).toBeNull();
+    expect(service.deroulement().at(-1)!.geste).toEqual({ type: 'deverrouiller' });
+    expect(service.etape()?.contexte.valeurs.lieu).toBe('bus');
+    expect(racine().dataset['mode']).toBe('transport');
+  });
+
   it('fenêtres aux couleurs du mode : « Combien de temps ? » en transport hors ligne (bande hachurée), fermée par le voile ou Échap', async () => {
     await ouvrir(s1Json, 4);
     await cliquer('Combien de temps ?');
@@ -295,7 +325,7 @@ describe('écran de l’étudiant', () => {
     expect(texte('.choix')).toBe('Campus suggéré par le GPS');
     expect(texte('.feuille p')).toBe('Le GPS indique le campus, mais le Wi-Fi indique la maison. Plutôt que de deviner, on vous demande.');
     expect(textes('.grille .choix span:first-child')).toEqual(['Campus', 'Maison', 'Bus', 'Bibliothèque']);
-    expect(textes('legend')).toEqual(['Lieu', 'Autour de vous']);
+    expect(textes('legend')).toEqual(['Lieu', 'Autour de vous', 'Pendant']);
     await cliquer('Autre lieu');
     expect(ecran.querySelectorAll('.grille .choix').length).toBe(7);
     expect(bouton('Autre lieu')).toBeUndefined();

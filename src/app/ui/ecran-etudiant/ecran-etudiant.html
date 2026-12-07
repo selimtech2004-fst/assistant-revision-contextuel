@@ -46,6 +46,13 @@
     }
 
     <div class="plan" [attr.inert]="fenetre() ? '' : null">
+    @if (verrou(); as v) {
+      <div class="verrou" role="status">
+        <app-icone nom="verrou" [taille]="18" />
+        <p><strong>Contexte fixé par vous</strong>&ngsp;<span class="mono">{{ v }}</span></p>
+        <button type="button" (click)="deverrouiller()">Déverrouiller</button>
+      </div>
+    }
     @if (finDeSession(); as p) {
       <app-ecran-fin-session
         class="vue"

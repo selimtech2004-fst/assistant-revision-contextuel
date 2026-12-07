@@ -164,6 +164,13 @@ export class AdaptationService {
     });
   }
 
+  /** « Contexte fixé par vous · Déverrouiller » : les capteurs reprennent la main sur le lieu et l'ambiance. */
+  deverrouiller(): void {
+    const adaptateur = this.exiger();
+    this.contexte.deverrouiller();
+    this.publier(adaptateur.retraiter(this.contexte.courant()!), { type: 'deverrouiller' });
+  }
+
   /**
    * Réponse à « Combien de temps avez-vous ? » (5, 10, 15 ou 20 min) : le temps disponible est réglé (il se décompte
    * ensuite avec l'horloge), les activités sont reclassées, et R4 (séance courte) reçoit son événement.

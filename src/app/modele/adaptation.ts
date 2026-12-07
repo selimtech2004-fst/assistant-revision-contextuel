@@ -197,7 +197,11 @@ export type ActionEtudiant =
   | { type: 'repondre'; proposition: TypeProposition; accepte: boolean };
 
 /** Geste reçu par l'application : une action, ou une correction du contexte (« Où êtes-vous ? », « Lieu bruyant ? »). */
-export type GesteEtudiant = ActionEtudiant | { type: 'corriger'; correction: Correction };
+export type GesteEtudiant =
+  | ActionEtudiant
+  | { type: 'corriger'; correction: Correction }
+  /** « Déverrouiller » : le lieu et l'ambiance fixés par l'étudiant suivent de nouveau leurs capteurs. */
+  | { type: 'deverrouiller' };
 
 /** Un pas complet de la chaîne : contexte, décision du moteur, configuration d'écran. */
 export interface EtapeAssistant {

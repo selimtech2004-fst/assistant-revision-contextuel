@@ -12,7 +12,7 @@
 
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { Appareil, Echantillon, Lieu, Reseau } from '../../modele';
+import { Appareil, Echantillon, Lieu, Reseau, VariableBrute } from '../../modele';
 import { enSecondes } from '../horloge';
 import { Localisation } from './localisation';
 import { MatiereCourante } from './matiere-courante';
@@ -93,6 +93,8 @@ export class SourceNavigateur implements SourceContexte {
   private serveurJoignable: boolean | null = null;
   /** Seconde du dernier relevé : une heure qui recule (minuit passé) rouvre la session. */
   private derniereSeconde: number | null = null;
+  /** Lieu ou bruit changés à la main dans le panneau : « je change », le verrou de l'étudiant est levé au relevé suivant. */
+  private changesALaMain: VariableBrute[] = [];
 
   private readonly _actif = signal(false);
   private readonly _courant = signal<Echantillon | null>(null);
@@ -197,6 +199,10 @@ export class SourceNavigateur implements SourceContexte {
 
   /** Change une valeur simulée et envoie aussitôt un relevé (nouvelle session si le terminal ou l'examen change). */
   regler(modifs: Partial<ValeursSimulees>): void {
+    const valeurs = this._reglages().valeurs;
+    for (const v of ['lieu', 'bruitDb'] as const) {
+      if (modifs[v] !== undefined && modifs[v] !== valeurs[v] && !this.changesALaMain.includes(v)) this.changesALaMain.push(v);
+    }
     this.changer((r) => ({ ...r, valeurs: { ...r.valeurs, ...modifs } }));
   }
 
@@ -387,6 +393,10 @@ export class SourceNavigateur implements SourceContexte {
       return;
     }
     this.derniereSeconde = s;
+    if (this.changesALaMain.length) {
+      echantillon.deverrouiller = this.changesALaMain;
+      this.changesALaMain = [];
+    }
     this._lu.set({ appareil: appareilDe(n.ecran()), reseau, batterie: this.batterie });
     this._courant.set(echantillon);
     this.diffuseur.emettre({ type: 'echantillon', echantillon });

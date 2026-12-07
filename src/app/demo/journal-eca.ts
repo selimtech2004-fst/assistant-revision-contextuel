@@ -14,7 +14,10 @@ import {
   LIBELLES_EVENEMENTS,
   LIBELLES_SOURCES,
   LIBELLES_VARIABLES,
+  MesureIgnoree,
+  PARAMETRES_CONTEXTE,
   VARIABLES_BRUTES,
+  texteCondition,
   texteDuree,
   texteValeur,
 } from '../modele';
@@ -44,9 +47,26 @@ export function construireJournal(deroulement: readonly Publication[], regles: F
     const avant = entrees.length;
     const { contexte: ctx, decision: d } = p.etape;
 
-    if (p.geste) ajouter(entreeGeste(p.geste, regles));
-    else {
+    // Mesures écartées parce que l'étudiant a fixé la variable : notées une fois, quand elles changent.
+    const ignorer = () => {
+      const ignorees = ignoreesNouvelles(ctx, precedente?.contexte ?? null);
+      if (ignorees) ajouter({ code: 'ETU', nature: 'etudiant', titre: 'Capteur ignoré', detail: ignorees });
+    };
+    if (p.geste) {
+      ajouter(entreeGeste(p.geste, regles, ctx));
+      ignorer();
+    } else {
       for (const e of anomaliesNouvelles(ctx, precedente?.contexte ?? null)) ajouter(e);
+      const liberees = (p.echantillon.deverrouiller ?? []).filter((v) => precedente?.contexte.verrou?.variables.includes(v));
+      if (liberees.length) {
+        ajouter({
+          code: 'ETU',
+          nature: 'etudiant',
+          titre: 'Contexte déverrouillé',
+          detail: `${liberees.map((v) => LIBELLES_VARIABLES[v].nom).join(' et ')} changé à la main → suit de nouveau le capteur`,
+        });
+      }
+      ignorer();
       const corrigees = correctionsNouvelles(ctx, precedente?.contexte ?? null);
       if (corrigees) ajouter({ code: 'ETU', nature: 'etudiant', titre: "Réponse de l'étudiant", detail: corrigees });
     }
@@ -84,14 +104,26 @@ export function construireJournal(deroulement: readonly Publication[], regles: F
       });
     }
 
-    for (const id of d.terminees.filter((x) => !dejaTerminees.includes(x))) {
+    // Geste au même instant que l'entrée d'une règle (ex. « Campus » à 08:42, quand R1 vient d'entrer) : le relevé est
+    // retraité et la règle n'entre plus. Pour le lecteur du journal, c'est une sortie due à la réponse de l'étudiant.
+    const retirees = p.geste
+      ? dejaDeclenchees.filter(
+          (id) => !d.terminees.includes(id) && !ACTIVES.includes(d.traces.find((t) => t.regle === id)?.verdict ?? 'active'),
+        )
+      : [];
+    for (const id of [...d.terminees.filter((x) => !dejaTerminees.includes(x)), ...retirees]) {
       const r = regleParId(regles, id);
       const trace = d.traces.find((t) => t.regle === id);
+      const parReponse = retirees.includes(id) && r.confirmation;
       ajouter({
         code: `${id}↓`,
         nature: 'sortie',
         titre: titreSortie(r),
-        detail: r.sortie ? (trace?.motif ?? '') : conditionsFausses(r, ctx).join(' · ') || 'conditions devenues fausses',
+        detail: parReponse
+          ? `contexte corrigé par l'étudiant (${r.confirmation!.map(texteCondition).join(' et ')} : non) : sortie immédiate, sans hystérésis`
+          : r.sortie
+            ? (trace?.motif ?? '')
+            : conditionsFausses(r, ctx).join(' · ') || 'conditions devenues fausses',
       });
     }
 
@@ -108,7 +140,7 @@ export function construireJournal(deroulement: readonly Publication[], regles: F
             detail: `${sortie} depuis ${texteDuree(m.dureeSortieS)} < ${texteDuree(r.sortie.pendantS)} requises`,
           });
         }
-        if (r.pendantS && !m.actif && m.dureeEntreeS !== null && r.active) {
+        if (r.pendantS && !m.actif && !m.parEtudiant && m.dureeEntreeS !== null && r.active) {
           ajouter({
             code: 'DUR',
             nature: 'aucune',
@@ -128,7 +160,7 @@ export function construireJournal(deroulement: readonly Publication[], regles: F
   return entrees.reverse();
 }
 
-function entreeGeste(geste: GesteEtudiant, regles: FichierRegles): Omit<EntreeJournal, 'heure'> {
+function entreeGeste(geste: GesteEtudiant, regles: FichierRegles, ctx?: ContexteInterprete): Omit<EntreeJournal, 'heure'> {
   const etudiant = (titre: string, detail: string) => ({ code: 'ETU', nature: 'etudiant' as const, titre, detail });
   switch (geste.type) {
     case 'corriger':
@@ -138,12 +170,22 @@ function entreeGeste(geste: GesteEtudiant, regles: FichierRegles): Omit<EntreeJo
           'réponse à « Combien de temps avez-vous ? » → décompté avec l’horloge, activités reclassées',
         );
       }
+    {
+      const { verrou, ...valeurs } = geste.correction;
+      const jusqua = ctx?.verrou?.jusqua;
+      const duree =
+        verrou === 'jusqu-a-changement'
+          ? 'fixé jusqu’à « Déverrouiller »'
+          : `fixé ${PARAMETRES_CONTEXTE.dureeCorrectionMin} min${jusqua ? ` (jusqu’à ${jusqua})` : ''}`;
       return etudiant(
         "Réponse de l'étudiant",
-        `${Object.entries(geste.correction)
+        `${Object.entries(valeurs)
           .map(([k, v]) => `${k} = ${k === 'lieu' ? texteValeur('lieu', v) : v}`)
-          .join(' · ')} → confiance 1 pendant 10 min`,
+          .join(' · ')} → confiance 1, ${duree}, appliqué tout de suite`,
       );
+    }
+    case 'deverrouiller':
+      return etudiant('Contexte déverrouillé', 'lieu et ambiance suivent de nouveau les capteurs');
     case 'signaler':
       return etudiant(LIBELLES_EVENEMENTS[geste.evenement].replace(/^./, (x) => x.toUpperCase()), 'événement envoyé au moteur');
     case 'annuler': {
@@ -154,6 +196,9 @@ function entreeGeste(geste: GesteEtudiant, regles: FichierRegles): Omit<EntreeJo
       return etudiant(...REPONSES[geste.proposition][geste.accepte ? 0 : 1]);
   }
 }
+
+/** Verdicts d'une règle qui agit encore. */
+const ACTIVES: readonly string[] = ['declenchee', 'active', 'annulee'];
 
 const REPONSES: Record<string, [[string, string], [string, string]]> = {
   economie: [
@@ -209,6 +254,21 @@ function anomaliesNouvelles(ctx: ContexteInterprete, avant: ContexteInterprete |
     });
   }
   return entrees;
+}
+
+/**
+ * Mesures valides écartées parce que l'étudiant a fixé la variable (nouvelles depuis le relevé précédent) :
+ * « valeur capteur ignorée : contexte fixé par l'utilisateur (GPS : salle de cours ; lieu gardé : campus) ».
+ */
+function ignoreesNouvelles(ctx: ContexteInterprete, avant: ContexteInterprete | null): string | null {
+  const cle = (m: MesureIgnoree) => `${m.variable}:${m.valeur}`;
+  const connues = new Set((avant?.ignorees ?? []).map(cle));
+  const nouvelles = (ctx.ignorees ?? []).filter((m) => !connues.has(cle(m)));
+  if (!nouvelles.length) return null;
+  const textes = nouvelles.map(
+    (m) => `${LIBELLES_SOURCES[m.source]} : ${texteValeur(m.variable, m.valeur)} ; ${LIBELLES_VARIABLES[m.variable].nom} gardé : ${texteValeur(m.variable, m.gardee)}`,
+  );
+  return `valeur capteur ignorée : contexte fixé par l'utilisateur (${textes.join(' · ')})`;
 }
 
 /** Corrections de l'étudiant écrites dans le scénario (ex. S4 à 12:14) : « lieu = cafétéria · bruit = 45 dB ». */

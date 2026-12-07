@@ -63,6 +63,7 @@ export class ContexteService {
       return;
     }
     const e = evenement.echantillon;
+    if (e.deverrouiller) this.gestionnaire.deverrouiller(e.deverrouiller);
     if (e.correction) this.gestionnaire.corriger(e.correction, e.heure);
     this.dernierAcquis = acquerir(e);
     this.heureSeule = null;
@@ -82,6 +83,18 @@ export class ContexteService {
       this.heureSeule = null;
     }
     this.gestionnaire.corriger(correction, this.dernierAcquis.heure);
+    this.publier(this.gestionnaire.traiter(this.dernierAcquis), !avancee);
+  }
+
+  /** « Déverrouiller » : le lieu et l'ambiance suivent de nouveau leurs capteurs, dès le dernier relevé. */
+  deverrouiller(): void {
+    if (!this.gestionnaire || !this.dernierAcquis) throw new Error('Aucun contexte à déverrouiller.');
+    const avancee = this.heureSeule !== null;
+    if (this.heureSeule !== null) {
+      this.dernierAcquis = { ...this.dernierAcquis, heure: this.heureSeule, secondes: enSecondes(this.heureSeule) };
+      this.heureSeule = null;
+    }
+    this.gestionnaire.deverrouiller();
     this.publier(this.gestionnaire.traiter(this.dernierAcquis), !avancee);
   }
 

@@ -6,6 +6,9 @@
  * en dessous, rien si le bruit est inconnu) ; le lieu mesuré est présélectionné s'il est sûr (pas de contradiction,
  * confiance ≥ 0,60), ou toujours pour une correction demandée par l'étudiant. Un choix de l'étudiant l'emporte
  * jusqu'à la question suivante. Une ambiance présélectionnée et non touchée n'est pas envoyée : la mesure suffit.
+ *
+ * « Pendant » : la réponse fixe le lieu et l'ambiance 10 min (défaut) ou « jusqu'à ce que je change » (Déverrouiller).
+ * Elle s'applique tout de suite, sans hystérésis : « Campus » dans le bus fait sortir du transport aussitôt.
  */
 
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
@@ -14,11 +17,13 @@ import {
   AMBIANCES,
   Ambiance,
   Correction,
+  DureeVerrou,
   EtapeAssistant,
   LIBELLES_LIEUX,
   LIBELLES_SOURCES,
   LIEUX,
   Lieu,
+  PARAMETRES_CONTEXTE,
   Proposition,
   Question,
   nombre,
@@ -56,6 +61,17 @@ export class EcranQuestion {
   /** « Où êtes-vous ? » montre 4 lieux (maquette EcranIncertain) ; « Autre lieu » affiche les autres. */
   protected readonly tousLesLieux = signal(false);
   protected readonly ambiances = AMBIANCES.map((a) => ({ valeur: a, texte: AMBIANCES_TEXTE[a] }));
+  protected readonly durees: { valeur: DureeVerrou; texte: string }[] = [
+    { valeur: '10-min', texte: `${PARAMETRES_CONTEXTE.dureeCorrectionMin} min` },
+    { valeur: 'jusqu-a-changement', texte: 'Jusqu’à ce que je change' },
+  ];
+  /** Combien de temps la réponse tient : 10 min par défaut, à chaque nouvelle question. */
+  protected readonly dureeChoisie = linkedSignal<string, DureeVerrou>({ source: this.question, computation: () => '10-min' });
+  protected readonly texteDuree = computed(() =>
+    this.dureeChoisie() === '10-min'
+      ? `Les capteurs reprennent la main dans ${PARAMETRES_CONTEXTE.dureeCorrectionMin} min.`
+      : 'Jusqu’à « Déverrouiller » : les capteurs de lieu et de bruit sont ignorés.',
+  );
 
   private readonly lieuDouteux = computed(() => {
     const ctx = this.etape().contexte;
@@ -86,7 +102,7 @@ export class EcranQuestion {
 
   protected readonly titre = computed(() => this.proposition()?.titre ?? 'Où êtes-vous ?');
   protected readonly message = computed(
-    () => this.proposition()?.message ?? 'Corrigez ce que les capteurs ont détecté : vos réponses font foi pendant 10 minutes.',
+    () => this.proposition()?.message ?? 'Corrigez ce que les capteurs ont détecté : votre réponse s’applique tout de suite.',
   );
   protected readonly accepter = computed(() => this.proposition()?.accepter ?? 'Confirmer');
   protected readonly refus = computed(() => this.proposition()?.refuser ?? 'Retour');
@@ -185,9 +201,14 @@ export class EcranQuestion {
     // Ambiance présélectionnée d'après la mesure et non touchée : rien à corriger (sauf correction demandée).
     const envoyerAmbiance =
       ambiance !== null && (this.choixAmbiance() !== undefined || this.questions().includes('ambiance') || !this.proposition());
-    this.confirmer.emit({ ...(lieu ? { lieu } : {}), ...(envoyerAmbiance && ambiance ? { ambiance } : {}) });
+    this.confirmer.emit({
+      ...(lieu ? { lieu } : {}),
+      ...(envoyerAmbiance && ambiance ? { ambiance } : {}),
+      verrou: this.dureeChoisie(),
+    });
     this.choixLieu.set(undefined);
     this.choixAmbiance.set(undefined);
+    this.dureeChoisie.set('10-min');
     this.tousLesLieux.set(false);
   }
 }

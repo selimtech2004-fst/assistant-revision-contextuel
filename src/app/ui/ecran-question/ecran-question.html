@@ -62,6 +62,18 @@
       </fieldset>
     }
 
+    <fieldset>
+      <legend>Pendant</legend>
+      <div class="segments">
+        @for (d of durees; track d.valeur) {
+          <button type="button" [attr.aria-pressed]="dureeChoisie() === d.valeur" (click)="dureeChoisie.set(d.valeur)">
+            {{ d.texte }}
+          </button>
+        }
+      </div>
+      <span class="mono mesure">{{ texteDuree() }}</span>
+    </fieldset>
+
     <div class="boutons">
       <button type="button" class="principal" [disabled]="!pret()" (click)="envoyer()">{{ accepter() }}</button>
       <button type="button" class="lien" (click)="refuser.emit()">{{ refus() }}</button>

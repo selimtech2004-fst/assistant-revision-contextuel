@@ -153,12 +153,40 @@ export type Variable = (typeof VARIABLES)[number];
 
 export type ValeurVariable = number | string | boolean | null;
 
+/**
+ * Durée du verrouillage d'une correction du lieu ou de l'ambiance : 10 min d'horloge simulée (défaut), ou
+ * « jusqu'à ce que je change » (jusqu'à « Déverrouiller » ou une nouvelle réponse).
+ */
+export const DUREES_VERROU = ['10-min', 'jusqu-a-changement'] as const;
+export type DureeVerrou = (typeof DUREES_VERROU)[number];
+
 /** Correction envoyée par l'étudiant (« Où êtes-vous ? », « Combien de temps avez-vous ? »). */
 export interface Correction {
   lieu?: Lieu;
   ambiance?: Ambiance;
+  /** Lieu et ambiance : combien de temps ils restent fixés (défaut : 10 min). */
+  verrou?: DureeVerrou;
   /** Temps déclaré (5, 10, 15, 20 min) : il se décompte avec l'horloge simulée. */
   tempsDisponibleMin?: number;
+}
+
+/** Variables fixées par l'étudiant : les mesures des capteurs sont ignorées jusqu'à la fin du verrouillage. */
+export interface VerrouContexte {
+  /** « lieu », « bruitDb ». */
+  variables: VariableBrute[];
+  /** Heure de la réponse (« 08:42:00 »). */
+  depuis: string;
+  /** Fin du verrouillage (« 08:52 ») ; null : jusqu'à « Déverrouiller ». */
+  jusqua: string | null;
+}
+
+/** Mesure valide d'un capteur ignorée parce que la variable est fixée par l'étudiant. */
+export interface MesureIgnoree {
+  variable: VariableBrute;
+  valeur: ValeurVariable;
+  source: Source;
+  /** Valeur gardée, donnée par l'étudiant. */
+  gardee: ValeurVariable;
 }
 
 export const STATUTS_VALEUR = ['mesuree', 'estimee', 'corrigee', 'inconnue'] as const;
@@ -221,7 +249,10 @@ export interface EtatMaintenu {
   dureeEntreeS: number | null;
   /** Depuis combien de secondes les conditions de sortie sont vraies (null si fausses ou absentes), au plus depuis l'entrée. */
   dureeSortieS: number | null;
-  /** Entrée sans attendre la durée, sur confirmation de l'étudiant (initiative utilisateur). */
+  /**
+   * Entrée sans attendre la durée, sur confirmation de l'étudiant (initiative utilisateur) ; ou sortie immédiate,
+   * l'étudiant ayant corrigé une valeur qui contredit la règle (« Campus » dans le bus : plus de transport).
+   */
   parEtudiant?: boolean;
 }
 
@@ -229,6 +260,8 @@ export interface Transition {
   regle: string;
   sens: 'entree' | 'sortie';
   heure: string;
+  /** Sortie immédiate : l'étudiant a corrigé une valeur qui contredit la règle (pas d'hystérésis). */
+  parEtudiant?: boolean;
 }
 
 /** Contexte interprété : produit par le gestionnaire de contexte, lu par le moteur de règles. */
@@ -257,4 +290,8 @@ export interface ContexteInterprete {
    * répondu, donc ni historique, ni durée, ni décroissance ; le moteur n'y voit que « heure mise à jour ».
    */
   horlogeSeule?: boolean;
+  /** Lieu ou ambiance fixés par l'étudiant (puce « Contexte fixé par vous · Déverrouiller ») ; absent : aucun. */
+  verrou?: VerrouContexte;
+  /** Mesures des capteurs ignorées à cet instant : la variable est fixée par l'étudiant. */
+  ignorees?: MesureIgnoree[];
 }

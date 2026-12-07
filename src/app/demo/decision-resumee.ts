@@ -148,7 +148,9 @@ export function resumerDecision(etape: EtapeAssistant, regles: FichierRegles): D
       condition: corrigees.map((v) => `${LIBELLES_VARIABLES[v].nom} = ${texteValeur(v, ctx.valeurs[v])}`).join(' · '),
       initiative: INITIATIVES_COURTES.utilisateur,
       type: '—',
-      action: 'Confiance 1 pendant 10 min : adaptation normale',
+      action: ctx.verrou
+        ? `Confiance 1, fixé ${ctx.verrou.jusqua ? `jusqu'à ${ctx.verrou.jusqua}` : "jusqu'à « Déverrouiller »"} : appliqué tout de suite`
+        : 'Confiance 1 : adaptation normale',
       autres: [],
     };
   }
@@ -214,7 +216,7 @@ export function regleEnAttenteDeDuree(etape: EtapeAssistant, regles: FichierRegl
   if (!ctx.fiable) return null;
   for (const m of Object.values(ctx.maintenus)) {
     const r = regles.regles.find((x) => x.id === m.regle);
-    if (r?.active && r.pendantS && !m.actif && m.dureeEntreeS !== null) return r;
+    if (r?.active && r.pendantS && !m.actif && !m.parEtudiant && m.dureeEntreeS !== null) return r;
   }
   return null;
 }

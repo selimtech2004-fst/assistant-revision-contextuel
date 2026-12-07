@@ -40,6 +40,7 @@ import { EcranFlashcard } from '../ecran-flashcard/ecran-flashcard';
 import { EcranMesCartes } from '../ecran-mes-cartes/ecran-mes-cartes';
 import { EcranTelechargements } from '../ecran-telechargements/ecran-telechargements';
 import { EcranVideo } from '../ecran-video/ecran-video';
+import { Icone } from '../icone/icone';
 import { EcranProfil } from '../ecran-profil/ecran-profil';
 import { EcranProgres } from '../ecran-progres/ecran-progres';
 import { EcranPourquoi } from '../ecran-pourquoi/ecran-pourquoi';
@@ -50,7 +51,16 @@ import { EcranStandard } from '../ecran-standard/ecran-standard';
 import { EcranTemps } from '../ecran-temps/ecran-temps';
 import { EcranTransport } from '../ecran-transport/ecran-transport';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
-import { Annulation, EtatReessai, MatieresEcran, affichageBureau, interdictionAudio, libelleAnnuler, retourTemps } from '../presentation';
+import {
+  Annulation,
+  EtatReessai,
+  MatieresEcran,
+  affichageBureau,
+  interdictionAudio,
+  libelleAnnuler,
+  retourTemps,
+  texteVerrou,
+} from '../presentation';
 import { SuiviRevision } from '../suivi/suivi-revision';
 import { adaptationsDuTrajet } from '../trajet';
 
@@ -106,6 +116,7 @@ const VUES_FENETRE: readonly Vue[] = ['contexte', 'temps', 'pourquoi'];
 @Component({
   selector: 'app-ecran-etudiant',
   imports: [
+    Icone,
     EcranStandard,
     EcranBureau,
     EcranTransport,
@@ -204,6 +215,11 @@ export class EcranEtudiant {
   });
   /** Ordinateur en mode standard : écran PC à deux colonnes (maquette BureauBibliotheque). */
   protected readonly bureau = computed(() => affichageBureau(this.configuration()));
+  /** Puce « Contexte fixé par vous » : lieu et ambiance fixés par l'étudiant, jusqu'à quand. */
+  protected readonly verrou = computed(() => {
+    const ctx = this.etape()?.contexte;
+    return ctx && !this.finDeSession() ? texteVerrou(ctx) : null;
+  });
   /** Écrans d'information (profil, progrès, activités…) : feuilles claires, ou aux couleurs du soir. */
   protected readonly modeFeuille = computed(() => (this.configuration()?.mode === 'soir' ? 'soir' : 'standard'));
 
@@ -343,6 +359,10 @@ export class EcranEtudiant {
   protected corriger(correction: Correction, retour: boolean): void {
     this.assistant.corriger(correction);
     if (retour) this.accueil();
+  }
+
+  protected deverrouiller(): void {
+    this.assistant.deverrouiller();
   }
 
   protected declarerAmbiance(ambiance: Ambiance): void {

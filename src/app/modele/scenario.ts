@@ -9,6 +9,7 @@ import {
   Question,
   ValeurVariable,
   Variable,
+  VariableBrute,
 } from './contexte';
 
 /** Ce que le gestionnaire de contexte doit produire à cet instant. */
@@ -76,6 +77,11 @@ export interface Echantillon extends ContexteBrut {
   legende?: string;
   /** Réponse de l'étudiant à cet instant, appliquée avant le traitement du relevé. */
   correction?: Correction;
+  /**
+   * Variables que l'étudiant vient de changer lui-même (menu Lieu ou curseur Bruit du panneau de /app) : c'est
+   * « je change », le verrou posé par « Où êtes-vous ? » est levé sur elles avant le traitement.
+   */
+  deverrouiller?: VariableBrute[];
   /** Gestes de l'étudiant à cet instant, appliqués après la décision (ex. appui sur « J'ai peu de temps »). */
   actions?: ActionEtudiant[];
   attendu?: Attendu;

@@ -3,8 +3,11 @@
  *
  * - Dernier état fiable : une valeur rejetée ou un capteur muet est remplacé par la dernière valeur fiable,
  *   dont la confiance baisse de 10 % par minute. Un capteur refusé n'est jamais remplacé.
- * - Corrections de l'étudiant : confiance 1 pendant 10 minutes d'horloge simulée, tant que le capteur ne change pas
- *   d'avis. Si sa mesure change (l'étudiant a bougé, le présentateur a réglé un autre lieu), la nouvelle mesure l'emporte.
+ * - Corrections de l'étudiant (lieu, ambiance) : confiance 1, et la variable est fixée (verrouillée) 10 minutes
+ *   d'horloge simulée, ou jusqu'à « Déverrouiller » ; pendant ce temps, les mesures de ce capteur sont ignorées
+ *   (`ignorees`, journal « valeur capteur ignorée »). Les autres variables (batterie, réseau, heure…) suivent leurs capteurs.
+ *   Une correction qui contredit une règle maintenue (« Campus » en transport) la fait sortir tout de suite :
+ *   l'hystérésis ne concerne que les capteurs.
  * - Durées : mesurées sur l'historique de l'horloge simulée (« pendant 30 s », « pendant 2 min »).
  * - États maintenus : les règles à durée ou à hystérésis (R1) n'entrent et ne sortent que si le contexte est fiable.
  *   Une confirmation de l'étudiant (« Bus ») les fait entrer tout de suite (champ `confirmation` de la règle) ;
@@ -36,9 +39,11 @@ import {
   LIBELLES_LIEUX,
   LIEUX_FIXES,
   Lieu,
+  MesureIgnoree,
+  VerrouContexte,
 } from '../../modele';
 import { ContexteAcquis, MesureAcquise, nomSource } from '../acquisition/acquisition';
-import { arrondir, enSecondes } from '../horloge';
+import { arrondir, enSecondes, versHeure } from '../horloge';
 import { evaluerConditions } from './conditions';
 import { etiqueter } from './interpretation';
 
@@ -50,12 +55,16 @@ interface Retenue {
   heure: string;
 }
 
-/** Correction de l'étudiant, avec la dernière mesure du capteur vue depuis (undefined : pas encore vue). */
+/** Correction de l'étudiant : la variable est fixée (verrouillée) jusqu'à son terme. */
 interface CorrectionRetenue extends Retenue {
-  derniereMesure?: ValeurVariable;
   /** Temps déclaré : la valeur baisse d'une minute par minute simulée et tient jusqu'à zéro. */
   decompte?: boolean;
+  /** « Jusqu'à ce que je change » : pas de limite de temps, jusqu'à « Déverrouiller » ou une nouvelle réponse. */
+  manuel?: boolean;
 }
+
+/** Variables que l'étudiant peut fixer dans « Où êtes-vous ? ». */
+const VARIABLES_VERROU: readonly VariableBrute[] = ['lieu', 'bruitDb'];
 
 interface PointHistorique {
   secondes: number;
@@ -71,6 +80,8 @@ export class GestionnaireContexte {
   private readonly maintenus = new Map<string, EtatMaintenu>();
   private readonly reglesMaintenues: RegleEca[];
   private dernierFiable: string | null = null;
+  /** Mesures ignorées pendant le traitement en cours (variable fixée par l'étudiant). */
+  private ignorees: MesureIgnoree[] = [];
   /** Dernier contexte calculé sur un vrai relevé : base des relevés « heure seule ». */
   private dernier: ContexteInterprete | null = null;
 
@@ -101,13 +112,14 @@ export class GestionnaireContexte {
   corriger(correction: Correction, heure: string): void {
     const secondes = enSecondes(heure);
     if (Number.isNaN(secondes)) throw new Error(`Heure invalide : « ${heure} »`);
+    const manuel = correction.verrou === 'jusqu-a-changement';
     if (correction.lieu) {
-      this.corrections.set('lieu', { valeur: correction.lieu, source: 'etudiant', confiance: 1, secondes, heure });
+      this.corrections.set('lieu', { valeur: correction.lieu, source: 'etudiant', confiance: 1, secondes, heure, manuel });
     }
     if (correction.ambiance) {
       const s = this.regles.seuils;
       const bruit = correction.ambiance === 'calme' ? s.bruitCalmeDb : s.bruitBruyantDb;
-      this.corrections.set('bruitDb', { valeur: bruit, source: 'etudiant', confiance: 1, secondes, heure });
+      this.corrections.set('bruitDb', { valeur: bruit, source: 'etudiant', confiance: 1, secondes, heure, manuel });
     }
     if (correction.tempsDisponibleMin !== undefined) {
       this.corrections.set('tempsDisponibleMin', {
@@ -121,8 +133,17 @@ export class GestionnaireContexte {
     }
   }
 
+  /**
+   * « Déverrouiller » : le lieu et l'ambiance suivent de nouveau leurs capteurs (au prochain traitement).
+   * `variables` : seulement celles-là (l'étudiant a changé le lieu à la main dans le panneau de /app).
+   */
+  deverrouiller(variables: readonly VariableBrute[] = VARIABLES_VERROU): void {
+    for (const v of variables) if (VARIABLES_VERROU.includes(v)) this.corrections.delete(v);
+  }
+
   traiter(acquis: ContexteAcquis): ContexteInterprete {
     const s = acquis.secondes;
+    this.ignorees = [];
     const precedent = this.historique.at(-1);
     if (precedent && s < precedent.secondes) this.reinitialiser();
     else if (precedent && s === precedent.secondes) this.historique.pop();
@@ -172,6 +193,7 @@ export class GestionnaireContexte {
     const enTransport = this.reglesMaintenues.some(
       (r) => r.action === 'mode-transport' && this.maintenus.get(r.id)?.actif,
     );
+    const verrou = this.verrou();
 
     return (this.dernier = {
       heure: acquis.heure,
@@ -187,7 +209,23 @@ export class GestionnaireContexte {
       securite: this.securite(details, conflits, fiable, confianceGlobale),
       maintenus: Object.fromEntries([...this.maintenus].map(([id, e]) => [id, { ...e }])),
       transitions,
+      ...(verrou ? { verrou } : {}),
+      ...(this.ignorees.length ? { ignorees: this.ignorees } : {}),
     });
+  }
+
+  /** Lieu et ambiance fixés par l'étudiant : depuis quand, jusqu'à quand (null : jusqu'à « Déverrouiller »). */
+  private verrou(): VerrouContexte | undefined {
+    const fixees = VARIABLES_VERROU.filter((v) => this.corrections.has(v));
+    if (!fixees.length) return undefined;
+    const corrections = fixees.map((v) => this.corrections.get(v)!);
+    const temporaires = corrections.filter((c) => !c.manuel);
+    const fin = temporaires.length ? Math.max(...temporaires.map((c) => c.secondes)) + PARAMETRES_CONTEXTE.dureeCorrectionMin * 60 : null;
+    return {
+      variables: fixees,
+      depuis: corrections.reduce((a, c) => (c.secondes > a.secondes ? c : a)).heure,
+      jusqua: fin === null ? null : versHeure(fin).slice(0, 5),
+    };
   }
 
   /**
@@ -221,8 +259,12 @@ export class GestionnaireContexte {
   }
 
   private interpreter(v: VariableBrute, m: MesureAcquise, heure: string, s: number): ValeurInterpretee {
-    const correction = this.correctionEnVigueur(v, m);
+    const correction = this.corrections.get(v);
     if (correction) {
+      // Variable fixée par l'étudiant : une mesure valide qui dit autre chose est ignorée (et notée pour le journal).
+      if (!correction.decompte && m.statut === 'valide' && m.valeur !== correction.valeur) {
+        this.ignorees.push({ variable: v, valeur: m.valeur, source: m.source, gardee: correction.valeur });
+      }
       const valeur =
         correction.decompte && typeof correction.valeur === 'number'
           ? Math.max(0, correction.valeur - Math.floor((s - correction.secondes) / 60))
@@ -313,35 +355,23 @@ export class GestionnaireContexte {
     return { ...cours, valeur };
   }
 
-  /**
-   * La réponse de l'étudiant tient tant que le capteur répète ce qu'il disait (le GPS qui se trompe de lieu).
-   * Une nouvelle mesure valide, différente de la précédente et de la réponse, met fin à la correction :
-   * le contexte a vraiment changé (sinon le lieu réglé dans le simulateur de /app attendait 10 min).
-   */
-  private correctionEnVigueur(v: VariableBrute, m: MesureAcquise): CorrectionRetenue | null {
-    const correction = this.corrections.get(v);
-    if (!correction) return null;
-    // Le temps déclaré ne dépend pas de l'agenda : il tient jusqu'à son terme.
-    if (correction.decompte) return correction;
-    const mesure = m.statut === 'valide' ? m.valeur : null;
-    const change =
-      correction.derniereMesure !== undefined &&
-      m.statut === 'valide' &&
-      mesure !== correction.derniereMesure &&
-      mesure !== correction.valeur;
-    if (change) {
-      this.corrections.delete(v);
-      return null;
-    }
-    correction.derniereMesure = mesure;
-    return correction;
-  }
-
+  /** Fin des corrections : à leur terme (10 min, ou le temps déclaré écoulé) ; jamais pour « jusqu'à ce que je change ». */
   private expirerCorrections(s: number): void {
     for (const [v, c] of this.corrections) {
       const dureeS = c.decompte && typeof c.valeur === 'number' ? c.valeur * 60 : PARAMETRES_CONTEXTE.dureeCorrectionMin * 60;
-      if (s - c.secondes > dureeS || s < c.secondes) this.corrections.delete(v);
+      if (s < c.secondes || (!c.manuel && s - c.secondes > dureeS)) this.corrections.delete(v);
     }
+  }
+
+  /**
+   * L'étudiant a fixé une valeur qui rend fausses les conditions de `confirmation` d'une règle maintenue (« Campus »
+   * alors que R1 demande « Bus ») : la règle sort tout de suite et n'entre pas tant que la valeur reste fixée.
+   */
+  private contredite(r: RegleEca, details: Record<Variable, ValeurInterpretee>): boolean {
+    if (!r.confirmation?.length) return false;
+    if (!r.confirmation.some((c) => details[c.variable].statut === 'corrigee')) return false;
+    const valeurs = Object.fromEntries(Object.entries(details).map(([v, d]) => [v, d.valeur])) as Record<Variable, ValeurVariable>;
+    return !evaluerConditions(r.confirmation, valeurs);
   }
 
   /**
@@ -374,25 +404,33 @@ export class GestionnaireContexte {
       const dureeSortieS = brute !== null && depuisEntreeS !== null ? Math.min(brute, depuisEntreeS) : brute;
       let { actif, depuis } = etat;
       let parEtudiant = etat.parEtudiant ?? false;
+      let sortieNormale = false;
 
-      if (fiable) {
-        if (!actif && ((dureeEntreeS !== null && dureeEntreeS >= (r.pendantS ?? 0)) || this.confirmee(r, details, s))) {
+      const contredite = this.contredite(r, details);
+      const sortieCapteurs = r.sortie ? dureeSortieS !== null && dureeSortieS >= r.sortie.pendantS : dureeEntreeS === null;
+      if (fiable && actif && contredite && !sortieCapteurs) {
+        // Réponse de l'étudiant : sortie immédiate, sans hystérésis (sauf si les capteurs la permettaient déjà).
+        actif = false;
+        depuis = heure;
+        parEtudiant = true;
+        transitions.push({ regle: r.id, sens: 'sortie', heure, parEtudiant: true });
+      } else if (fiable) {
+        if (!actif && !contredite && ((dureeEntreeS !== null && dureeEntreeS >= (r.pendantS ?? 0)) || this.confirmee(r, details, s))) {
           parEtudiant = !(dureeEntreeS !== null && dureeEntreeS >= (r.pendantS ?? 0));
           actif = true;
           depuis = heure;
           transitions.push({ regle: r.id, sens: 'entree', heure });
         } else if (actif) {
-          const sortir = r.sortie
-            ? dureeSortieS !== null && dureeSortieS >= r.sortie.pendantS
-            : dureeEntreeS === null;
-          if (sortir) {
+          if (sortieCapteurs) {
             actif = false;
             depuis = heure;
-            parEtudiant = false;
+            sortieNormale = true;
             transitions.push({ regle: r.id, sens: 'sortie', heure });
           }
         }
       }
+      // Règle arrêtée : `parEtudiant` dit qu'elle est tenue à l'écart par la réponse de l'étudiant.
+      if (!actif) parEtudiant = contredite && !sortieNormale;
       this.maintenus.set(r.id, { regle: r.id, actif, depuis, dureeEntreeS, dureeSortieS, ...(parEtudiant ? { parEtudiant } : {}) });
     }
     return transitions;

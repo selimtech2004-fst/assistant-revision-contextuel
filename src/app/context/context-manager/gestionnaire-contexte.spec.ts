@@ -227,19 +227,81 @@ describe('gestionnaire de contexte : règles de fonctionnement', () => {
     expect(traiter(g, releve('12:20:01')).valeurs.lieu).toBe('cafeteria');
   });
 
-  it('garde la correction tant que le capteur répète la même valeur ; une nouvelle mesure différente y met fin aussitôt', () => {
+  it('verrouille le lieu 10 min : les mesures du capteur sont ignorées (et notées), puis il reprend la main', () => {
     const lieu = (l: string) => (r: ContexteBrut) => (r.environnement.lieu = { valeur: l as never, source: 'gps', confiance: 0.9 });
     const g = new GestionnaireContexte(regles, mobile);
     g.corriger({ lieu: 'bibliotheque' }, '22:05:00');
-    // Le capteur continue d'indiquer la cafétéria : la réponse de l'étudiant tient.
-    expect(traiter(g, releve('22:05:00')).details.lieu.statut).toBe('corrigee');
-    expect(traiter(g, releve('22:05:01')).valeurs.lieu).toBe('bibliotheque');
-    // Il se range à la réponse de l'étudiant : elle tient encore (confiance 1).
-    expect(traiter(g, releve('22:05:02', lieu('bibliotheque'))).details.lieu).toMatchObject({ statut: 'corrigee', confiance: 1 });
-    // Il change d'avis (l'étudiant est rentré, ou le présentateur a réglé « Maison ») : la mesure l'emporte, sans attendre 10 min.
-    const ctx = traiter(g, releve('22:05:03', lieu('maison')));
+    let ctx = traiter(g, releve('22:05:00'));
+    expect(ctx.details.lieu).toMatchObject({ valeur: 'bibliotheque', statut: 'corrigee', confiance: 1 });
+    expect(ctx.verrou).toEqual({ variables: ['lieu'], depuis: '22:05:00', jusqua: '22:15' });
+    expect(ctx.ignorees).toEqual([{ variable: 'lieu', valeur: 'cafeteria', source: 'wifi', gardee: 'bibliotheque' }]);
+    // Le capteur se range à la réponse : rien d'ignoré.
+    expect(traiter(g, releve('22:05:02', lieu('bibliotheque'))).ignorees).toBeUndefined();
+    // Il change d'avis (le GPS indique la maison) : la réponse de l'étudiant tient quand même.
+    ctx = traiter(g, releve('22:05:03', lieu('maison')));
+    expect(ctx.details.lieu).toMatchObject({ valeur: 'bibliotheque', statut: 'corrigee' });
+    expect(ctx.ignorees).toEqual([{ variable: 'lieu', valeur: 'maison', source: 'gps', gardee: 'bibliotheque' }]);
+    // Au bout des 10 min, le capteur reprend la main.
+    ctx = traiter(g, releve('22:15:01', lieu('maison')));
     expect(ctx.details.lieu).toMatchObject({ valeur: 'maison', statut: 'mesuree', confiance: 0.9 });
-    expect(traiter(g, releve('22:05:04', lieu('cafeteria'))).valeurs.lieu).toBe('cafeteria');
+    expect(ctx.verrou).toBeUndefined();
+  });
+
+  it('« Jusqu’à ce que je change » : pas de limite de temps, jusqu’à « Déverrouiller »', () => {
+    const g = new GestionnaireContexte(regles, mobile);
+    g.corriger({ lieu: 'campus', ambiance: 'calme', verrou: 'jusqu-a-changement' }, '12:10:00');
+    expect(traiter(g, releve('12:10:00')).verrou).toEqual({ variables: ['lieu', 'bruitDb'], depuis: '12:10:00', jusqua: null });
+    const ctx = traiter(g, releve('14:30:00'));
+    expect(ctx.valeurs).toMatchObject({ lieu: 'campus', bruitDb: 45 });
+    expect(ctx.ignorees?.map((m) => `${m.variable}:${m.valeur}`)).toEqual(['lieu:cafeteria', 'bruitDb:75']);
+    g.deverrouiller();
+    const libre = traiter(g, releve('14:30:01'));
+    expect(libre.valeurs).toMatchObject({ lieu: 'cafeteria', bruitDb: 75 });
+    expect(libre.verrou).toBeUndefined();
+    expect(libre.ignorees).toBeUndefined();
+  });
+
+  it('pendant le verrouillage, batterie, réseau et heure suivent leurs capteurs', () => {
+    const g = new GestionnaireContexte(regles, mobile);
+    g.corriger({ lieu: 'campus', ambiance: 'calme', verrou: 'jusqu-a-changement' }, '12:10:00');
+    traiter(g, releve('12:10:00'));
+    const ctx = traiter(
+      g,
+      releve('12:20:00', (r) => {
+        r.plateforme.batterie.valeur = 19;
+        r.plateforme.reseau.valeur = 'aucun';
+      }),
+    );
+    expect(ctx.details.batterie).toMatchObject({ valeur: 19, statut: 'mesuree' });
+    expect(ctx.details.reseau).toMatchObject({ valeur: 'aucun', statut: 'mesuree' });
+    expect(ctx.heure).toBe('12:20:00');
+    expect(ctx.valeurs).toMatchObject({ lieu: 'campus', bruitDb: 45 });
+  });
+
+  it('correction sans hystérésis : « Campus, calme » dans le bus fait sortir de R1 tout de suite ; R1 attend la fin du verrouillage', () => {
+    const g = new GestionnaireContexte(regles, mobile);
+    const bus = (h: string) =>
+      releve(h, (r) => {
+        r.environnement.lieu = { valeur: 'bus', source: 'gps', confiance: 0.9 };
+        r.environnement.vitesseKmh.valeur = 25;
+        r.environnement.bruitDb.valeur = 82;
+      });
+    traiter(g, bus('08:41:30'));
+    expect(traiter(g, bus('08:42:00')).maintenus['R1'].actif).toBe(true);
+    // Le bus roule encore (25 km/h) : l'hystérésis (2 min sous 5 km/h) ne concerne que les capteurs.
+    g.corriger({ lieu: 'campus', ambiance: 'calme' }, '08:43:00');
+    let ctx = traiter(g, bus('08:43:00'));
+    expect(ctx.transitions).toEqual([{ regle: 'R1', sens: 'sortie', heure: '08:43:00', parEtudiant: true }]);
+    expect(ctx.maintenus['R1']).toMatchObject({ actif: false, parEtudiant: true });
+    expect(ctx.fiable).toBe(true);
+    // Le GPS dit toujours « bus » à 25 km/h : R1 ne revient pas tant que le lieu est fixé…
+    ctx = traiter(g, bus('08:50:00'));
+    expect(ctx.maintenus['R1'].actif).toBe(false);
+    expect(ctx.transitions).toEqual([]);
+    // … et revient dès la fin du verrouillage (vitesse > 15 km/h depuis plus de 30 s).
+    ctx = traiter(g, bus('08:53:01'));
+    expect(ctx.transitions).toEqual([{ regle: 'R1', sens: 'entree', heure: '08:53:01' }]);
+    expect(ctx.maintenus['R1'].parEtudiant).toBeUndefined();
   });
 
   it('abandonne une valeur estimée quand sa confiance est tombée à 0 (capteur muet trop longtemps)', () => {

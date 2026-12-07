@@ -226,13 +226,16 @@ export class MoteurRegles {
       }
       return ['active', 'conditions toujours vraies'];
     }
+    const fixe = r.confirmation ? r.confirmation.map(texteCondition).join(' et ') : null;
     if (etaitActive) {
+      if (maintenu?.parEtudiant && fixe) return ['terminee', `contexte corrigé par l'étudiant (${fixe} : non) : sortie immédiate, sans hystérésis`];
       if (maintenu && r.sortie && sortie) {
         return ['terminee', `${sortie} depuis ${texteDuree(maintenu.dureeSortieS ?? 0)}`];
       }
       return ['terminee', 'conditions devenues fausses'];
     }
     if (!ctx.fiable && vraies) return ['gelee', 'contexte incertain : aucune nouvelle adaptation'];
+    if (maintenu?.parEtudiant && fixe) return ['inactive', `tenue à l'écart : contexte fixé par l'étudiant (${fixe} : non)`];
     if (maintenu && vraies && r.pendantS) {
       return ['en-attente', `conditions vraies depuis ${texteDuree(maintenu.dureeEntreeS ?? 0)} sur ${texteDuree(r.pendantS)}`];
     }

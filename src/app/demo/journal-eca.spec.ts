@@ -70,7 +70,8 @@ describe('journal des règles ECA', () => {
 describe('journal : gestes de l’étudiant', () => {
   let service: AdaptationService;
   let lecteur: LecteurScenario;
-  const dernieres = (n: number) => construireJournal(service.deroulement(), regles).slice(0, n);
+  const journalCourant = () => construireJournal(service.deroulement(), regles);
+  const dernieres = (n: number) => journalCourant().slice(0, n);
 
   beforeEach(() => {
     service = TestBed.inject(AdaptationService);
@@ -96,7 +97,27 @@ describe('journal : gestes de l’étudiant', () => {
       "ETU Réponse de l'étudiant",
       'CONF Contexte incertain',
     ]);
-    expect(dernieres(4)[3].detail).toBe('lieu = campus → confiance 1 pendant 10 min');
+    expect(dernieres(4)[3].detail).toBe('lieu = campus → confiance 1, fixé 10 min (jusqu’à 09:03), appliqué tout de suite');
+  });
+
+  it('« Campus, calme » dans le bus : sortie de R1 sans hystérésis, puis capteurs ignorés tant que le contexte est fixé', () => {
+    lecteur.allerA(2);
+    service.corriger({ lieu: 'campus', ambiance: 'calme' });
+    expect(dernieres(4).map((e) => `${e.code} ${e.titre} · ${e.detail}`)).toEqual([
+      "R1↓ Sortie du mode transport · contexte corrigé par l'étudiant (lieu = bus : non) : sortie immédiate, sans hystérésis",
+      'R1b↓ Fin de « Lieu bruyant » · bruit 45 < 70 dB',
+      "ETU Capteur ignoré · valeur capteur ignorée : contexte fixé par l'utilisateur (GPS : bus ; lieu gardé : campus · micro : 82 dB ; bruit gardé : 45 dB)",
+      "ETU Réponse de l'étudiant · lieu = campus · ambiance = calme → confiance 1, fixé 10 min (jusqu’à 08:52), appliqué tout de suite",
+    ]);
+    // 08:45 : le GPS dit toujours « bus » (déjà noté) ; le micro mesure 80 dB, ignoré aussi. R2 se déclenche quand même.
+    lecteur.suivant();
+    expect(journalCourant().filter((e) => e.heure === '08:45').map((e) => `${e.code} ${e.detail}`)).toEqual([
+      expect.stringMatching(/^R2 /),
+      "ETU valeur capteur ignorée : contexte fixé par l'utilisateur (micro : 80 dB ; bruit gardé : 45 dB)",
+    ]);
+    service.deverrouiller();
+    // Déverrouiller : les capteurs reprennent la main, R1 (25 km/h depuis plus de 30 s) et R1b (80 dB) reviennent.
+    expect(dernieres(3).map((e) => `${e.code} ${e.titre}`)).toEqual(['R1b Lieu bruyant', 'R1 En déplacement', 'ETU Contexte déverrouillé']);
   });
 
   it('« Combien de temps avez-vous ? » 10 min puis Annuler : seule la nouvelle règle R4 apparaît, pas un second R1', () => {

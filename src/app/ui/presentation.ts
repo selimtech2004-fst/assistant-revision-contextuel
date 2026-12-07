@@ -336,3 +336,19 @@ export function presenterMatieres(
     masquees: suivies.filter((m) => !proposees.includes(m)).map((m) => m.nom),
   };
 }
+
+/**
+ * Puce « Contexte fixé par vous » : ce que l'étudiant a fixé et jusqu'à quand.
+ * « Campus · calme · jusqu'à 08:53 », « Bus · jusqu'à ce que vous changiez » ; null s'il n'a rien fixé.
+ */
+export function texteVerrou(ctx: ContexteInterprete): string | null {
+  const v = ctx.verrou;
+  if (!v) return null;
+  const parties: string[] = [];
+  if (v.variables.includes('lieu') && typeof ctx.valeurs.lieu === 'string') {
+    parties.push(majuscule(LIBELLES_LIEUX[ctx.valeurs.lieu as Lieu] ?? ctx.valeurs.lieu));
+  }
+  if (v.variables.includes('bruitDb')) parties.push(ctx.etiquettes.includes('Bruyant') ? 'bruyant' : 'calme');
+  parties.push(v.jusqua ? `jusqu’à ${v.jusqua}` : 'jusqu’à ce que vous changiez');
+  return majuscule(parties.join(' · '));
+}
