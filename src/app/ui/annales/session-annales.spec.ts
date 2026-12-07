@@ -7,10 +7,10 @@ import { Depot } from '../../donnees/depot';
 import { ANCIENNES_CLES, PARAMETRES } from '../../donnees/initialisation';
 import { MoteurMemoire } from '../../donnees/moteur';
 import { fournirDepot } from '../../../testing/depot';
-import { SessionAnnales } from './session-annales';
+import { BrouillonAnnales, SessionAnnales, validerBrouillon } from './session-annales';
 
-describe('SessionAnnales : brouillon dans la base locale et chronomètre', () => {
-  const numeros = [1, 2, 3, 4, 5, 6];
+describe('SessionAnnales : brouillon par sujet, chronomètre avec pause, reprise', () => {
+  const ids = ['1a', '1b', '1c', '2a'];
   let navigateur: FauxNavigateur;
 
   /** `ancien` : localStorage de l'ancienne version, repris au premier lancement. */
@@ -28,70 +28,90 @@ describe('SessionAnnales : brouillon dans la base locale et chronomètre', () =>
     await session.chargement;
     return { session, depot: TestBed.inject(Depot), moteur };
   };
+  const brouillonEnBase = async (depot: Depot) => (await depot.parametres.lire(PARAMETRES.brouillonAnnales))?.valeur as BrouillonAnnales;
 
-  it('navigation bornée aux questions du sujet', async () => {
+  it('navigation bornée aux questions de l’épreuve', async () => {
     const { session } = await creer();
-    expect(session.question()).toBe(1);
-    session.precedente(numeros);
-    expect(session.question()).toBe(1);
-    session.suivante(numeros);
-    session.suivante(numeros);
-    expect(session.question()).toBe(3);
-    session.aller(6, numeros);
-    session.suivante(numeros);
-    expect(session.question()).toBe(6);
-    session.aller(9, numeros);
-    expect(session.question()).toBe(6);
-    session.suivante([1, 2]);
-    expect(session.question()).toBe(1);
+    session.ouvrir('ip-2025', 1);
+    expect(session.question()).toBeNull();
+    // Aucune question choisie : la première ; rien avant elle.
+    session.precedente(ids);
+    expect(session.question()).toBeNull();
+    session.suivante(ids);
+    expect(session.question()).toBe('1b');
+    session.suivante(ids);
+    expect(session.question()).toBe('1c');
+    session.aller('2a', ids);
+    session.suivante(ids);
+    expect(session.question()).toBe('2a');
+    session.aller('9z', ids);
+    expect(session.question()).toBe('2a');
   });
 
-  it('enregistre les réponses non vides et la question en cours, à l’heure de l’épreuve', async () => {
-    const { session, depot, moteur } = await creer();
-    session.aller(3, numeros);
-    session.ecrire(3, 'R1 : vitesse > 15');
-    session.ecrire(4, '   ');
+  it('chronomètre sur l’horloge de l’application : pause, reprise, temps gardé à la fermeture', async () => {
+    const { session, depot } = await creer();
+    session.ouvrir('ip-2025', null);
+    expect(session.ecoulees(navigateur.maintenant())).toBe(0);
+    session.demarrer();
+    navigateur.avancer(600);
+    expect(session.ecoulees(navigateur.maintenant())).toBe(600);
+    session.pause();
+    expect(session.enCours()).toBe(false);
+    navigateur.avancer(300);
+    expect(session.ecoulees(navigateur.maintenant())).toBe(600);
+    session.demarrer();
+    navigateur.avancer(60);
+    await session.fermer('14:11');
+    expect(session.epreuve()).toBeNull();
+    expect((await brouillonEnBase(depot)).sujets['ip-2025'].chronos).toEqual({ complet: 660 });
+
+    // Rouverte : le chronomètre reprend à 11 min, la partie 1 a son propre temps.
+    session.ouvrir('ip-2025', null);
+    expect(session.ecoulees(navigateur.maintenant())).toBe(660);
+    session.ouvrir('ip-2025', 1);
+    expect(session.ecoulees(navigateur.maintenant())).toBe(0);
+  });
+
+  it('réponses partagées entre le sujet complet et ses parties, gardées par sujet', async () => {
+    const { session, depot } = await creer();
+    session.ouvrir('ip-2025', 1);
+    session.ecrire('1a', 'Le contexte');
+    session.ecrire('1b', '1');
     expect(session.modifie()).toBe(true);
-    await session.enregistrer('14:47');
+    await session.enregistrer('08:31');
     expect(session.modifie()).toBe(false);
-    expect(session.enregistreA()).toBe('14:47');
-    expect((await depot.parametres.lire(PARAMETRES.brouillonAnnales))?.valeur).toEqual({
-      question: 3,
-      reponses: { '3': 'R1 : vitesse > 15' },
-      enregistreA: '14:47',
+    session.ouvrir('tg-2025', null);
+    expect(session.reponses()).toEqual({});
+    session.ouvrir('ip-2025', null);
+    expect(session.reponses()).toEqual({ '1a': 'Le contexte', '1b': '1' });
+    const brouillon = await brouillonEnBase(depot);
+    expect(brouillon.dernier).toEqual({ sujet: 'ip-2025', partie: 1 });
+    expect(brouillon.sujets['ip-2025']).toMatchObject({ reponses: { '1a': 'Le contexte', '1b': '1' }, enregistreA: '08:31' });
+  });
+
+  it('relu après un rechargement ; « Recommencer » efface les réponses et le temps du sujet', async () => {
+    const moteur = new MoteurMemoire();
+    const { session } = await creer({}, moteur);
+    session.ouvrir('rx-2024r', null);
+    session.ecrire('1a', 'faux');
+    session.demarrer();
+    navigateur.avancer(120);
+    await session.fermer('10:02');
+
+    const relue = (await creer({}, moteur)).session;
+    expect(relue.brouillons()['rx-2024r']).toMatchObject({ reponses: { '1a': 'faux' }, chronos: { complet: 120 } });
+    await relue.recommencer('rx-2024r', '10:05');
+    expect(relue.brouillons()['rx-2024r']).toBeUndefined();
+  });
+
+  it('un brouillon d’avant les sujets corrigés (version 1, repris de localStorage) est laissé de côté', async () => {
+    const ancien = { [ANCIENNES_CLES.annales]: JSON.stringify({ question: 3, reponses: { '3': 'Deux règles ECA' }, enregistreA: '14:20' }) };
+    const { session } = await creer(ancien);
+    expect(session.brouillons()).toEqual({});
+    expect(validerBrouillon({ version: 2, sujets: { x: { reponses: { a: 'b', c: 3 }, chronos: { complet: -1, p1: 30 }, question: 4 } }, dernier: { sujet: 'x', partie: 'p' } })).toEqual({
+      version: 2,
+      sujets: { x: { reponses: { a: 'b' }, question: null, chronos: { p1: 30 }, enregistreA: null } },
+      dernier: null,
     });
-
-    // Rechargement de la page : le brouillon revient.
-    const { session: suivante } = await creer({}, moteur);
-    expect([suivante.question(), suivante.reponse(3), suivante.enregistreA()]).toEqual([3, 'R1 : vitesse > 15', '14:47']);
-  });
-
-  it('reprend le brouillon de l’ancienne version (localStorage), ignore les valeurs invalides', async () => {
-    const { session } = await creer({
-      [ANCIENNES_CLES.annales]: JSON.stringify({ question: 2, reponses: { '2': 'Réponse', x: 'non', '3': 4 }, enregistreA: '14:10' }),
-    });
-    expect(session.question()).toBe(2);
-    expect(session.reponses()).toEqual({ '2': 'Réponse' });
-    expect(session.reponse(2)).toBe('Réponse');
-    expect(session.enregistreA()).toBe('14:10');
-  });
-
-  it('brouillon illisible : on repart de zéro', async () => {
-    const { session } = await creer({ [ANCIENNES_CLES.annales]: '{pas du json' });
-    expect([session.question(), session.reponses(), session.enregistreA()]).toEqual([1, {}, null]);
-  });
-
-  it('chronomètre : démarre une fois, horloge de l’épreuve sur l’heure du contexte, repart à la session suivante', async () => {
-    const { session } = await creer();
-    expect(session.demarree()).toBe(false);
-    session.demarrer('14:00:00');
-    const debut = navigateur.maintenant();
-    const plus = (s: number) => new Date(debut.getTime() + s * 1000);
-    expect(session.ecoulees(plus(125))).toBe(125);
-    session.demarrer('15:00:00');
-    expect(session.horloge(plus(47 * 60))).toBe('14:47');
-    session.reinitialiserChrono();
-    expect(session.demarree()).toBe(false);
-    expect(session.ecoulees(plus(60))).toBe(0);
   });
 });

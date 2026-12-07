@@ -1,0 +1,331 @@
+{
+  "activite": "annales-probabilites",
+  "sujets": [
+    {
+      "id": "mp-2025",
+      "titre": "Session principale 2025",
+      "examen": "Examen de modélisation probabiliste",
+      "dureeMin": 90,
+      "documents": "Documents non autorisés",
+      "calculatrice": "Calculatrice autorisée",
+      "exercices": [
+        {
+          "numero": 1,
+          "titre": "Questions de cours",
+          "nature": "cours",
+          "chapitre": 1,
+          "enonce": "",
+          "questions": [
+            {
+              "id": "1a",
+              "type": "ouverte",
+              "enonce": "Énoncez la **propriété de Markov** pour une chaîne à temps discret et interprétez-la.",
+              "points": 2,
+              "dureeMin": 10,
+              "corrige": "P(Xn+1 = j | Xn = i, Xn−1, …, X0) = P(Xn+1 = j | Xn = i) : connaissant le présent, le futur ne dépend pas du passé.",
+              "bareme": [
+                { "critere": "Égalité des probabilités conditionnelles", "points": 1.5 },
+                { "critere": "Interprétation : le futur ne dépend que du présent", "points": 0.5 }
+              ]
+            },
+            {
+              "id": "1b",
+              "type": "choix",
+              "enonce": "Dans un processus de Poisson de taux λ, le temps entre deux arrivées suit une loi :",
+              "points": 1,
+              "dureeMin": 4,
+              "choix": ["exponentielle de paramètre λ", "de Poisson de paramètre λ", "uniforme sur [0, 1/λ]", "normale"],
+              "bonne": 0,
+              "corrige": "Exponentielle de paramètre λ, de moyenne 1/λ."
+            },
+            {
+              "id": "1c",
+              "type": "choix",
+              "enonce": "Une chaîne irréductible et apériodique sur un nombre fini d'états :",
+              "points": 1,
+              "dureeMin": 4,
+              "choix": ["a une unique loi stationnaire, limite de la loi de Xn", "n'a aucune loi stationnaire", "a autant de lois stationnaires que d'états", "est forcément périodique"],
+              "bonne": 0,
+              "corrige": "Théorème ergodique : loi stationnaire unique, et convergence vers elle."
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titre": "Bibliothèque ou maison",
+          "nature": "calcul",
+          "chapitre": 2,
+          "enonce": "Chaque jour, un étudiant révise soit à la bibliothèque (B), soit chez lui (M). Matrice de transition (ligne = aujourd'hui, colonne = demain) :",
+          "schema": ["        B     M", "  B   0,7   0,3", "  M   0,4   0,6"],
+          "questions": [
+            {
+              "id": "2a",
+              "type": "numerique",
+              "enonce": "Il est à la bibliothèque lundi. Probabilité qu'il y soit mercredi ?",
+              "points": 1.5,
+              "dureeMin": 7,
+              "reponse": 0.61,
+              "tolerance": 0.005,
+              "corrige": "0,7 × 0,7 + 0,3 × 0,4 = 0,49 + 0,12 = 0,61."
+            },
+            {
+              "id": "2b",
+              "type": "numerique",
+              "enonce": "Loi stationnaire : π(B), à 0,01 près ?",
+              "points": 2,
+              "dureeMin": 8,
+              "reponse": 0.57,
+              "tolerance": 0.01,
+              "corrige": "0,3 π(B) = 0,4 π(M) et π(B) + π(M) = 1 : π(B) = 4/7 ≈ 0,57, π(M) = 3/7 ≈ 0,43."
+            },
+            {
+              "id": "2c",
+              "type": "ouverte",
+              "enonce": "Justifiez que cette loi est aussi la limite quel que soit le point de départ, puis interprétez-la.",
+              "points": 2.5,
+              "dureeMin": 10,
+              "corrige": "La chaîne est irréductible (0,3 et 0,4 non nuls) et apériodique (boucle de probabilité 0,7 sur B) sur 2 états : la loi de Xn converge vers π = (4/7, 3/7). À long terme, il révise environ 4 jours sur 7 à la bibliothèque.",
+              "bareme": [
+                { "critere": "Irréductible", "points": 0.75 },
+                { "critere": "Apériodique", "points": 0.75 },
+                { "critere": "Interprétation en proportion de jours", "points": 1 }
+              ]
+            }
+          ]
+        },
+        {
+          "numero": 3,
+          "titre": "Questions sur le forum",
+          "nature": "calcul",
+          "chapitre": 3,
+          "enonce": "Les questions arrivent sur le forum du cours selon un processus de Poisson de taux 3 par heure.",
+          "questions": [
+            {
+              "id": "3a",
+              "type": "numerique",
+              "enonce": "Probabilité de n'avoir aucune question en une heure, à 0,001 près ?",
+              "points": 1.5,
+              "dureeMin": 6,
+              "reponse": 0.05,
+              "tolerance": 0.001,
+              "corrige": "e^−3 ≈ 0,050."
+            },
+            {
+              "id": "3b",
+              "type": "numerique",
+              "enonce": "Probabilité d'avoir exactement 2 questions en une heure, à 0,001 près ?",
+              "points": 2,
+              "dureeMin": 8,
+              "reponse": 0.224,
+              "tolerance": 0.001,
+              "corrige": "e^−3 × 3² / 2! ≈ 0,0498 × 4,5 ≈ 0,224."
+            },
+            {
+              "id": "3c",
+              "type": "numerique",
+              "enonce": "Temps moyen entre deux questions, en minutes ?",
+              "points": 1.5,
+              "dureeMin": 6,
+              "reponse": 20,
+              "tolerance": 0,
+              "unite": "min",
+              "corrige": "1/λ = 1/3 h = 20 min."
+            }
+          ]
+        },
+        {
+          "numero": 4,
+          "titre": "Guichet de la scolarité (M/M/1)",
+          "nature": "etude-de-cas",
+          "chapitre": 4,
+          "enonce": "Les étudiants arrivent au guichet selon un processus de Poisson de taux λ = 8 par heure. Le service dure en moyenne 6 min, selon une loi exponentielle (μ = 10 par heure). Un seul guichet.",
+          "questions": [
+            {
+              "id": "4a",
+              "type": "numerique",
+              "enonce": "Taux d'occupation ρ du guichet ?",
+              "points": 1,
+              "dureeMin": 5,
+              "reponse": 0.8,
+              "tolerance": 0.01,
+              "corrige": "ρ = λ / μ = 8 / 10 = 0,8."
+            },
+            {
+              "id": "4b",
+              "type": "numerique",
+              "enonce": "Nombre moyen d'étudiants dans le système (L) ?",
+              "points": 1.5,
+              "dureeMin": 6,
+              "reponse": 4,
+              "tolerance": 0.05,
+              "corrige": "L = ρ / (1 − ρ) = 0,8 / 0,2 = 4."
+            },
+            {
+              "id": "4c",
+              "type": "numerique",
+              "enonce": "Temps moyen passé au guichet, attente comprise (W), en minutes ?",
+              "points": 1,
+              "dureeMin": 5,
+              "reponse": 30,
+              "tolerance": 0.5,
+              "unite": "min",
+              "corrige": "W = 1 / (μ − λ) = 1/2 h = 30 min."
+            },
+            {
+              "id": "4d",
+              "type": "ouverte",
+              "enonce": "La scolarité veut que l'**attente moyenne avant service** ne dépasse pas 10 min. Que proposez-vous ? Justifiez par un calcul.",
+              "points": 1.5,
+              "dureeMin": 11,
+              "corrige": "Wq = λ / (μ (μ − λ)). Avec λ = 8, il faut 8 / (μ (μ − 8)) ≤ 1/6 h, soit μ (μ − 8) ≥ 48 : μ ≥ 12 par heure (service moyen de 5 min). Sinon, ouvrir un deuxième guichet (file M/M/2).",
+              "bareme": [
+                { "critere": "Formule de l'attente Wq", "points": 0.5 },
+                { "critere": "Calcul de μ ≥ 12 par heure, ou deuxième guichet justifié", "points": 1 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mp-2024r",
+      "titre": "Rattrapage 2024",
+      "examen": "Examen de modélisation probabiliste",
+      "dureeMin": 60,
+      "documents": "Documents non autorisés",
+      "calculatrice": "Calculatrice autorisée",
+      "exercices": [
+        {
+          "numero": 1,
+          "titre": "Vrai ou faux justifié",
+          "nature": "vrai-faux",
+          "chapitre": 3,
+          "enonce": "Répondez par vrai ou faux et justifiez.",
+          "questions": [
+            {
+              "id": "1a",
+              "type": "vrai-faux",
+              "enonce": "La somme des coefficients de chaque ligne d'une matrice de transition vaut 1.",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": true,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Chaque ligne est la loi de l'état suivant, sachant l'état présent", "points": 1 }],
+              "corrige": "Vrai. La ligne i donne la loi de Xn+1 sachant Xn = i."
+            },
+            {
+              "id": "1b",
+              "type": "vrai-faux",
+              "enonce": "Si X suit une loi de Poisson de paramètre 4, sa variance vaut 2.",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": false,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Pour une loi de Poisson, espérance = variance = λ = 4", "points": 1 }],
+              "corrige": "Faux. Espérance et variance valent toutes deux λ = 4 (c'est l'écart type qui vaut 2)."
+            },
+            {
+              "id": "1c",
+              "type": "vrai-faux",
+              "enonce": "La superposition de deux processus de Poisson indépendants de taux 2 et 3 est un processus de Poisson de taux 5.",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": true,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Les taux de processus indépendants s'additionnent", "points": 1 }],
+              "corrige": "Vrai. La superposition de processus de Poisson indépendants est de Poisson, de taux la somme des taux."
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titre": "Classification des états",
+          "nature": "tableau",
+          "chapitre": 2,
+          "enonce": "Chaîne à 4 états ; transitions de probabilité non nulle :",
+          "schema": ["1 → 2 : 1", "2 → 1 : 0,5     2 → 3 : 0,5", "3 → 3 : 1", "4 → 1 : 0,5     4 → 4 : 0,5"],
+          "questions": [
+            {
+              "id": "2a",
+              "type": "tableau",
+              "enonce": "Pour chaque état, écrivez « transitoire » ou « récurrent ».",
+              "points": 4,
+              "dureeMin": 12,
+              "colonnes": ["État", "Nature"],
+              "lignes": [
+                [{ "texte": "1" }, { "accepte": ["transitoire"] }],
+                [{ "texte": "2" }, { "accepte": ["transitoire"] }],
+                [{ "texte": "3" }, { "accepte": ["récurrent", "absorbant", "récurrent absorbant"] }],
+                [{ "texte": "4" }, { "accepte": ["transitoire"] }]
+              ],
+              "corrige": "3 est absorbant, donc récurrent. Depuis 1 et 2 on peut tomber en 3 sans retour : transitoires. 4 mène à 1 sans retour possible : transitoire."
+            },
+            {
+              "id": "2b",
+              "type": "choix",
+              "enonce": "Partant de l'état 1, la chaîne finit :",
+              "points": 2,
+              "dureeMin": 6,
+              "choix": ["absorbée en 3 avec probabilité 1", "dans l'état 4", "par alterner sans fin entre 1 et 2", "en 1 ou en 3 avec probabilité 1/2 chacun"],
+              "bonne": 0,
+              "corrige": "À chaque passage en 2, elle part en 3 avec probabilité 0,5 : elle finit absorbée en 3 avec probabilité 1."
+            }
+          ]
+        },
+        {
+          "numero": 3,
+          "titre": "Imprimante de la salle informatique",
+          "nature": "etude-de-cas",
+          "chapitre": 4,
+          "enonce": "Une imprimante reçoit des demandes selon un processus de Poisson de taux 12 par heure. Une impression dure en moyenne 4 min, selon une loi exponentielle (μ = 15 par heure).",
+          "questions": [
+            {
+              "id": "3a",
+              "type": "numerique",
+              "enonce": "Taux d'utilisation de l'imprimante ?",
+              "points": 1.5,
+              "dureeMin": 4,
+              "reponse": 0.8,
+              "tolerance": 0.01,
+              "corrige": "ρ = 12 / 15 = 0,8."
+            },
+            {
+              "id": "3b",
+              "type": "numerique",
+              "enonce": "Nombre moyen de demandes en attente (Lq) ?",
+              "points": 2,
+              "dureeMin": 6,
+              "reponse": 3.2,
+              "tolerance": 0.05,
+              "corrige": "Lq = ρ² / (1 − ρ) = 0,64 / 0,2 = 3,2."
+            },
+            {
+              "id": "3c",
+              "type": "numerique",
+              "enonce": "Temps moyen entre l'envoi d'une demande et la fin de l'impression, en minutes ?",
+              "points": 1.5,
+              "dureeMin": 5,
+              "reponse": 20,
+              "tolerance": 0.5,
+              "unite": "min",
+              "corrige": "W = 1 / (μ − λ) = 1/3 h = 20 min."
+            },
+            {
+              "id": "3d",
+              "type": "ouverte",
+              "enonce": "Vérifiez la **loi de Little** sur ce système et dites à quoi elle sert.",
+              "points": 3,
+              "dureeMin": 12,
+              "corrige": "L = λ W : 12 × 1/3 h = 4 demandes dans le système, comme L = ρ / (1 − ρ) = 4. Elle relie nombre moyen, débit et temps moyen pour toute file stable, sans hypothèse sur les lois.",
+              "bareme": [
+                { "critere": "L = λ W écrit", "points": 1 },
+                { "critere": "Vérification : 12 × 1/3 = 4", "points": 1 },
+                { "critere": "Portée générale de la loi", "points": 1 }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -158,10 +158,13 @@ describe('SuiviRevision : cartes, résultats et séances dans la base locale', (
   it('annales rendues deux fois dans la même ouverture : un seul résultat, une seule séance', async () => {
     await creer();
     const debut = navigateur.maintenant();
-    const ids = await suivi.terminerAnnales('Annales 2025', false, 6, 2, 600, debut);
-    await suivi.terminerAnnales('Annales 2025', false, 6, 5, 1500, debut, ids);
-    expect(suivi.resultatsAnnales()).toEqual([expect.objectContaining({ id: ids.resultat, repondues: 5, dureeS: 1500 })]);
-    expect(suivi.sessions().map((s) => s.resultat)).toEqual(['5/6 questions traitées']);
+    const rendu = { titre: 'Session principale 2025', sujet: 'ip-2025', partie: null, questions: 11, debut, total: 20 };
+    const ids = await suivi.terminerAnnales({ ...rendu, repondues: 4, dureeS: 600, points: 6, note20: 6 });
+    await suivi.terminerAnnales({ ...rendu, repondues: 11, dureeS: 3000, points: 13.5, note20: 13.5 }, ids);
+    expect(suivi.resultatsAnnales()).toEqual([
+      expect.objectContaining({ id: ids.resultat, sujet: 'ip-2025', partie: null, courte: false, repondues: 11, dureeS: 3000, note20: 13.5 }),
+    ]);
+    expect(suivi.sessions().map((s) => s.resultat)).toEqual(['13,5/20 · 11/11 questions traitées']);
     expect(await TestBed.inject(Depot).sessions.lister()).toHaveLength(1);
   });
 

@@ -1,0 +1,760 @@
+/*
+ * Annales (téléphone et ordinateur) : choix du sujet, épreuve sur fiche bristol, correction et note.
+ * Couleurs du mode courant autour de la fiche ; la fiche garde ses couleurs de papier. Uniquement des variables.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  color: var(--texte);
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+kbd {
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-family: var(--police-mesure);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.surtitre {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.barre-titre {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.titre-choix,
+.titre-epreuve {
+  font-size: 22px;
+  font-weight: 800;
+  font-stretch: 88%;
+  line-height: 1.1;
+}
+
+.titre-epreuve:focus {
+  outline: none;
+}
+
+:host(.bureau) .titre-choix,
+:host(.bureau) .titre-epreuve {
+  font-size: 30px;
+}
+
+.carre {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texte);
+}
+
+.chrono {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.chrono-valeur {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+:host(.bureau) .chrono-valeur {
+  font-size: 32px;
+}
+
+.chrono-sur {
+  color: var(--texte-doux);
+  font-size: 12px;
+}
+
+.consigne {
+  color: var(--texte-doux);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.consigne strong {
+  color: var(--texte);
+}
+
+/* Boutons */
+.plein,
+.contour {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--cible-min);
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.plein {
+  border: 0;
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.contour {
+  border: 1.5px solid var(--bordure-touche);
+  background: transparent;
+  color: var(--texte);
+}
+
+.plein:disabled,
+.contour:disabled {
+  border: 1.5px solid var(--bordure);
+  background: transparent;
+  color: var(--texte-doux);
+  cursor: not-allowed;
+}
+
+.pause[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.lien {
+  align-self: flex-start;
+  min-height: var(--cible-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.actions-sujet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Choix du sujet */
+.sujets {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:host(.bureau) .sujets {
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+
+.sujet-carte {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 16px 18px 18px;
+  border-top: 3px solid var(--marge-rouge);
+  border-radius: 6px;
+  background: var(--papier);
+  box-shadow: var(--ombre-fiche);
+  color: var(--encre);
+}
+
+.sujet-haut {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sujet-haut h3 {
+  font-size: 20px;
+  font-weight: 800;
+  font-stretch: 88%;
+}
+
+.examen {
+  color: var(--encre-bleue);
+  font-size: 12px;
+}
+
+.en-tete-examen {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--ligne-fiche);
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.etat-sujet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--encre);
+  font-size: 13px;
+}
+
+.sujet-carte .contour {
+  border-color: var(--encre);
+  color: var(--encre);
+}
+
+.sujet-carte .plein {
+  background: var(--bleu-bic);
+  color: var(--papier);
+}
+
+.sujet-carte .lien {
+  color: var(--encre-bleue);
+}
+
+.parties {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partie {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--encre);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--encre);
+  text-align: left;
+}
+
+.partie-nom {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.partie-detail {
+  color: var(--encre-bleue);
+  font-size: 12px;
+}
+
+/* Questions de l'épreuve */
+.questions {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.question {
+  display: flex;
+  flex: 1 0 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 48px;
+  border: 1px solid var(--bordure);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--texte);
+}
+
+.question .mono {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.question-etat {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.question--redigee .question-etat {
+  color: var(--accent);
+}
+
+.question--en-cours {
+  border: 2px solid var(--texte);
+  background: var(--texte);
+  color: var(--fond);
+}
+
+.question--a-faire {
+  border: 1px dashed var(--bordure-touche);
+  background: transparent;
+  color: var(--texte-doux);
+}
+
+/* Fiche de la question */
+.fiche {
+  display: flex;
+  flex-direction: column;
+  border-radius: 6px;
+  background: var(--papier);
+  box-shadow: var(--ombre-fiche);
+  color: var(--encre);
+  animation: apparition-ecran var(--duree-apparition) ease-out;
+}
+
+.fiche-haut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 48px;
+  padding: 8px 18px;
+  border-bottom: 2px solid var(--marge-rouge);
+}
+
+.rouge {
+  color: var(--encre-rouge);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bareme-question {
+  color: var(--encre-bleue);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fiche-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 18px;
+}
+
+.exercice summary {
+  min-height: 32px;
+  color: var(--encre-bleue);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.texte-exercice {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.schema {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--ligne-fiche);
+  border-radius: 4px;
+  background: var(--papier-bleu);
+  color: var(--encre);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.titre-question {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.type {
+  color: var(--encre-secondaire);
+  font-weight: 500;
+}
+
+.enonce {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.enonce:focus {
+  outline: none;
+}
+
+.enonce strong {
+  font-weight: 800;
+}
+
+.libelle-reponse {
+  color: var(--encre-secondaire);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reponse,
+.nombre,
+.cellule {
+  border: 1.5px solid var(--papier-bleu-bord);
+  border-radius: 6px;
+  background: var(--papier);
+  color: var(--encre);
+  font-size: 15px;
+}
+
+.reponse {
+  min-height: 150px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.reponse--courte {
+  min-height: 80px;
+}
+
+:host(.bureau) .reponse {
+  min-height: 200px;
+}
+
+:host(.bureau) .reponse--courte {
+  min-height: 90px;
+}
+
+.ligne-nombre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nombre {
+  width: 12em;
+  min-height: var(--cible-min);
+  padding: 0 12px;
+}
+
+.unite {
+  font-size: 15px;
+}
+
+.reponse:focus,
+.nombre:focus,
+.cellule:focus {
+  border-color: var(--bleu-bic);
+  outline: 2px solid var(--bleu-bic);
+  outline-offset: 1px;
+}
+
+.choix {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choix legend {
+  margin-bottom: 8px;
+}
+
+.choix--deux {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.choix--deux legend {
+  grid-column: 1 / -1;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--cible-min);
+  padding: 8px 12px;
+  border: 1.5px solid var(--papier-bleu-bord);
+  border-radius: 6px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.option input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--bleu-bic);
+}
+
+.option.cochee {
+  border-color: var(--bleu-bic);
+  background: var(--papier-bleu);
+}
+
+.tableau-cadre {
+  overflow-x: auto;
+}
+
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.tableau th,
+.tableau td {
+  padding: 6px 8px;
+  border: 1px solid var(--ligne-fiche);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tableau thead th {
+  color: var(--encre-secondaire);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cellule {
+  width: 100%;
+  min-width: 8em;
+  min-height: var(--cible-min);
+  padding: 0 8px;
+}
+
+.fiche-bas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.brouillon {
+  color: var(--encre-secondaire);
+  font-size: 12px;
+}
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fiche .contour {
+  border-color: var(--encre);
+  color: var(--encre);
+}
+
+.fiche .contour:disabled {
+  border-color: var(--ligne-fiche);
+  color: var(--encre-secondaire);
+}
+
+.fiche .plein {
+  background: var(--bleu-bic);
+  color: var(--papier);
+}
+
+.rendre-tot {
+  align-self: flex-end;
+}
+
+/* Pause et note */
+.carte-pause {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 18px;
+  border-top: 3px solid var(--marge-rouge);
+  border-radius: 6px;
+  background: var(--papier);
+  box-shadow: var(--ombre-fiche);
+  color: var(--encre);
+}
+
+.carte-pause h3 {
+  font-size: 24px;
+  font-weight: 800;
+  font-stretch: 88%;
+}
+
+.carte-pause h3:focus {
+  outline: none;
+}
+
+.carte-pause .surtitre {
+  color: var(--encre-bleue);
+}
+
+.carte-pause .contour {
+  border-color: var(--encre);
+  color: var(--encre);
+}
+
+.carte-pause .plein {
+  background: var(--bleu-bic);
+  color: var(--papier);
+}
+
+/* Correction */
+.corrections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.correction {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 6px;
+  background: var(--papier);
+  box-shadow: var(--ombre-fiche);
+  color: var(--encre);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.correction-haut {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ligne-fiche);
+}
+
+.correction-haut h3 {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.enonce-court .gras {
+  font-weight: 800;
+}
+
+.votre-reponse,
+.corrige {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: pre-wrap;
+}
+
+.verdict-ligne,
+.cellules li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.verdict {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--encre-bleue);
+  color: var(--papier);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.faux .verdict {
+  background: var(--encre-rouge);
+}
+
+.cellules {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grille {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--ligne-fiche);
+  border-radius: 4px;
+}
+
+.critere {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--cible-min);
+  cursor: pointer;
+}
+
+.critere input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--bleu-bic);
+}
+
+.total {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 2px solid var(--bordure);
+  background: var(--fond);
+  font-size: 15px;
+}
+
+:host(.bureau) .total {
+  background: var(--fond-bureau);
+}

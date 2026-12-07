@@ -44,11 +44,11 @@ describe('ContenusRevision : contenus de la matière en cours', () => {
     http.expectNone('data/contenus/reseaux/qcm.json');
   });
 
-  it('une matière sans annales n’en demande pas ; une réponse arrivée après le changement est ignorée', async () => {
+  it('les annales de la matière ; une matière sans annales n’en demande pas ; une réponse arrivée après le changement est ignorée', async () => {
     contenus.choisirMatiere(matiere('graphes'));
     contenus.chargerAnnales();
-    http.expectNone((r) => r.url.includes('annales'));
-    expect(contenus.annales()).toBeNull();
+    await servir('graphes/annales.json');
+    await vi.waitFor(() => expect(contenus.annales()?.sujets.map((s) => s.id)).toEqual(['tg-2025', 'tg-2024r']));
 
     contenus.chargerQcm();
     const enRetard = await vi.waitFor(() => http.expectOne('data/contenus/graphes/qcm.json'));
@@ -58,5 +58,13 @@ describe('ContenusRevision : contenus de la matière en cours', () => {
     expect(contenus.qcm()).toBeNull();
     await servir('probabilites/qcm.json');
     await vi.waitFor(() => expect((contenus.qcm() as PaquetQcm).questions[0].id).toBe('mp-q01'));
+    await servir('probabilites/annales.json');
+
+    // Une matière sans annales (`fichiers.annales` null) n'en demande pas.
+    const sansAnnales = matiere('reseaux');
+    contenus.choisirMatiere({ ...sansAnnales, fichiers: { ...sansAnnales.fichiers, annales: null } });
+    http.expectNone((r) => r.url.includes('annales'));
+    expect(contenus.annales()).toBeNull();
+    await servir('reseaux/qcm.json');
   });
 });

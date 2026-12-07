@@ -54,6 +54,21 @@ export function erreursCarte(b: BrouillonCarte, chapitres: readonly number[]): s
   return erreurs;
 }
 
+/** Épreuve d'annales corrigée, telle que l'écran la transmet. */
+export interface RenduAnnales {
+  /** « Session principale 2025 · partie 1 » */
+  titre: string;
+  sujet: string;
+  partie: number | null;
+  questions: number;
+  repondues: number;
+  dureeS: number;
+  debut: Date;
+  points: number;
+  total: number;
+  note20: number;
+}
+
 /** Résultat et séance d'une épreuve d'annales, pour la rendre de nouveau sans doublon. */
 export interface IdsEnregistrement {
   resultat: string;
@@ -224,32 +239,31 @@ export class SuiviRevision {
   }
 
   /**
-   * Épreuve d'annales rendue. Rendue de nouveau dans la même ouverture (après « Reprendre ») : `ids` remplace le
-   * résultat et la séance d'avant au lieu d'en ajouter.
+   * Épreuve d'annales corrigée : note sur 20 et séance. Corrigée de nouveau dans la même ouverture : `ids` remplace
+   * le résultat et la séance d'avant au lieu d'en ajouter.
    */
-  async terminerAnnales(
-    titre: string,
-    courte: boolean,
-    questions: number,
-    repondues: number,
-    dureeS: number,
-    debut: Date,
-    ids?: IdsEnregistrement,
-  ): Promise<IdsEnregistrement> {
+  async terminerAnnales(rendu: RenduAnnales, ids?: IdsEnregistrement): Promise<IdsEnregistrement> {
     const id = ids?.resultat ?? nouvelIdentifiant('annales', this.navigateur.maintenant());
     const resultat: ResultatAnnales = {
       id,
       matiere: this.matiere(),
       le: this.maintenant(),
-      titre,
-      courte,
-      questions,
-      repondues,
-      dureeS: Math.round(dureeS),
+      titre: rendu.titre,
+      courte: rendu.partie !== null,
+      questions: rendu.questions,
+      repondues: rendu.repondues,
+      dureeS: Math.round(rendu.dureeS),
+      sujet: rendu.sujet,
+      partie: rendu.partie,
+      points: rendu.points,
+      total: rendu.total,
+      note20: rendu.note20,
     };
     this._annales.update((r) => [...r.filter((x) => x.id !== id), resultat]);
     await this.ecrire(this.depot.resultatsAnnales.enregistrer(resultat));
-    const session = await this.enregistrerSession('annales', titre, `${repondues}/${questions} questions traitées`, debut, ids?.session);
+    const traitees = `${rendu.repondues}/${rendu.questions} questions traitées`;
+    const note = `${String(rendu.note20).replace('.', ',')}/20`;
+    const session = await this.enregistrerSession('annales', rendu.titre, `${note} · ${traitees}`, rendu.debut, ids?.session);
     return { resultat: id, session };
   }
 

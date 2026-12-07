@@ -57,6 +57,7 @@ describe('Téléchargements : matières gardées pour réviser sans réseau', ()
       'data/contenus/reseaux/flashcards.json',
       'data/contenus/reseaux/qcm.json',
       'data/contenus/reseaux/resumes.json',
+      'data/contenus/reseaux/annales.json',
       'data/contenus/reseaux/videos.json',
     ]);
     expect(fichiersDeMatiere(MATIERE_PERVASIVE)).toContain('data/contenus/annales.json');
@@ -70,15 +71,15 @@ describe('Téléchargements : matières gardées pour réviser sans réseau', ()
   });
 
   it('télécharger : progression, puis la matière est disponible hors ligne ; supprimer la retire', async () => {
-    expect(telechargements.etat(reseaux)).toMatchObject({ incluse: false, disponible: false, presents: 0, total: 5 });
+    expect(telechargements.etat(reseaux)).toMatchObject({ incluse: false, disponible: false, presents: 0, total: 6 });
     expect(telechargements.etat(MATIERE_PERVASIVE)).toMatchObject({ incluse: true, disponible: true });
     const fini = telechargements.telecharger(reseaux);
-    expect(telechargements.enCours()).toEqual({ matiere: 'reseaux', faits: 0, total: 5 });
+    expect(telechargements.enCours()).toEqual({ matiere: 'reseaux', faits: 0, total: 6 });
     await servir();
     expect(await fini).toBe(true);
     expect(telechargements.enCours()).toBeNull();
     const etat = telechargements.etat(reseaux);
-    expect(etat).toMatchObject({ disponible: true, presents: 5, total: 5, le: '2026-12-07T08:30:00' });
+    expect(etat).toMatchObject({ disponible: true, presents: 6, total: 6, le: '2026-12-07T08:30:00' });
     expect(etat.octets).toBe(telechargements.octets());
     expect(etat.octets).toBeGreaterThan(5000);
     expect([...telechargements.disponibles((matieresJson as ListeMatieres).matieres)]).toEqual(['pervasive', 'reseaux']);
@@ -105,7 +106,7 @@ describe('Téléchargements : matières gardées pour réviser sans réseau', ()
   it('incomplète (un fichier effacé par le navigateur) : pas disponible', () => {
     const urls = fichiersDeMatiere(reseaux);
     const gardes = urls.slice(0, 3).map((url) => ({ url, octets: 1000, le: '2026-12-07T08:30:00' }));
-    expect(etatMatiere(reseaux, gardes)).toMatchObject({ disponible: false, presents: 3, total: 5, octets: 3000 });
+    expect(etatMatiere(reseaux, gardes)).toMatchObject({ disponible: false, presents: 3, total: 6, octets: 3000 });
   });
 
   it('vidéo : progression, puis vidéo, sous-titres et affiche gardés avec leur taille ; supprimer la retire', async () => {
@@ -156,6 +157,6 @@ describe('Téléchargements : matières gardées pour réviser sans réseau', ()
     await magasin.ecrire('data/contenus/reseaux/activites.json', corps('data/contenus/reseaux/activites.json'), '2026-12-07T08:30:00');
     const avecCopie = chargeur.catalogue('reseaux/activites.json');
     (await vi.waitFor(() => http.expectOne('data/contenus/reseaux/activites.json'))).error(new ProgressEvent('error'), echec());
-    expect((await avecCopie).activites[0].id).toBe('qcm-reseaux');
+    expect((await avecCopie).activites[0].id).toBe('annales-reseaux');
   });
 });

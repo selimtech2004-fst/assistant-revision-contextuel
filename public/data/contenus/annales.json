@@ -1,49 +1,340 @@
 {
   "activite": "annales-2025",
-  "titre": "Examen d'informatique pervasive · annales 2025",
-  "dureeMin": 90,
-  "questions": [
+  "sujets": [
     {
-      "numero": 1,
-      "chapitre": 8,
-      "points": 3,
-      "dureeMin": 10,
-      "enonce": "Définissez la notion de **contexte**. Donnez une variable de contexte pour chacune des dimensions utilisateur, plateforme et environnement, avec le capteur qui la fournit."
+      "id": "ip-2025",
+      "titre": "Session principale 2025",
+      "examen": "Examen d'informatique pervasive",
+      "dureeMin": 90,
+      "documents": "Documents non autorisés",
+      "calculatrice": "Calculatrice non autorisée",
+      "exercices": [
+        {
+          "numero": 1,
+          "titre": "Questions de cours",
+          "nature": "cours",
+          "chapitre": 8,
+          "enonce": "",
+          "questions": [
+            {
+              "id": "1a",
+              "type": "ouverte",
+              "enonce": "Définissez la notion de **contexte**. Donnez une variable de contexte pour chacune des dimensions utilisateur, plateforme et environnement, avec le capteur qui la fournit.",
+              "points": 2,
+              "dureeMin": 10,
+              "corrige": "Le contexte est toute information qui caractérise la situation d'une entité (personne, lieu, objet) pertinente pour l'interaction entre l'utilisateur et l'application. Utilisateur : temps disponible (agenda). Plateforme : niveau de batterie (API du système). Environnement : niveau sonore (micro).",
+              "bareme": [
+                { "critere": "Définition : situation d'une entité, pertinente pour l'interaction", "points": 1 },
+                { "critere": "Une variable juste pour chacune des trois dimensions", "points": 0.5 },
+                { "critere": "Un capteur cohérent pour chaque variable", "points": 0.5 }
+              ]
+            },
+            {
+              "id": "1b",
+              "type": "choix",
+              "enonce": "Passer à une seule colonne avec de gros boutons est une adaptation de type :",
+              "points": 1,
+              "dureeMin": 3,
+              "choix": ["contenu", "présentation", "navigation", "fonctionnalité"],
+              "bonne": 1,
+              "corrige": "Présentation : la mise en forme change, pas ce qui est proposé."
+            },
+            {
+              "id": "1c",
+              "type": "choix",
+              "enonce": "Une règle qui propose le mode économie et laisse l'étudiant décider relève de l'initiative :",
+              "points": 1,
+              "dureeMin": 3,
+              "choix": ["système", "utilisateur", "mixte"],
+              "bonne": 2,
+              "corrige": "Mixte : le système propose, l'étudiant décide."
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titre": "Confiance des capteurs",
+          "nature": "calcul",
+          "chapitre": 10,
+          "enonce": "Le gestionnaire de contexte rejette les valeurs hors plage (bruit de 30 à 110 dB) et reprend la dernière valeur fiable, dont la confiance est multipliée par 0,9 à chaque minute. Deux sources en désaccord multiplient la confiance par 0,6. Le seuil d'adaptation est de 0,60.",
+          "questions": [
+            {
+              "id": "2a",
+              "type": "numerique",
+              "enonce": "Le micro mesure 75 dB avec une confiance de 0,90, puis 140 dB une minute plus tard. Quelle est la confiance du bruit retenu ?",
+              "points": 1.5,
+              "dureeMin": 6,
+              "reponse": 0.81,
+              "tolerance": 0.005,
+              "corrige": "140 dB est hors plage : rejeté. 75 dB est repris comme estimation : 0,90 × 0,9 = 0,81."
+            },
+            {
+              "id": "2b",
+              "type": "numerique",
+              "enonce": "Le GPS indique « campus » avec une confiance de 0,70, mais le Wi-Fi reconnaît le réseau de la maison. Quelle est la confiance du lieu ?",
+              "points": 1.5,
+              "dureeMin": 6,
+              "reponse": 0.42,
+              "tolerance": 0.005,
+              "corrige": "Les deux sources sont en désaccord : 0,70 × 0,6 = 0,42."
+            },
+            {
+              "id": "2c",
+              "type": "vrai-faux",
+              "enonce": "Avec une confiance globale de 0,42, l'application passe en mode transport dès que la vitesse dépasse 15 km/h.",
+              "points": 2,
+              "dureeMin": 6,
+              "reponse": false,
+              "pointsChoix": 1,
+              "bareme": [
+                { "critere": "Sous le seuil de 0,60, le contexte est incertain", "points": 0.5 },
+                { "critere": "Aucune adaptation : affichage sûr et question « Où êtes-vous ? »", "points": 0.5 }
+              ],
+              "corrige": "Faux. 0,42 est sous le seuil de 0,60 : le contexte est incertain, aucune règle ne se déclenche. L'écran passe en affichage sûr et demande « Où êtes-vous ? »."
+            }
+          ]
+        },
+        {
+          "numero": 3,
+          "titre": "Règles ECA dans le bus",
+          "nature": "etude-de-cas",
+          "chapitre": 11,
+          "enonce": "Un étudiant révise sur son téléphone dans un bus bruyant (25 km/h, 82 dB). Le bus s'arrête souvent aux feux rouges.",
+          "questions": [
+            {
+              "id": "3a",
+              "type": "ouverte",
+              "enonce": "Écrivez **deux règles ECA** qui adaptent l'interface à la vitesse et au bruit. Pour chacune, donnez l'événement, la condition, l'action, le **type d'adaptation** et l'**initiative**.",
+              "points": 3,
+              "dureeMin": 15,
+              "corrige": "R1 : vitesse mise à jour ; vitesse > 15 km/h pendant 30 s ; mode transport (une colonne, gros boutons, activités courtes) ; présentation et interaction ; initiative système. R1b : bruit mis à jour ; bruit ≥ 70 dB ; son coupé, activités visuelles seulement ; présentation et contenu ; initiative système.",
+              "bareme": [
+                { "critere": "Règle de vitesse : événement, condition avec une durée, action", "points": 1 },
+                { "critere": "Règle de bruit : événement, condition, action", "points": 1 },
+                { "critere": "Type d'adaptation et initiative donnés pour les deux", "points": 1 }
+              ]
+            },
+            {
+              "id": "3b",
+              "type": "ouverte",
+              "enonce": "Aux feux rouges, la vitesse tombe à 3 km/h pendant 40 s. Expliquez le problème et proposez un mécanisme qui l'évite.",
+              "points": 2,
+              "dureeMin": 10,
+              "corrige": "Sans précaution, l'interface oscille entre transport et standard à chaque arrêt. Hystérésis : on entre au-dessus de 15 km/h pendant 30 s et on ne sort qu'au-dessous de 5 km/h pendant 2 min ; un arrêt de 40 s garde le mode transport.",
+              "bareme": [
+                { "critere": "Nomme l'oscillation de l'interface", "points": 0.5 },
+                { "critere": "Propose une hystérésis : deux seuils différents", "points": 0.75 },
+                { "critere": "Durée de sortie plus longue qu'un arrêt au feu", "points": 0.75 }
+              ]
+            },
+            {
+              "id": "3c",
+              "type": "numerique",
+              "enonce": "La règle de vitesse donne +40 aux flashcards, la règle de bruit +20, et le téléphone ajoute un bonus de terminal de +20. Quel est le score des flashcards ?",
+              "points": 1,
+              "dureeMin": 4,
+              "reponse": 80,
+              "tolerance": 0,
+              "corrige": "40 + 20 + 20 = 80."
+            }
+          ]
+        },
+        {
+          "numero": 4,
+          "titre": "Simuler le trajet du matin",
+          "nature": "tableau",
+          "chapitre": 12,
+          "enonce": "On rejoue le scénario « Trajet du matin » dans toute la chaîne. Règles : R1 (déplacement), R2 (batterie faible), R3 (plus de réseau), R6 (cours dans 3 min).",
+          "questions": [
+            {
+              "id": "4a",
+              "type": "tableau",
+              "enonce": "Indiquez la règle déclenchée à chaque instant (R1, R2, R3, R6 ou « aucune »).",
+              "points": 3,
+              "dureeMin": 15,
+              "colonnes": ["Heure", "Situation", "Règle déclenchée"],
+              "lignes": [
+                [{ "texte": "08:38" }, { "texte": "Rue, 5 km/h, 65 dB" }, { "accepte": ["aucune", "aucun", "rien", "-"] }],
+                [{ "texte": "08:42" }, { "texte": "Bus, 25 km/h depuis plus de 30 s" }, { "accepte": ["R1"] }],
+                [{ "texte": "08:45" }, { "texte": "Batterie à 19 %, non branchée" }, { "accepte": ["R2"] }],
+                [{ "texte": "08:48" }, { "texte": "Tunnel, plus de réseau" }, { "accepte": ["R3"] }],
+                [{ "texte": "08:58" }, { "texte": "Salle, cours à 09:00" }, { "accepte": ["R6"] }]
+              ],
+              "corrige": "08:38 aucune (variation non significative) ; 08:42 R1 ; 08:45 R2 ; 08:48 R3 ; 08:58 R6."
+            },
+            {
+              "id": "4b",
+              "type": "ouverte",
+              "enonce": "À 08:53, le GPS indique le campus et le Wi-Fi la maison. Décrivez ce que doit afficher l'écran et ce que le test doit vérifier.",
+              "points": 2,
+              "dureeMin": 12,
+              "corrige": "Confiance 0,42 < 0,60 : contexte incertain. L'état est gelé (aucune règle ne se déclenche ni ne s'arrête), affichage sûr, pas d'audio, question « Où êtes-vous ? » qui nomme les deux sources. Le test vérifie : affichage sûr, proposition « Où êtes-vous ? », aucune règle déclenchée ni terminée.",
+              "bareme": [
+                { "critere": "Confiance sous le seuil : contexte incertain", "points": 0.5 },
+                { "critere": "Affichage sûr et question posée à l'étudiant", "points": 0.75 },
+                { "critere": "Résultat attendu vérifiable par le test", "points": 0.75 }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
-      "numero": 2,
-      "chapitre": 8,
-      "points": 3,
-      "dureeMin": 10,
-      "enonce": "Proposez un modèle de contexte pour une application de révision sur téléphone : variables, sources, plages de valeurs et niveau de confiance. Que fait l'application quand la confiance est faible ?"
-    },
-    {
-      "numero": 3,
-      "chapitre": 11,
-      "points": 4,
-      "dureeMin": 15,
-      "enonce": "Un étudiant révise sur son téléphone dans un bus bruyant. Proposez **deux règles ECA** qui adaptent l'interface au bruit et à la vitesse. Pour chacune, précisez le **type d'adaptation** et l'**initiative**."
-    },
-    {
-      "numero": 4,
-      "chapitre": 10,
-      "points": 3,
-      "dureeMin": 15,
-      "enonce": "Dessinez l'architecture d'un système sensible au contexte, de l'acquisition jusqu'à l'interface. Justifiez le choix d'un **traitement local** plutôt que sur un serveur."
-    },
-    {
-      "numero": 5,
-      "chapitre": 12,
-      "points": 3,
-      "dureeMin": 15,
-      "enonce": "Décrivez un scénario de simulation qui teste à la fois une adaptation attendue et un cas d'incertitude. Indiquez, pour chaque état, le résultat attendu."
-    },
-    {
-      "numero": 6,
-      "chapitre": 13,
-      "points": 4,
-      "dureeMin": 25,
-      "enonce": "Proposez un protocole d'évaluation de ces adaptations. Comment repérer les **faux positifs** et les **faux négatifs** ? Quelles mesures recueillir auprès des étudiants ?"
+      "id": "ip-2024r",
+      "titre": "Rattrapage 2024",
+      "examen": "Examen d'informatique pervasive",
+      "dureeMin": 60,
+      "documents": "Documents non autorisés",
+      "calculatrice": "Calculatrice non autorisée",
+      "exercices": [
+        {
+          "numero": 1,
+          "titre": "Vrai ou faux justifié",
+          "nature": "vrai-faux",
+          "chapitre": 10,
+          "enonce": "Répondez par vrai ou faux et justifiez en une ou deux phrases.",
+          "questions": [
+            {
+              "id": "1a",
+              "type": "vrai-faux",
+              "enonce": "Une valeur estimée (reprise de la dernière valeur fiable) déclenche l'événement « bruit mis à jour ».",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": false,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "L'événement ne part que sur une vraie mesure du capteur, pas sur une estimation", "points": 1 }],
+              "corrige": "Faux. « X mis à jour » n'a lieu que quand le capteur renvoie une valeur ; une estimation ne déclenche rien."
+            },
+            {
+              "id": "1b",
+              "type": "vrai-faux",
+              "enonce": "Si le micro est refusé, l'application estime le bruit à partir de la dernière mesure.",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": false,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Permission refusée : valeur inconnue, jamais estimée ; pas d'audio et question « Lieu bruyant ? »", "points": 1 }],
+              "corrige": "Faux. Une permission refusée donne une valeur inconnue, jamais estimée : pas d'audio par sécurité, et la question « Lieu bruyant ? »."
+            },
+            {
+              "id": "1c",
+              "type": "vrai-faux",
+              "enonce": "Traiter le contexte sur le téléphone plutôt que sur un serveur protège la vie privée et garde l'application réactive dans un tunnel.",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": true,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Les mesures ne quittent pas l'appareil, et aucun aller-retour réseau n'est nécessaire", "points": 1 }],
+              "corrige": "Vrai. Position et bruit restent sur l'appareil, et la décision ne dépend pas du réseau (tunnel, 4G instable)."
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titre": "Score des activités",
+          "nature": "calcul",
+          "chapitre": 11,
+          "enonce": "Le moteur additionne les poids des règles déclenchées. R5 (examen dans 2 jours) : +30 aux annales et au QCM ; R4 (l'étudiant déclare 15 min) : +30 aux flashcards ; bonus du téléphone : +20 aux flashcards. Durées les plus courtes : annales 20 min, QCM 5 min, flashcards 10 min, résumé audio 12 min. Une activité plus longue que le temps disponible est exclue.",
+          "questions": [
+            {
+              "id": "2a",
+              "type": "numerique",
+              "enonce": "Score des flashcards ?",
+              "points": 1.5,
+              "dureeMin": 5,
+              "reponse": 50,
+              "tolerance": 0,
+              "corrige": "30 (R4) + 20 (téléphone) = 50."
+            },
+            {
+              "id": "2b",
+              "type": "numerique",
+              "enonce": "Score du QCM ?",
+              "points": 1.5,
+              "dureeMin": 5,
+              "reponse": 30,
+              "tolerance": 0,
+              "corrige": "30 (R5)."
+            },
+            {
+              "id": "2c",
+              "type": "choix",
+              "enonce": "Quelle activité est exclue ?",
+              "points": 1,
+              "dureeMin": 3,
+              "choix": ["les annales", "le QCM", "les flashcards", "le résumé audio"],
+              "bonne": 0,
+              "corrige": "Les annales : même leur partie 1 (20 min) dépasse les 15 min disponibles."
+            },
+            {
+              "id": "2d",
+              "type": "choix",
+              "enonce": "Activité recommandée, puis alternative :",
+              "points": 2,
+              "dureeMin": 5,
+              "choix": ["flashcards, puis QCM", "QCM, puis flashcards", "annales, puis flashcards", "résumé audio, puis QCM"],
+              "bonne": 0,
+              "corrige": "Flashcards (50), puis QCM (30) ; les annales sont exclues."
+            }
+          ]
+        },
+        {
+          "numero": 3,
+          "titre": "Évaluer les adaptations",
+          "nature": "etude-de-cas",
+          "chapitre": 13,
+          "enonce": "L'application est testée par 12 étudiants pendant une semaine. Elle a proposé 40 fois le mode transport : 34 fois l'étudiant était bien dans un transport, 6 fois non. Les étudiants signalent 10 trajets où le mode transport n'est pas apparu.",
+          "questions": [
+            {
+              "id": "3a",
+              "type": "numerique",
+              "enonce": "Précision des propositions du mode transport, en % ?",
+              "points": 1.5,
+              "dureeMin": 5,
+              "reponse": 85,
+              "tolerance": 0.5,
+              "unite": "%",
+              "corrige": "34 / 40 = 85 %."
+            },
+            {
+              "id": "3b",
+              "type": "numerique",
+              "enonce": "Rappel (part des trajets réels détectés), en % arrondi à l'unité ?",
+              "points": 1.5,
+              "dureeMin": 5,
+              "reponse": 77,
+              "tolerance": 1,
+              "unite": "%",
+              "corrige": "34 / (34 + 10) = 77 %."
+            },
+            {
+              "id": "3c",
+              "type": "ouverte",
+              "enonce": "Proposez un protocole d'évaluation : mesures objectives, mesures subjectives, et la façon de recueillir les **faux négatifs**.",
+              "points": 3,
+              "dureeMin": 12,
+              "corrige": "Objectives : journal des déclenchements, taux de « Annuler » (faux positifs), durée des séances. Subjectives : questionnaire SUS, court entretien après une semaine. Faux négatifs : bouton « Je suis dans un transport » ou carnet de bord, comparé au journal.",
+              "bareme": [
+                { "critere": "Mesures objectives (journal, taux d'annulation)", "points": 1 },
+                { "critere": "Mesures subjectives (questionnaire, entretien)", "points": 1 },
+                { "critere": "Recueil des faux négatifs (signalement, carnet de bord)", "points": 1 }
+              ]
+            },
+            {
+              "id": "3d",
+              "type": "ouverte",
+              "enonce": "Que révèle un taux élevé de clics sur « Annuler » ? Quelle correction proposez-vous ?",
+              "points": 2,
+              "dureeMin": 5,
+              "corrige": "Beaucoup de faux positifs : la règle se déclenche à tort. Relever le seuil ou la durée (30 s → 60 s), ou demander confirmation (initiative mixte).",
+              "bareme": [
+                { "critere": "Faux positifs identifiés", "points": 1 },
+                { "critere": "Correction réaliste : seuil, durée ou initiative", "points": 1 }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

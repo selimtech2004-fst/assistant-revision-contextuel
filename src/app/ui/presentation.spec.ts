@@ -137,8 +137,10 @@ describe('matières de /app : accueil et Activités', () => {
     ]);
   });
 
-  it('R5 dans une matière sans annales : le QCM est en tête, Annuler et Pourquoi le disent', () => {
-    const reseaux = catalogueReseaux as CatalogueActivites;
+  it('R5 dans un catalogue sans annales : le QCM est en tête, Annuler et Pourquoi le disent', () => {
+    const complet = catalogueReseaux as CatalogueActivites;
+    const reseaux: CatalogueActivites = { ...complet, activites: complet.activites.filter((a) => a.type !== 'annales') };
+    expect(libelleAnnuler('annales-en-tete', complet)).toBe('Ne plus mettre les annales en tête');
     expect(libelleAnnuler('annales-en-tete', donneesCatalogue())).toBe('Ne plus mettre les annales en tête');
     expect(libelleAnnuler('annales-en-tete', reseaux)).toBe('Ne plus mettre le QCM en tête');
     expect(questionPourquoi('annales-en-tete', donneesCatalogue())).toBe('Pourquoi les annales en tête ?');

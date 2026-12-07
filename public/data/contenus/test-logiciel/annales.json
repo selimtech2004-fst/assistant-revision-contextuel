@@ -1,0 +1,335 @@
+{
+  "activite": "annales-test-logiciel",
+  "sujets": [
+    {
+      "id": "tl-2025",
+      "titre": "Session principale 2025",
+      "examen": "Examen de test logiciel",
+      "dureeMin": 90,
+      "documents": "Documents non autorisés",
+      "exercices": [
+        {
+          "numero": 1,
+          "titre": "Questions de cours",
+          "nature": "cours",
+          "chapitre": 1,
+          "enonce": "",
+          "questions": [
+            {
+              "id": "1a",
+              "type": "ouverte",
+              "enonce": "Distinguez **erreur**, **défaut** et **défaillance**, avec un exemple.",
+              "points": 2,
+              "dureeMin": 10,
+              "corrige": "Erreur : action humaine fautive (le développeur écrit < au lieu de ≤). Défaut : sa trace dans le code. Défaillance : à l'exécution, un comportement différent de l'attendu (un âge de 65 ans refusé).",
+              "bareme": [
+                { "critere": "Trois définitions justes", "points": 1.5 },
+                { "critere": "Exemple qui enchaîne les trois", "points": 0.5 }
+              ]
+            },
+            {
+              "id": "1b",
+              "type": "choix",
+              "enonce": "Quel niveau de test vérifie qu'un module fonctionne avec ceux dont il dépend ?",
+              "points": 1,
+              "dureeMin": 4,
+              "choix": ["test d'intégration", "test unitaire", "test d'acceptation", "test de non-régression"],
+              "bonne": 0,
+              "corrige": "Le test d'intégration."
+            },
+            {
+              "id": "1c",
+              "type": "choix",
+              "enonce": "Un test boîte noire est conçu à partir :",
+              "points": 1,
+              "dureeMin": 4,
+              "choix": ["de la spécification", "du code source", "de la couverture des branches", "des mutants"],
+              "bonne": 0,
+              "corrige": "De la spécification, sans regarder le code."
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titre": "Couverture de code",
+          "nature": "calcul",
+          "chapitre": 3,
+          "enonce": "Fonction à tester ; deux tests existent : T1 (age = 20, etudiant = faux) et T2 (age = 40, etudiant = faux).",
+          "schema": [
+            "1  double remise(int age, boolean etudiant) {",
+            "2    double r = 0;",
+            "3    if (age < 26 || etudiant) {",
+            "4      r = 0.2;",
+            "5    }",
+            "6    if (age >= 65) {",
+            "7      r = 0.3;",
+            "8    }",
+            "9    return r;",
+            "10 }"
+          ],
+          "questions": [
+            {
+              "id": "2a",
+              "type": "numerique",
+              "enonce": "Avec T1 et T2, quel pourcentage des 4 branches (vrai et faux de chaque if) est couvert ?",
+              "points": 1.5,
+              "dureeMin": 6,
+              "reponse": 75,
+              "tolerance": 0,
+              "unite": "%",
+              "corrige": "T1 : premier if vrai, second faux. T2 : premier faux, second faux. Branches couvertes : 3 sur 4, soit 75 %."
+            },
+            {
+              "id": "2b",
+              "type": "numerique",
+              "enonce": "Combien de tests au minimum pour couvrir les 4 branches ?",
+              "points": 1.5,
+              "dureeMin": 6,
+              "reponse": 2,
+              "tolerance": 0,
+              "corrige": "2 : (20, faux) couvre vrai puis faux ; (70, faux) couvre faux puis vrai."
+            },
+            {
+              "id": "2c",
+              "type": "ouverte",
+              "enonce": "La décision `age < 26 || etudiant` a deux conditions. Donnez un jeu de tests qui satisfait la couverture **MC/DC** de cette décision et expliquez le critère.",
+              "points": 3,
+              "dureeMin": 12,
+              "corrige": "MC/DC : chaque condition doit montrer qu'elle change seule l'issue de la décision. (20, faux) → vrai et (40, faux) → faux : effet de age < 26. (40, vrai) → vrai et (40, faux) → faux : effet de etudiant. Trois tests suffisent.",
+              "bareme": [
+                { "critere": "Critère : chaque condition change seule l'issue", "points": 1 },
+                { "critere": "Paires de tests correctes", "points": 1.5 },
+                { "critere": "Trois tests au total", "points": 0.5 }
+              ]
+            }
+          ]
+        },
+        {
+          "numero": 3,
+          "titre": "Classes d'équivalence et valeurs limites",
+          "nature": "tableau",
+          "chapitre": 2,
+          "enonce": "Un formulaire accepte un âge entier de 18 à 65 ans inclus. Hors de cette plage, il affiche « âge invalide ».",
+          "questions": [
+            {
+              "id": "3a",
+              "type": "tableau",
+              "enonce": "Indiquez le résultat attendu : « valide » ou « invalide ».",
+              "points": 3,
+              "dureeMin": 12,
+              "colonnes": ["Âge saisi", "Classe", "Résultat attendu"],
+              "lignes": [
+                [{ "texte": "17" }, { "texte": "sous la borne basse" }, { "accepte": ["invalide", "âge invalide", "refusé"] }],
+                [{ "texte": "18" }, { "texte": "borne basse" }, { "accepte": ["valide", "accepté"] }],
+                [{ "texte": "40" }, { "texte": "milieu de la plage" }, { "accepte": ["valide", "accepté"] }],
+                [{ "texte": "65" }, { "texte": "borne haute" }, { "accepte": ["valide", "accepté"] }],
+                [{ "texte": "66" }, { "texte": "au-dessus de la borne haute" }, { "accepte": ["invalide", "âge invalide", "refusé"] }]
+              ],
+              "corrige": "17 invalide, 18 valide, 40 valide, 65 valide, 66 invalide."
+            },
+            {
+              "id": "3b",
+              "type": "numerique",
+              "enonce": "Combien de valeurs limites faut-il tester, une de chaque côté de chaque borne ?",
+              "points": 1,
+              "dureeMin": 4,
+              "reponse": 4,
+              "tolerance": 0,
+              "corrige": "17, 18, 65 et 66."
+            },
+            {
+              "id": "3c",
+              "type": "ouverte",
+              "enonce": "Pourquoi tester 18 et 65 plutôt que seulement 40 ?",
+              "points": 1,
+              "dureeMin": 5,
+              "corrige": "Les défauts se concentrent aux bornes (< au lieu de ≤) ; une valeur du milieu de la classe ne les révèle pas.",
+              "bareme": [{ "critere": "Les erreurs de comparaison se trouvent aux bornes", "points": 1 }]
+            }
+          ]
+        },
+        {
+          "numero": 4,
+          "titre": "TDD et doublures",
+          "nature": "etude-de-cas",
+          "chapitre": 4,
+          "enonce": "On développe ServiceNotes.moyenne(etudiant), qui lit les notes dans une base de données distante.",
+          "questions": [
+            {
+              "id": "4a",
+              "type": "ouverte",
+              "enonce": "Décrivez le cycle **TDD** appliqué à cette fonction, avec un premier test concret.",
+              "points": 2,
+              "dureeMin": 12,
+              "corrige": "Rouge : écrire un test qui échoue (la moyenne de 10 et 14 vaut 12). Vert : écrire le code minimal qui le fait passer. Refactoriser en gardant les tests verts. Recommencer avec un nouveau cas (aucune note).",
+              "bareme": [
+                { "critere": "Les trois étapes : rouge, vert, refactoriser", "points": 1.5 },
+                { "critere": "Premier test concret", "points": 0.5 }
+              ]
+            },
+            {
+              "id": "4b",
+              "type": "choix",
+              "enonce": "Pour tester sans la base, on remplace le dépôt de notes par un objet qui renvoie des notes fixées. C'est :",
+              "points": 1,
+              "dureeMin": 5,
+              "choix": ["un bouchon (stub)", "un mutant", "un oracle", "un test d'intégration"],
+              "bonne": 0,
+              "corrige": "Un bouchon : il fournit des réponses préparées."
+            },
+            {
+              "id": "4c",
+              "type": "vrai-faux",
+              "enonce": "Un objet simulé (mock) permet aussi de vérifier que la fonction a bien interrogé la base, et avec quels arguments.",
+              "points": 2,
+              "dureeMin": 10,
+              "reponse": true,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Le mock enregistre les appels reçus et le test les vérifie (comportement)", "points": 1 }],
+              "corrige": "Vrai. Contrairement au bouchon, le mock vérifie les interactions : appels, nombre, arguments."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tl-2024r",
+      "titre": "Rattrapage 2024",
+      "examen": "Examen de test logiciel",
+      "dureeMin": 60,
+      "documents": "Documents non autorisés",
+      "calculatrice": "Calculatrice autorisée",
+      "exercices": [
+        {
+          "numero": 1,
+          "titre": "Vrai ou faux justifié",
+          "nature": "vrai-faux",
+          "chapitre": 3,
+          "enonce": "Répondez par vrai ou faux et justifiez.",
+          "questions": [
+            {
+              "id": "1a",
+              "type": "vrai-faux",
+              "enonce": "Une couverture de 100 % des instructions garantit l'absence de défaut.",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": false,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Exécuter chaque ligne ne teste pas toutes les données ; tester montre la présence de défauts, pas leur absence", "points": 1 }],
+              "corrige": "Faux. Chaque ligne peut être exécutée sans la donnée qui révèle le défaut (bornes, combinaisons)."
+            },
+            {
+              "id": "1b",
+              "type": "vrai-faux",
+              "enonce": "Un mutant tué est un mutant pour lequel au moins un test échoue.",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": true,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Un test distingue le programme modifié de l'original", "points": 1 }],
+              "corrige": "Vrai. La suite de tests a détecté le défaut injecté."
+            },
+            {
+              "id": "1c",
+              "type": "vrai-faux",
+              "enonce": "Les tests de non-régression sont rejoués après chaque modification du code.",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": true,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Ils vérifient que ce qui marchait marche toujours ; on les automatise", "points": 1 }],
+              "corrige": "Vrai. Ils protègent ce qui marchait déjà ; on les automatise, en intégration continue par exemple."
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titre": "Score de mutation",
+          "nature": "calcul",
+          "chapitre": 3,
+          "enonce": "Un outil de mutation génère 40 mutants. La suite de tests en tue 30. Parmi les 10 survivants, 2 sont équivalents au programme d'origine.",
+          "questions": [
+            {
+              "id": "2a",
+              "type": "numerique",
+              "enonce": "Score de mutation brut (tués / générés), en % ?",
+              "points": 2,
+              "dureeMin": 6,
+              "reponse": 75,
+              "tolerance": 0,
+              "unite": "%",
+              "corrige": "30 / 40 = 75 %."
+            },
+            {
+              "id": "2b",
+              "type": "numerique",
+              "enonce": "Score sans les mutants équivalents (tués / (générés − équivalents)), en % à 0,1 près ?",
+              "points": 2,
+              "dureeMin": 6,
+              "reponse": 78.9,
+              "tolerance": 0.1,
+              "unite": "%",
+              "corrige": "30 / 38 ≈ 78,9 %."
+            },
+            {
+              "id": "2c",
+              "type": "ouverte",
+              "enonce": "Qu'est-ce qu'un **mutant équivalent**, et pourquoi fausse-t-il le score ?",
+              "points": 2,
+              "dureeMin": 6,
+              "corrige": "Un mutant qui se comporte comme l'original pour toutes les entrées (par exemple i < n remplacé par i != n dans une boucle qui avance de 1). Aucun test ne peut le tuer : il fait baisser le score sans révéler de faiblesse des tests.",
+              "bareme": [
+                { "critere": "Définition", "points": 1 },
+                { "critere": "Effet sur le score", "points": 1 }
+              ]
+            }
+          ]
+        },
+        {
+          "numero": 3,
+          "titre": "Frais d'envoi",
+          "nature": "etude-de-cas",
+          "chapitre": 2,
+          "enonce": "La fonction frais(poids, express) calcule les frais d'envoi d'un colis. Poids accepté : plus de 0 kg et jusqu'à 30 kg. Jusqu'à 2 kg : 5 € ; de plus de 2 kg à 10 kg : 9 € ; au-delà : 15 €. L'option express ajoute 10 €. Hors plage : erreur.",
+          "questions": [
+            {
+              "id": "3a",
+              "type": "numerique",
+              "enonce": "Frais d'un colis de 10 kg en express, en euros ?",
+              "points": 1.5,
+              "dureeMin": 4,
+              "reponse": 19,
+              "tolerance": 0,
+              "unite": "€",
+              "corrige": "10 kg est dans la tranche 2 à 10 kg : 9 € + 10 € = 19 €."
+            },
+            {
+              "id": "3b",
+              "type": "numerique",
+              "enonce": "Nombre de classes d'équivalence du poids, valides et invalides ?",
+              "points": 1.5,
+              "dureeMin": 4,
+              "reponse": 5,
+              "tolerance": 0,
+              "corrige": "Valides : ]0 ; 2], ]2 ; 10], ]10 ; 30]. Invalides : ≤ 0 et > 30. Soit 5."
+            },
+            {
+              "id": "3c",
+              "type": "ouverte",
+              "enonce": "Proposez un jeu de tests **par valeurs limites** pour le poids (au moins 6 valeurs, avec le résultat attendu), et justifiez vos choix.",
+              "points": 5,
+              "dureeMin": 19,
+              "corrige": "0 → erreur ; 0,1 → 5 € ; 2 → 5 € ; 2,1 → 9 € ; 10 → 9 € ; 10,1 → 15 € ; 30 → 15 € ; 30,1 → erreur. Une valeur de chaque côté de chaque borne, car les erreurs de comparaison (< ou ≤) s'y trouvent ; l'option express testée avec et sans.",
+              "bareme": [
+                { "critere": "Bornes 0 et 30 avec les cas d'erreur", "points": 1.5 },
+                { "critere": "Bornes 2 et 10, des deux côtés", "points": 2 },
+                { "critere": "Résultats attendus justes", "points": 1 },
+                { "critere": "Justification par les erreurs aux bornes", "points": 0.5 }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -66,8 +66,14 @@ describe('chargeur de données JSON', () => {
     const resumes = chargeur.resumes();
     http.expectOne('data/contenus/activites.json').flush({ chapitres: [], activites: [] });
     http.expectOne('data/contenus/flashcards.json').flush({ activite: 'x', cartes: [] });
-    http.expectOne('data/contenus/annales.json').flush({ activite: 'x', questions: [] });
+    http.expectOne('data/contenus/annales.json').flush({ activite: 'x', sujets: [{ id: 's', exercices: [] }] });
     http.expectOne('data/contenus/resumes.json').flush([]);
     await Promise.all([catalogue, flashcards, annales, resumes]);
+  });
+
+  it('refuse des annales à l’ancien format (une liste de questions sans sujets)', async () => {
+    const annales = chargeur.annales('graphes/annales.json');
+    http.expectOne('data/contenus/graphes/annales.json').flush({ activite: 'x', questions: [] });
+    await expect(annales).rejects.toThrow('graphes/annales.json invalide : « sujets » manquant.');
   });
 });

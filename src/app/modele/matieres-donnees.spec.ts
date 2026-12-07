@@ -11,6 +11,7 @@ import { lireVtt } from '../ui/video/videos';
 import {
   CatalogueActivites,
   CatalogueVideos,
+  FichierAnnales,
   ListeMatieres,
   PaquetFlashcards,
   PaquetQcm,
@@ -41,16 +42,19 @@ const contenus = (id: string): Contenus => {
 };
 
 describe('contenus des matières', () => {
-  it('chaque matière désigne des fichiers qui existent, sous data/contenus/', () => {
+  it('chaque matière désigne des fichiers qui existent, sous data/contenus/ (annales comprises)', () => {
     for (const m of liste) {
       for (const [nature, fichier] of Object.entries(m.fichiers)) {
-        if (fichier === null) {
-          expect(nature).toBe('annales');
-          continue;
-        }
-        expect(() => cheminContenu(fichier)).not.toThrow();
-        if (nature !== 'annales') expect(FICHIERS[fichier], `${m.id} : ${fichier}`).toBeDefined();
+        expect(fichier, `${m.id} : ${nature}`).not.toBeNull();
+        expect(() => cheminContenu(fichier!)).not.toThrow();
+        expect(FICHIERS[fichier!], `${m.id} : ${fichier}`).toBeDefined();
       }
+      // L'activité « annales » du catalogue est celle du fichier de sujets.
+      const annales = FICHIERS[m.fichiers.annales!] as FichierAnnales;
+      const activite = (FICHIERS[m.fichiers.activites] as CatalogueActivites).activites.find((a) => a.type === 'annales');
+      expect(activite?.id, m.id).toBe(annales.activite);
+      expect(activite?.dureeMin, m.id).toBe(annales.sujets[0].dureeMin);
+      expect(activite?.versionCourte?.dureeMin, m.id).toBe(20);
     }
     expect(() => cheminContenu('../rules.json')).toThrow('Fichier de contenu invalide');
   });

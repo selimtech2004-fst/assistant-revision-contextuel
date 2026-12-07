@@ -23,6 +23,21 @@
   ],
   "activites": [
     {
+      "id": "annales-graphes",
+      "type": "annales",
+      "titre": "Annales · théorie des graphes",
+      "chapitre": null,
+      "dureeMin": 90,
+      "detail": "2 sujets corrigés · sur 20",
+      "enLigne": false,
+      "audio": false,
+      "versionCourte": {
+        "titre": "Annales · partie 1",
+        "dureeMin": 20,
+        "detail": "parties de 20 min au plus"
+      }
+    },
+    {
       "id": "qcm-graphes",
       "type": "qcm",
       "titre": "QCM · théorie des graphes",

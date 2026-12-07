@@ -16,6 +16,7 @@ import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { PaquetQcm, Scenario } from '../../modele';
 import { BrouillonAnnales } from '../annales/session-annales';
+import { SuiviRevision } from '../suivi/suivi-revision';
 import { Depot } from '../../donnees/depot';
 import { PARAMETRES } from '../../donnees/initialisation';
 import { servirSuivi } from '../../../testing/depot';
@@ -202,35 +203,75 @@ describe('activités jouables : QCM, résumé, écoute, annales sur téléphone'
     expect(vue()).toBe('app-ecran-transport');
   });
 
-  it('annales sur téléphone : une question par écran, même brouillon que sur PC, bilan à la fin', async () => {
+  it('annales sur téléphone : choix du sujet, partie de 20 min, pause, correction et note sur 20', async () => {
     await ouvrir(0);
     await cliquer('Commencer les annales');
     expect(vue()).toBe('app-ecran-annales');
-    await servir('annales.json', annalesJson);
-    // Partie 1 (20 min) : questions 1 et 2.
-    expect(texte('.compteur')).toBe('QUESTION 1 / 2');
-    expect(textes('.fiche-haut span')).toEqual(['Q1 · CH. 8', '3 PTS · 10 MIN']);
-    expect(texte('.enonce strong')).toBe('contexte');
-    expect(bouton('PRÉCÉDENTE')!.disabled).toBe(true);
-    expect(texte('.droite')).toBe('00:00:00');
+    http.expectOne('data/contenus/annales.json').flush(annalesJson);
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(textes('.sujet-haut h3')).toEqual(['Session principale 2025', 'Rattrapage 2024']);
+    });
+    expect(texte('.titre-choix')).toBe('Choisissez un sujet');
+    expect(texte('.consigne')).toBe('Sur téléphone et en transport, chaque sujet se compose en parties de 20 min au plus.');
+    expect(textes('.en-tete-examen li').slice(0, 4)).toEqual([
+      'Durée : 1 h 30',
+      'Documents non autorisés',
+      'Calculatrice non autorisée',
+      'Barème sur 20 · 4 exercices · 11 questions',
+    ]);
+    // Session principale, partie 1 : l'exercice 1 (16 min, 4 points).
+    expect(textes('.partie')[0]).toBe('Partie 1 · Ex. 1 16 min · 4 pts');
+    await cliquer('Partie 1 · Ex. 1');
 
+    expect(texte('.titre-epreuve')).toMatch(/^Session principale 2025 · partie 1 \/ \d+$/);
+    expect(texte('.chrono-valeur')).toBe('00:16:00');
+    expect(texte('.chrono-sur')).toBe('restant sur 16 min');
+    expect(textes('.question .mono')).toEqual(['1a', '1b', '1c']);
+    expect(texte('.enonce strong')).toBe('contexte');
     const reponse = ecran.querySelector<HTMLTextAreaElement>('textarea')!;
     reponse.value = 'Le contexte : toute information sur la situation.';
     reponse.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     expect(texte('.brouillon')).toBe('Brouillon modifié · enregistrement automatique');
-    await cliquer('SUIVANTE');
-    expect(texte('.compteur')).toBe('QUESTION 2 / 2');
-    expect(ecran.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('');
-    await cliquer('TERMINER');
 
-    expect(texte('.compteur')).toBe('BILAN');
-    expect(texte('.score')).toBe('1/2 questions répondues');
-    expect(textes('.ligne-question')).toEqual(['Question 1 · 3 pts répondue', 'Question 2 · 3 pts sans réponse']);
+    // Pause : la question disparaît, le chronomètre est arrêté.
+    await cliquer('Pause');
+    expect(texte('.carte-pause h3')).toBe('Épreuve en pause');
+    expect(ecran.querySelector('.fiche')).toBeNull();
+    expect(texte('.chrono-sur')).toBe('en pause');
+    await cliquer("Reprendre l'épreuve");
+
+    await cliquer('Suivante');
+    const choisir = async (libelle: string) => {
+      const option = [...ecran.querySelectorAll<HTMLLabelElement>('.option')].find((o) => o.textContent?.trim() === libelle)!;
+      option.querySelector('input')!.click();
+      await fixture.whenStable();
+    };
+    await choisir('présentation');
+    await cliquer('Suivante');
+    await choisir('système');
+    await cliquer('Rendre la copie');
+
+    // Correction : 1b juste, 1c faux ; 1a s'auto-évalue avec la grille.
+    expect(texte('.consigne strong')).toBe('1/2');
+    expect(textes('.verdict-ligne')).toEqual(['Juste', 'Faux Attendu : mixte']);
+    const critere = ecran.querySelector<HTMLInputElement>('.critere input')!;
+    critere.click();
+    await fixture.whenStable();
+    expect(texte('.total span')).toBe('Total : 2/4 pts · note 10/20');
+    await cliquer('Enregistrer ma note');
+    expect(texte('.carte-pause h3')).toBe('Note : 10/20');
+    await vi.waitFor(() => expect(TestBed.inject(SuiviRevision).resultatsAnnales()).toEqual([
+      expect.objectContaining({ sujet: 'ip-2025', partie: 1, points: 2, total: 4, note20: 10, courte: true }),
+    ]));
     const brouillon = (await TestBed.inject(Depot).parametres.lire(PARAMETRES.brouillonAnnales))?.valeur as BrouillonAnnales;
-    expect(brouillon.reponses).toEqual({ 1: 'Le contexte : toute information sur la situation.' });
-    await cliquer('Question 1 · 3 pts');
-    expect(ecran.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('Le contexte : toute information sur la situation.');
+    expect(brouillon.sujets['ip-2025'].reponses).toEqual({ '1a': 'Le contexte : toute information sur la situation.', '1b': '1', '1c': '0' });
+
+    // Retour au choix : la partie est notée ; « Terminer » ramène à l'accueil.
+    await cliquer('Choisir un autre sujet');
+    expect(textes('.partie')[0]).toBe('Partie 1 · Ex. 1 16 min · 4 pts · 2/4 pts');
+    expect(texte('.etat-sujet')).toMatch(/^Commencé : 3\/11 questions/);
     await cliquer('Quitter les annales');
     expect(vue()).toBe('app-ecran-standard');
   });

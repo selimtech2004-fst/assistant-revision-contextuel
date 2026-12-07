@@ -62,6 +62,13 @@ export interface ResultatAnnales extends Enregistrement {
   repondues: number;
   /** Temps passé sur l'épreuve, en secondes. */
   dureeS: number;
+  /** Sujet (« ip-2025 ») et partie (null : sujet complet) ; absents : épreuve d'avant les sujets corrigés. */
+  sujet?: string;
+  partie?: number | null;
+  /** Points obtenus (correction automatique et auto-évaluation) sur le total de l'épreuve, et note sur 20. */
+  points?: number;
+  total?: number;
+  note20?: number;
 }
 
 /** Une séance de révision terminée (flashcards, QCM, annales, lecture ou écoute d'un résumé) et son contexte. */

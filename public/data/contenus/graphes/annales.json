@@ -1,0 +1,343 @@
+{
+  "activite": "annales-graphes",
+  "sujets": [
+    {
+      "id": "tg-2025",
+      "titre": "Session principale 2025",
+      "examen": "Examen de théorie des graphes",
+      "dureeMin": 90,
+      "documents": "Documents non autorisés",
+      "calculatrice": "Calculatrice non autorisée",
+      "exercices": [
+        {
+          "numero": 1,
+          "titre": "Questions de cours",
+          "nature": "cours",
+          "chapitre": 1,
+          "enonce": "",
+          "questions": [
+            {
+              "id": "1a",
+              "type": "ouverte",
+              "enonce": "Énoncez le **lemme des poignées de main** et déduisez-en qu'un graphe a toujours un nombre pair de sommets de degré impair.",
+              "points": 2,
+              "dureeMin": 10,
+              "corrige": "La somme des degrés vaut deux fois le nombre d'arêtes : chaque arête compte pour ses deux extrémités. Cette somme est paire ; la somme des degrés pairs l'est aussi, donc la somme des degrés impairs est paire, ce qui demande un nombre pair de termes impairs.",
+              "bareme": [
+                { "critere": "Énoncé : somme des degrés = 2 × nombre d'arêtes", "points": 1 },
+                { "critere": "Déduction par la parité", "points": 1 }
+              ]
+            },
+            {
+              "id": "1b",
+              "type": "numerique",
+              "enonce": "Un graphe simple a 7 sommets de degrés 3, 3, 2, 2, 4, 1 et 1. Combien a-t-il d'arêtes ?",
+              "points": 1,
+              "dureeMin": 4,
+              "reponse": 8,
+              "tolerance": 0,
+              "corrige": "Somme des degrés : 16 ; 16 / 2 = 8 arêtes."
+            },
+            {
+              "id": "1c",
+              "type": "choix",
+              "enonce": "Un graphe connexe possède un cycle eulérien si et seulement si :",
+              "points": 1,
+              "dureeMin": 4,
+              "choix": ["tous ses sommets sont de degré pair", "il a exactement deux sommets de degré impair", "il est complet", "il n'a aucun cycle"],
+              "bonne": 0,
+              "corrige": "Théorème d'Euler : connexe et tous les degrés pairs."
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titre": "Plus courts chemins : Dijkstra",
+          "nature": "calcul",
+          "chapitre": 2,
+          "enonce": "Graphe orienté pondéré. Arcs (origine → extrémité : poids) :",
+          "schema": ["A → B : 4", "A → C : 2", "C → B : 1", "B → D : 5", "C → D : 8", "C → E : 10", "D → E : 2", "D → F : 6", "E → F : 3"],
+          "questions": [
+            {
+              "id": "2a",
+              "type": "tableau",
+              "enonce": "Appliquez l'algorithme de Dijkstra depuis A. Complétez les distances finales et le prédécesseur de chaque sommet.",
+              "points": 3,
+              "dureeMin": 15,
+              "colonnes": ["Sommet", "Distance depuis A", "Prédécesseur"],
+              "lignes": [
+                [{ "texte": "B" }, { "nombre": 3 }, { "accepte": ["C"] }],
+                [{ "texte": "C" }, { "nombre": 2 }, { "accepte": ["A"] }],
+                [{ "texte": "D" }, { "nombre": 8 }, { "accepte": ["B"] }],
+                [{ "texte": "E" }, { "nombre": 10 }, { "accepte": ["D"] }],
+                [{ "texte": "F" }, { "nombre": 13 }, { "accepte": ["E"] }]
+              ],
+              "corrige": "B : 3 (par C) ; C : 2 (par A) ; D : 8 (par B) ; E : 10 (par D) ; F : 13 (par E)."
+            },
+            {
+              "id": "2b",
+              "type": "numerique",
+              "enonce": "Longueur du plus court chemin de A à F ?",
+              "points": 1,
+              "dureeMin": 3,
+              "reponse": 13,
+              "tolerance": 0,
+              "corrige": "A → C → B → D → E → F : 2 + 1 + 5 + 2 + 3 = 13."
+            },
+            {
+              "id": "2c",
+              "type": "ouverte",
+              "enonce": "Donnez l'ordre dans lequel l'algorithme fixe les sommets, puis expliquez pourquoi il ne s'applique pas si un arc a un **poids négatif**.",
+              "points": 2,
+              "dureeMin": 10,
+              "corrige": "Ordre : A (0), C (2), B (3), D (8), E (10), F (13). Dijkstra fixe pour de bon le sommet de plus petite distance provisoire ; un arc négatif découvert plus tard pourrait raccourcir le chemin d'un sommet déjà fixé. Il faut alors l'algorithme de Bellman-Ford.",
+              "bareme": [
+                { "critere": "Ordre de fixation juste", "points": 1 },
+                { "critere": "Argument du sommet déjà fixé", "points": 0.5 },
+                { "critere": "Alternative : Bellman-Ford", "points": 0.5 }
+              ]
+            }
+          ]
+        },
+        {
+          "numero": 3,
+          "titre": "Fibre sur le campus",
+          "nature": "etude-de-cas",
+          "chapitre": 3,
+          "enonce": "On relie cinq bâtiments du campus par de la fibre. Coût des liaisons possibles, en milliers d'euros :",
+          "schema": ["A – B : 4", "A – C : 1", "B – C : 2", "B – D : 5", "C – D : 8", "C – E : 9", "D – E : 3"],
+          "questions": [
+            {
+              "id": "3a",
+              "type": "numerique",
+              "enonce": "Coût minimal pour relier tous les bâtiments (arbre couvrant de poids minimal), en k€ ?",
+              "points": 2,
+              "dureeMin": 8,
+              "reponse": 11,
+              "tolerance": 0,
+              "unite": "k€",
+              "corrige": "A–C (1) + B–C (2) + D–E (3) + B–D (5) = 11 k€."
+            },
+            {
+              "id": "3b",
+              "type": "ouverte",
+              "enonce": "Appliquez l'algorithme de **Kruskal** : donnez les arêtes retenues dans l'ordre, celles rejetées, et la raison du rejet.",
+              "points": 2,
+              "dureeMin": 10,
+              "corrige": "Par poids croissant : A–C (1) retenue, B–C (2) retenue, D–E (3) retenue, A–B (4) rejetée car elle fermerait le cycle A–B–C, B–D (5) retenue. L'arbre a alors 4 arêtes (n − 1) : on s'arrête.",
+              "bareme": [
+                { "critere": "Arêtes examinées par poids croissant", "points": 0.5 },
+                { "critere": "Arêtes retenues justes", "points": 1 },
+                { "critere": "Rejet de A–B justifié par le cycle", "points": 0.5 }
+              ]
+            },
+            {
+              "id": "3c",
+              "type": "numerique",
+              "enonce": "Combien d'arêtes a un arbre couvrant d'un graphe connexe à 5 sommets ?",
+              "points": 1,
+              "dureeMin": 3,
+              "reponse": 4,
+              "tolerance": 0,
+              "corrige": "Un arbre à n sommets a n − 1 arêtes : 4."
+            }
+          ]
+        },
+        {
+          "numero": 4,
+          "titre": "Vrai ou faux justifié",
+          "nature": "vrai-faux",
+          "chapitre": 4,
+          "enonce": "Répondez par vrai ou faux et justifiez.",
+          "questions": [
+            {
+              "id": "4a",
+              "type": "vrai-faux",
+              "enonce": "Un graphe biparti peut toujours être colorié avec deux couleurs.",
+              "points": 2,
+              "dureeMin": 8,
+              "reponse": true,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Une couleur par partie : aucune arête ne relie deux sommets d'une même partie", "points": 1 }],
+              "corrige": "Vrai. On donne une couleur à chaque partie ; les arêtes vont toujours d'une partie à l'autre."
+            },
+            {
+              "id": "4b",
+              "type": "vrai-faux",
+              "enonce": "K5, le graphe complet à 5 sommets, est planaire.",
+              "points": 1.5,
+              "dureeMin": 7,
+              "reponse": false,
+              "pointsChoix": 0.5,
+              "bareme": [{ "critere": "K5 a 10 arêtes, plus que 3n − 6 = 9 (ou théorème de Kuratowski)", "points": 1 }],
+              "corrige": "Faux. Un graphe planaire simple a au plus 3n − 6 = 9 arêtes ; K5 en a 10."
+            },
+            {
+              "id": "4c",
+              "type": "vrai-faux",
+              "enonce": "Le nombre chromatique d'un cycle à 7 sommets vaut 2.",
+              "points": 1.5,
+              "dureeMin": 8,
+              "reponse": false,
+              "pointsChoix": 0.5,
+              "bareme": [{ "critere": "Cycle de longueur impaire : l'alternance de deux couleurs échoue, il en faut 3", "points": 1 }],
+              "corrige": "Faux. Un cycle impair n'est pas biparti : il faut 3 couleurs."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tg-2024r",
+      "titre": "Rattrapage 2024",
+      "examen": "Examen de théorie des graphes",
+      "dureeMin": 60,
+      "documents": "Documents non autorisés",
+      "calculatrice": "Calculatrice non autorisée",
+      "exercices": [
+        {
+          "numero": 1,
+          "titre": "Parcours de graphe",
+          "nature": "calcul",
+          "chapitre": 1,
+          "enonce": "Graphe non orienté donné par ses listes d'adjacence ; les voisins sont pris dans l'ordre alphabétique.",
+          "schema": ["A : B, C", "B : A, D, E", "C : A, F", "D : B", "E : B, F", "F : C, E"],
+          "questions": [
+            {
+              "id": "1a",
+              "type": "choix",
+              "enonce": "Ordre de visite du parcours en largeur depuis A :",
+              "points": 1.5,
+              "dureeMin": 4,
+              "choix": ["A, B, C, D, E, F", "A, B, D, E, F, C", "A, C, F, E, B, D", "A, B, E, D, C, F"],
+              "bonne": 0,
+              "corrige": "File : A ; puis ses voisins B, C ; puis ceux de B (D, E), puis de C (F)."
+            },
+            {
+              "id": "1b",
+              "type": "choix",
+              "enonce": "Ordre de visite du parcours en profondeur (récursif) depuis A :",
+              "points": 1.5,
+              "dureeMin": 4,
+              "choix": ["A, B, C, D, E, F", "A, B, D, E, F, C", "A, C, F, E, B, D", "A, B, E, D, C, F"],
+              "bonne": 1,
+              "corrige": "A → B → D (impasse), retour en B → E → F → C."
+            },
+            {
+              "id": "1c",
+              "type": "numerique",
+              "enonce": "Distance de A à F, en nombre d'arêtes ?",
+              "points": 1,
+              "dureeMin": 3,
+              "reponse": 2,
+              "tolerance": 0,
+              "corrige": "A – C – F : 2 arêtes."
+            },
+            {
+              "id": "1d",
+              "type": "ouverte",
+              "enonce": "Le graphe contient-il un cycle ? Montrez comment un **parcours en profondeur** le détecte, et donnez sa complexité.",
+              "points": 3,
+              "dureeMin": 9,
+              "corrige": "Oui : A – B – E – F – C – A. Pendant le parcours en profondeur, depuis F on rencontre C, déjà visité et qui n'est pas le parent de F : c'est une arête arrière, donc un cycle. Complexité O(n + m).",
+              "bareme": [
+                { "critere": "Cycle exhibé", "points": 1 },
+                { "critere": "Arête vers un sommet déjà visité qui n'est pas le parent", "points": 1.5 },
+                { "critere": "Complexité O(n + m)", "points": 0.5 }
+              ]
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titre": "Degrés et chaîne eulérienne",
+          "nature": "tableau",
+          "chapitre": 1,
+          "enonce": "Graphe non orienté à 4 sommets ; arêtes : 1–2, 1–3, 2–3, 3–4.",
+          "questions": [
+            {
+              "id": "2a",
+              "type": "tableau",
+              "enonce": "Complétez le degré de chaque sommet.",
+              "points": 3,
+              "dureeMin": 8,
+              "colonnes": ["Sommet", "Degré"],
+              "lignes": [
+                [{ "texte": "1" }, { "nombre": 2 }],
+                [{ "texte": "2" }, { "nombre": 2 }],
+                [{ "texte": "3" }, { "nombre": 3 }],
+                [{ "texte": "4" }, { "nombre": 1 }]
+              ],
+              "corrige": "1 : 2 ; 2 : 2 ; 3 : 3 ; 4 : 1."
+            },
+            {
+              "id": "2b",
+              "type": "numerique",
+              "enonce": "Nombre d'arêtes ?",
+              "points": 1,
+              "dureeMin": 3,
+              "reponse": 4,
+              "tolerance": 0,
+              "corrige": "(2 + 2 + 3 + 1) / 2 = 4."
+            },
+            {
+              "id": "2c",
+              "type": "vrai-faux",
+              "enonce": "Ce graphe possède une chaîne eulérienne.",
+              "points": 1,
+              "dureeMin": 4,
+              "reponse": true,
+              "pointsChoix": 0.5,
+              "bareme": [{ "critere": "Connexe, exactement deux sommets de degré impair (3 et 4)", "points": 0.5 }],
+              "corrige": "Vrai. Le graphe est connexe et seuls 3 et 4 sont de degré impair : la chaîne va de 3 à 4."
+            }
+          ]
+        },
+        {
+          "numero": 3,
+          "titre": "Créneaux d'examen",
+          "nature": "etude-de-cas",
+          "chapitre": 4,
+          "enonce": "Six examens (M, P, R, T, G, I) doivent être placés sur des créneaux. Deux examens qui ont un étudiant en commun ne peuvent pas avoir lieu au même créneau. Incompatibilités :",
+          "schema": ["M – P", "M – R", "P – R", "R – T", "T – G", "G – I", "I – M"],
+          "questions": [
+            {
+              "id": "3a",
+              "type": "ouverte",
+              "enonce": "Modélisez le problème par un graphe : que représentent les sommets, les arêtes et les couleurs ?",
+              "points": 2,
+              "dureeMin": 6,
+              "corrige": "Sommets : les examens ; arêtes : les incompatibilités ; couleurs : les créneaux. Le nombre minimal de créneaux est le nombre chromatique du graphe.",
+              "bareme": [
+                { "critere": "Sommets et arêtes", "points": 1 },
+                { "critere": "Couleurs = créneaux ; minimum = nombre chromatique", "points": 1 }
+              ]
+            },
+            {
+              "id": "3b",
+              "type": "numerique",
+              "enonce": "Nombre minimal de créneaux ?",
+              "points": 2,
+              "dureeMin": 6,
+              "reponse": 3,
+              "tolerance": 0,
+              "corrige": "3 : M, P et R forment un triangle, et une coloration en 3 couleurs existe."
+            },
+            {
+              "id": "3c",
+              "type": "ouverte",
+              "enonce": "Donnez une affectation qui atteint ce minimum et **prouvez** qu'on ne peut pas faire mieux.",
+              "points": 4,
+              "dureeMin": 13,
+              "corrige": "Créneau 1 : M et T ; créneau 2 : P et G ; créneau 3 : R et I. Impossible en 2 créneaux : M, P et R sont deux à deux incompatibles (triangle).",
+              "bareme": [
+                { "critere": "Affectation valide en 3 créneaux", "points": 2 },
+                { "critere": "Borne inférieure par le triangle M – P – R", "points": 2 }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

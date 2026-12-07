@@ -1,0 +1,330 @@
+{
+  "activite": "annales-reseaux",
+  "sujets": [
+    {
+      "id": "rx-2025",
+      "titre": "Session principale 2025",
+      "examen": "Examen de réseaux",
+      "dureeMin": 90,
+      "documents": "Documents non autorisés",
+      "calculatrice": "Calculatrice autorisée",
+      "exercices": [
+        {
+          "numero": 1,
+          "titre": "Questions de cours",
+          "nature": "cours",
+          "chapitre": 1,
+          "enonce": "",
+          "questions": [
+            {
+              "id": "1a",
+              "type": "ouverte",
+              "enonce": "Citez les couches du **modèle TCP/IP** et donnez pour chacune un protocole et le nom de l'unité de données.",
+              "points": 2,
+              "dureeMin": 10,
+              "corrige": "Application (HTTP : message) ; transport (TCP : segment, UDP : datagramme) ; réseau (IP : paquet) ; accès au réseau (Ethernet : trame).",
+              "bareme": [
+                { "critere": "Les quatre couches, dans l'ordre", "points": 1 },
+                { "critere": "Protocole et unité de données justes", "points": 1 }
+              ]
+            },
+            {
+              "id": "1b",
+              "type": "choix",
+              "enonce": "Quel protocole associe une adresse IP à une adresse MAC sur un réseau local ?",
+              "points": 1,
+              "dureeMin": 4,
+              "choix": ["ARP", "DNS", "DHCP", "ICMP"],
+              "bonne": 0,
+              "corrige": "ARP (Address Resolution Protocol)."
+            },
+            {
+              "id": "1c",
+              "type": "choix",
+              "enonce": "Port de destination habituel d'une requête HTTPS :",
+              "points": 1,
+              "dureeMin": 4,
+              "choix": ["443", "80", "22", "53"],
+              "bonne": 0,
+              "corrige": "443 (80 pour HTTP, 22 pour SSH, 53 pour DNS)."
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titre": "Adressage et sous-réseaux",
+          "nature": "tableau",
+          "chapitre": 2,
+          "enonce": "Une entreprise reçoit le réseau 192.168.10.0/24.",
+          "questions": [
+            {
+              "id": "2a",
+              "type": "numerique",
+              "enonce": "Nombre d'adresses utilisables pour des machines dans ce /24 ?",
+              "points": 1,
+              "dureeMin": 4,
+              "reponse": 254,
+              "tolerance": 0,
+              "corrige": "2⁸ − 2 = 254 (sans l'adresse du réseau ni celle de diffusion)."
+            },
+            {
+              "id": "2b",
+              "type": "tableau",
+              "enonce": "On le découpe en 4 sous-réseaux de même taille (masque /26). Complétez l'adresse de réseau et l'adresse de diffusion des sous-réseaux 2 à 4.",
+              "points": 3,
+              "dureeMin": 15,
+              "colonnes": ["Sous-réseau", "Adresse du réseau", "Diffusion"],
+              "lignes": [
+                [{ "texte": "1" }, { "texte": "192.168.10.0" }, { "texte": "192.168.10.63" }],
+                [{ "texte": "2" }, { "accepte": ["192.168.10.64"] }, { "accepte": ["192.168.10.127"] }],
+                [{ "texte": "3" }, { "accepte": ["192.168.10.128"] }, { "accepte": ["192.168.10.191"] }],
+                [{ "texte": "4" }, { "accepte": ["192.168.10.192"] }, { "accepte": ["192.168.10.255"] }]
+              ],
+              "corrige": "Blocs de 64 adresses : .64 à .127, .128 à .191, .192 à .255."
+            },
+            {
+              "id": "2c",
+              "type": "numerique",
+              "enonce": "Nombre de machines adressables par sous-réseau ?",
+              "points": 1,
+              "dureeMin": 4,
+              "reponse": 62,
+              "tolerance": 0,
+              "corrige": "2⁶ − 2 = 62."
+            },
+            {
+              "id": "2d",
+              "type": "choix",
+              "enonce": "La machine 192.168.10.130 appartient au sous-réseau :",
+              "points": 1,
+              "dureeMin": 4,
+              "choix": ["1", "2", "3", "4"],
+              "bonne": 2,
+              "corrige": "130 est entre 128 et 191 : sous-réseau 3."
+            }
+          ]
+        },
+        {
+          "numero": 3,
+          "titre": "Table de routage",
+          "nature": "etude-de-cas",
+          "chapitre": 2,
+          "enonce": "Table de routage d'un routeur :",
+          "schema": [
+            "Destination      Passerelle     Interface",
+            "10.0.0.0/8       directe        eth0",
+            "10.1.0.0/16      10.0.0.2       eth0",
+            "10.1.2.0/24      10.0.0.3       eth0",
+            "0.0.0.0/0        203.0.113.1    eth1"
+          ],
+          "questions": [
+            {
+              "id": "3a",
+              "type": "choix",
+              "enonce": "Par où part un paquet destiné à 10.1.2.7 ?",
+              "points": 1,
+              "dureeMin": 4,
+              "choix": ["passerelle 10.0.0.3", "passerelle 10.0.0.2", "directement sur eth0", "passerelle 203.0.113.1"],
+              "bonne": 0,
+              "corrige": "Trois routes conviennent ; la plus précise est 10.1.2.0/24 : passerelle 10.0.0.3."
+            },
+            {
+              "id": "3b",
+              "type": "choix",
+              "enonce": "Et un paquet destiné à 10.5.0.1 ?",
+              "points": 1,
+              "dureeMin": 4,
+              "choix": ["passerelle 10.0.0.2", "passerelle 10.0.0.3", "directement sur eth0", "passerelle 203.0.113.1"],
+              "bonne": 2,
+              "corrige": "Seule 10.0.0.0/8 (et la route par défaut) conviennent : réseau directement connecté sur eth0."
+            },
+            {
+              "id": "3c",
+              "type": "ouverte",
+              "enonce": "Expliquez la règle du **plus long préfixe** et le rôle de la route 0.0.0.0/0.",
+              "points": 3,
+              "dureeMin": 12,
+              "corrige": "Parmi les routes dont le préfixe contient la destination, le routeur prend celle dont le masque est le plus long, donc la plus précise. 0.0.0.0/0 contient toutes les adresses : c'est la route par défaut, prise quand aucune autre ne convient (vers Internet).",
+              "bareme": [
+                { "critere": "Plus long préfixe = route la plus précise", "points": 1.5 },
+                { "critere": "Route par défaut", "points": 1 },
+                { "critere": "Appliqué à une ligne de la table", "points": 0.5 }
+              ]
+            }
+          ]
+        },
+        {
+          "numero": 4,
+          "titre": "Fenêtre de congestion TCP",
+          "nature": "calcul",
+          "chapitre": 4,
+          "enonce": "Une connexion TCP a un RTT de 50 ms et envoie des segments de 1 000 octets. Le seuil ssthresh vaut 16 segments ; la fenêtre de congestion part d'un segment.",
+          "questions": [
+            {
+              "id": "4a",
+              "type": "numerique",
+              "enonce": "Après combien d'allers-retours la fenêtre atteint-elle 16 segments ?",
+              "points": 1.5,
+              "dureeMin": 7,
+              "reponse": 4,
+              "tolerance": 0,
+              "corrige": "Démarrage lent : 1 → 2 → 4 → 8 → 16, soit 4 allers-retours."
+            },
+            {
+              "id": "4b",
+              "type": "numerique",
+              "enonce": "Débit approximatif avec une fenêtre de 16 segments, en ko/s (débit ≈ fenêtre / RTT) ?",
+              "points": 1.5,
+              "dureeMin": 8,
+              "reponse": 320,
+              "tolerance": 1,
+              "unite": "ko/s",
+              "corrige": "16 000 octets / 0,05 s = 320 000 octets/s = 320 ko/s."
+            },
+            {
+              "id": "4c",
+              "type": "vrai-faux",
+              "enonce": "Après trois ACK dupliqués, TCP Reno repart d'une fenêtre d'un segment.",
+              "points": 2,
+              "dureeMin": 10,
+              "reponse": false,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Trois ACK dupliqués : fenêtre divisée par deux ; c'est l'expiration du délai qui la remet à 1", "points": 1 }],
+              "corrige": "Faux. Avec trois ACK dupliqués, Reno divise la fenêtre par deux et retransmet aussitôt ; la fenêtre ne repart à 1 qu'après l'expiration du délai."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rx-2024r",
+      "titre": "Rattrapage 2024",
+      "examen": "Examen de réseaux",
+      "dureeMin": 60,
+      "documents": "Documents non autorisés",
+      "calculatrice": "Calculatrice autorisée",
+      "exercices": [
+        {
+          "numero": 1,
+          "titre": "Vrai ou faux justifié",
+          "nature": "vrai-faux",
+          "chapitre": 3,
+          "enonce": "Répondez par vrai ou faux et justifiez.",
+          "questions": [
+            {
+              "id": "1a",
+              "type": "vrai-faux",
+              "enonce": "UDP garantit l'ordre d'arrivée des datagrammes.",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": false,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "UDP est sans connexion : ni ordre, ni retransmission", "points": 1 }],
+              "corrige": "Faux. UDP n'ordonne rien et ne retransmet rien : c'est à l'application de le faire si besoin."
+            },
+            {
+              "id": "1b",
+              "type": "vrai-faux",
+              "enonce": "L'adresse 172.16.5.4 est une adresse privée.",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": true,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "172.16.0.0/12 fait partie des plages privées (RFC 1918)", "points": 1 }],
+              "corrige": "Vrai. Elle est dans 172.16.0.0/12, une des trois plages privées."
+            },
+            {
+              "id": "1c",
+              "type": "vrai-faux",
+              "enonce": "Un commutateur (switch) décide où transférer une trame d'après les adresses IP.",
+              "points": 2,
+              "dureeMin": 5,
+              "reponse": false,
+              "pointsChoix": 1,
+              "bareme": [{ "critere": "Il travaille au niveau liaison, sur les adresses MAC", "points": 1 }],
+              "corrige": "Faux. Le commutateur lit l'adresse MAC de destination et consulte sa table de commutation."
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "titre": "Un sous-réseau en /27",
+          "nature": "calcul",
+          "chapitre": 2,
+          "enonce": "On considère la machine 10.20.30.77/27.",
+          "questions": [
+            {
+              "id": "2a",
+              "type": "tableau",
+              "enonce": "Complétez le tableau.",
+              "points": 4,
+              "dureeMin": 12,
+              "colonnes": ["Élément", "Valeur"],
+              "lignes": [
+                [{ "texte": "Masque en notation décimale" }, { "accepte": ["255.255.255.224"] }],
+                [{ "texte": "Adresse du réseau" }, { "accepte": ["10.20.30.64"] }],
+                [{ "texte": "Adresse de diffusion" }, { "accepte": ["10.20.30.95"] }],
+                [{ "texte": "Première adresse de machine" }, { "accepte": ["10.20.30.65"] }]
+              ],
+              "corrige": "/27 : blocs de 32 adresses ; 77 est dans le bloc 64 à 95. Masque 255.255.255.224, réseau .64, diffusion .95, première machine .65."
+            },
+            {
+              "id": "2b",
+              "type": "numerique",
+              "enonce": "Nombre d'adresses de machines dans ce sous-réseau ?",
+              "points": 2,
+              "dureeMin": 6,
+              "reponse": 30,
+              "tolerance": 0,
+              "corrige": "2⁵ − 2 = 30."
+            }
+          ]
+        },
+        {
+          "numero": 3,
+          "titre": "Un téléchargement trop lent",
+          "nature": "etude-de-cas",
+          "chapitre": 4,
+          "enonce": "Un étudiant télécharge un fichier de 10 Mo depuis le serveur du campus. Le lien fait 100 Mbit/s, le RTT vaut 20 ms et la fenêtre de réception annoncée est de 64 ko (64 000 octets).",
+          "questions": [
+            {
+              "id": "3a",
+              "type": "numerique",
+              "enonce": "Temps d'émission du fichier (80 Mbit) sur le lien, en secondes ?",
+              "points": 2,
+              "dureeMin": 6,
+              "reponse": 0.8,
+              "tolerance": 0.01,
+              "unite": "s",
+              "corrige": "80 Mbit / 100 Mbit/s = 0,8 s."
+            },
+            {
+              "id": "3b",
+              "type": "numerique",
+              "enonce": "Débit maximal permis par la fenêtre pour ce RTT, en Mbit/s ?",
+              "points": 2,
+              "dureeMin": 7,
+              "reponse": 25.6,
+              "tolerance": 0.1,
+              "unite": "Mbit/s",
+              "corrige": "64 000 × 8 bits / 0,02 s = 25,6 Mbit/s."
+            },
+            {
+              "id": "3c",
+              "type": "ouverte",
+              "enonce": "Le téléchargement est plus lent que prévu. Expliquez pourquoi à partir des deux calculs, et proposez **deux améliorations**.",
+              "points": 4,
+              "dureeMin": 14,
+              "corrige": "La fenêtre limite le débit à 25,6 Mbit/s, bien en dessous des 100 Mbit/s du lien : il faudrait une fenêtre d'au moins débit × RTT = 100 Mbit/s × 20 ms = 250 ko. Améliorations : option window scaling pour agrandir la fenêtre ; rapprocher le serveur (cache) pour réduire le RTT ; plusieurs connexions en parallèle.",
+              "bareme": [
+                { "critere": "La fenêtre est le facteur limitant", "points": 1.5 },
+                { "critere": "Produit débit × délai : 250 ko", "points": 1.5 },
+                { "critere": "Deux améliorations réalistes", "points": 1 }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

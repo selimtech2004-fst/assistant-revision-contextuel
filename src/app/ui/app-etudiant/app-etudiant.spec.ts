@@ -2,7 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import annalesJson from '../../../../public/data/contenus/annales.json';
 import videosJson from '../../../../public/data/contenus/videos.json';
 import indexJson from '../../../../public/data/scenarios/index.json';
 import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
@@ -184,8 +183,7 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     expect(service.etape()?.decision.actives).toContain('R8');
     expect(service.configuration()?.miseEnPage).toBe('deux-colonnes');
     expect(service.configuration()?.pourquoi.regle).toBe('R8');
-    // Deux colonnes : l'écran PC s'ouvre et charge les annales.
-    await servir('data/contenus/annales.json', annalesJson);
+    // Deux colonnes : l'écran PC s'ouvre.
     await fixture.whenStable();
     expect(page.querySelector('app-ecran-bureau')).not.toBeNull();
   });
@@ -246,7 +244,7 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
       await vi.waitFor(async () => {
         servirContenus(http);
         await fixture.whenStable();
-        expect(service.catalogue()?.activites[0].id).toBe(`qcm-${id}`);
+        expect(service.catalogue()?.activites[0].id).toBe(`annales-${id}`);
         expect(texte('.matiere-en-cours .code-matiere')).toBe(code);
       });
       // La session est rouverte juste après la lecture du catalogue.
@@ -259,9 +257,9 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     expect(texte('.matiere-en-cours span:last-child')).toBe('Réseaux · examen le plus proche de vos 3 matières');
     expect(service.decision()?.declenchees).toContain('R5');
     expect(service.etape()?.contexte.valeurs.examenJours).toBe(3);
-    expect(service.catalogue()?.activites.map((a) => a.id)).toEqual(['qcm-reseaux', 'flashcards-reseaux', 'audio-reseaux', 'resume-reseaux']);
-    // Pas d'annales en réseaux : le QCM garde le bonus de R5.
-    expect(texte('.recommandee h2')).toBe('QCM · réseaux');
+    expect(service.catalogue()?.activites.map((a) => a.id)).toEqual(['annales-reseaux', 'qcm-reseaux', 'flashcards-reseaux', 'audio-reseaux', 'resume-reseaux']);
+    // R5 donne +30 aux annales et au QCM ; à égalité, l'ordre du catalogue met les annales de réseaux en tête.
+    expect(texte('.recommandee h2')).toBe('Annales · réseaux');
 
     await cliquer('Activités');
     const matieres = () => [...page.querySelectorAll<HTMLButtonElement>('.choix-matiere .matiere')];
@@ -299,7 +297,7 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     expect(textes('#autres-titre + .matieres .nom')).toEqual(['Théorie des graphes', 'Modélisation probabiliste', 'Réseaux', 'Test logiciel']);
     expect(statut('Informatique pervasive')).toBe('Livrée avec l’application · toujours disponible');
     expect(ligne('Informatique pervasive').querySelector('button')).toBeNull();
-    expect(statut('Réseaux')).toBe('Non téléchargée · 5 fichiers');
+    expect(statut('Réseaux')).toBe('Non téléchargée · 6 fichiers');
     expect(texte('#espace-titre + .mono')).toBe('0 o');
     expect(texte('.espace .resume')).toBe('Aucune matière ni vidéo téléchargée pour l’instant.');
 
@@ -336,7 +334,7 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     await vi.waitFor(() => expect(statutsVideos()[0]).toBe(`Non téléchargée · ${taille(videos[0].octets!)}`));
     expect(texte('.espace .resume')).toBe('1 matière téléchargée pour réviser sans réseau.');
     await cliquer('Supprimer Réseaux');
-    await vi.waitFor(() => expect(statut('Réseaux')).toBe('Non téléchargée · 5 fichiers'));
+    await vi.waitFor(() => expect(statut('Réseaux')).toBe('Non téléchargée · 6 fichiers'));
     await cliquer('Retour');
     expect(vue()).toBe('app-ecran-activites');
   });
@@ -365,7 +363,7 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     await vi.waitFor(async () => {
       servirContenus(http);
       await fixture.whenStable();
-      expect(service.catalogue()?.activites[0].id).toBe('qcm-reseaux');
+      expect(service.catalogue()?.activites[0].id).toBe('annales-reseaux');
     });
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();

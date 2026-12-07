@@ -1,7 +1,8 @@
 /**
- * Annales chronométrées (PC et téléphone) : question en cours, réponses et brouillon gardé dans la base locale
- * (dépôt, réglage « brouillon-annales »), chronomètre de l'épreuve. Le brouillon survit au rechargement dans /app
- * (en mémoire dans /demo) ; le chronomètre repart à chaque nouvelle session.
+ * Annales (PC et téléphone) : épreuve en cours (sujet, partie), réponses, question affichée, chronomètre avec
+ * pause, et brouillon gardé dans la base locale (réglage « brouillon-annales », un brouillon par sujet).
+ * Le chronomètre suit l'horloge de l'application (simulée et accélérée dans /demo et le panneau Contexte) ;
+ * le temps passé est enregistré, et l'épreuve reprend là où elle s'était arrêtée.
  */
 
 import { Injectable, computed, inject, signal } from '@angular/core';
@@ -9,30 +10,58 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HorlogeApplication } from '../../context/horloge-application';
 import { Depot } from '../../donnees/depot';
 import { PARAMETRES } from '../../donnees/initialisation';
-import { ajouterSecondes } from './annales';
 
-/** Ce qui est gardé dans la base. */
-export interface BrouillonAnnales {
-  /** Numéro de la question affichée. */
-  question: number;
-  /** Réponse par numéro de question. */
+/** Brouillon d'un sujet : réponses partagées entre le sujet complet et ses parties. */
+export interface BrouillonSujet {
   reponses: Record<string, string>;
+  /** Question affichée (« 2b ») ; null : la première de l'épreuve. */
+  question: string | null;
+  /** Secondes passées, par épreuve : « complet », « p1 », « p2 »… */
+  chronos: Record<string, number>;
   /** Heure de l'épreuve au dernier enregistrement (« 14:47 »). */
   enregistreA: string | null;
 }
 
-export function validerBrouillon(brut: unknown): BrouillonAnnales | null {
-  if (!brut || typeof brut !== 'object') return null;
+/** Ce qui est gardé dans la base. */
+export interface BrouillonAnnales {
+  version: 2;
+  sujets: Record<string, BrouillonSujet>;
+  /** Dernière épreuve ouverte, pour la proposer en premier. */
+  dernier: { sujet: string; partie: number | null } | null;
+}
+
+export const BROUILLON_VIDE: BrouillonAnnales = { version: 2, sujets: {}, dernier: null };
+
+/** « complet », « p2 » */
+export const cleEpreuve = (partie: number | null) => (partie === null ? 'complet' : `p${partie}`);
+
+function texte(record: unknown): Record<string, string> {
+  const r: Record<string, string> = {};
+  if (record && typeof record === 'object') for (const [k, v] of Object.entries(record)) if (typeof v === 'string') r[k] = v;
+  return r;
+}
+
+/** Relit un brouillon enregistré ; un brouillon d'avant les sujets multiples (version 1) est laissé de côté. */
+export function validerBrouillon(brut: unknown): BrouillonAnnales {
+  if (!brut || typeof brut !== 'object' || (brut as { version?: unknown }).version !== 2) return { ...BROUILLON_VIDE, sujets: {} };
   const b = brut as Partial<BrouillonAnnales>;
-  const reponses: Record<string, string> = {};
-  if (b.reponses && typeof b.reponses === 'object') {
-    for (const [k, v] of Object.entries(b.reponses)) if (/^\d+$/.test(k) && typeof v === 'string') reponses[k] = v;
+  const sujets: Record<string, BrouillonSujet> = {};
+  for (const [id, s] of Object.entries(b.sujets ?? {})) {
+    if (!s || typeof s !== 'object') continue;
+    const chronos: Record<string, number> = {};
+    for (const [k, v] of Object.entries((s as BrouillonSujet).chronos ?? {})) if (typeof v === 'number' && v >= 0 && Number.isFinite(v)) chronos[k] = v;
+    const q = (s as BrouillonSujet).question;
+    const a = (s as BrouillonSujet).enregistreA;
+    sujets[id] = {
+      reponses: texte((s as BrouillonSujet).reponses),
+      question: typeof q === 'string' ? q : null,
+      chronos,
+      enregistreA: typeof a === 'string' && /^\d{2}:\d{2}$/.test(a) ? a : null,
+    };
   }
-  return {
-    question: typeof b.question === 'number' && b.question >= 1 ? Math.floor(b.question) : 1,
-    reponses,
-    enregistreA: typeof b.enregistreA === 'string' && /^\d{2}:\d{2}$/.test(b.enregistreA) ? b.enregistreA : null,
-  };
+  const d = b.dernier;
+  const dernier = d && typeof d.sujet === 'string' && (d.partie === null || typeof d.partie === 'number') ? { sujet: d.sujet, partie: d.partie } : null;
+  return { version: 2, sujets, dernier };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -41,22 +70,33 @@ export class SessionAnnales {
   /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
   private readonly horlogeApp = inject(HorlogeApplication);
 
-  private readonly _question = signal(1);
-  private readonly _reponses = signal<Record<string, string>>({});
-  private readonly _enregistreA = signal<string | null>(null);
+  private readonly _brouillon = signal<BrouillonAnnales>({ ...BROUILLON_VIDE, sujets: {} });
+  private readonly _epreuve = signal<{ sujet: string; partie: number | null } | null>(null);
   private readonly _modifie = signal(false);
+  /** Temps déjà passé sur l'épreuve ouverte, hors segment en cours. */
+  private readonly _accumule = signal(0);
+  /** Segment en cours : instant de l'horloge de l'application au départ ; null : chronomètre arrêté. */
+  private readonly _depart = signal<number | null>(null);
   /** Lecture du brouillon dans la base, lancée à la création. */
   readonly chargement: Promise<void>;
-  /** Début de l'épreuve : instant réel et heure du contexte à cet instant (horloge du scénario ou réelle). */
-  private readonly _debut = signal<{ ms: number; heure: string } | null>(null);
 
-  /** Numéro de la question affichée. */
-  readonly question = this._question.asReadonly();
-  readonly reponses = this._reponses.asReadonly();
-  readonly enregistreA = this._enregistreA.asReadonly();
+  /** Brouillons de tous les sujets (écran de choix : commencé, temps passé). */
+  readonly brouillons = computed(() => this._brouillon().sujets);
+  readonly dernier = computed(() => this._brouillon().dernier);
+  /** Épreuve ouverte ; null : aucune (choix du sujet). */
+  readonly epreuve = this._epreuve.asReadonly();
+  private readonly courant = computed(() => {
+    const e = this._epreuve();
+    return e ? this._brouillon().sujets[e.sujet] : undefined;
+  });
+  readonly reponses = computed(() => this.courant()?.reponses ?? {});
+  /** Question affichée ; null : la première. */
+  readonly question = computed(() => this.courant()?.question ?? null);
+  readonly enregistreA = computed(() => this.courant()?.enregistreA ?? null);
   /** Des changements attendent l'enregistrement automatique (ou Ctrl+S). */
   readonly modifie = this._modifie.asReadonly();
-  readonly demarree = computed(() => this._debut() !== null);
+  /** Le chronomètre tourne. */
+  readonly enCours = computed(() => this._depart() !== null);
 
   constructor() {
     this.chargement = this.lire(false);
@@ -67,77 +107,149 @@ export class SessionAnnales {
     return this.lire(true);
   }
 
-  /** À la création, une saisie commencée pendant la lecture n'est pas écrasée. */
   private async lire(remplacer: boolean): Promise<void> {
     try {
       const brouillon = validerBrouillon((await this.depot.parametres.lire(PARAMETRES.brouillonAnnales))?.valeur);
       if (this._modifie() && !remplacer) return;
       this._modifie.set(false);
-      this._question.set(brouillon?.question ?? 1);
-      this._reponses.set(brouillon?.reponses ?? {});
-      this._enregistreA.set(brouillon?.enregistreA ?? null);
+      this._brouillon.set(brouillon);
+      const e = this._epreuve();
+      if (e && remplacer) {
+        this._depart.set(null);
+        this._accumule.set(brouillon.sujets[e.sujet]?.chronos[cleEpreuve(e.partie)] ?? 0);
+      }
     } catch {
       // Base indisponible : brouillon vide pour cette visite.
     }
   }
 
-  /** Lance le chronomètre (une seule fois par session). */
-  demarrer(heureContexte: string): void {
-    if (!this._debut()) this._debut.set({ ms: this.horlogeApp.maintenant().getTime(), heure: heureContexte });
+  /** Ouvre une épreuve (sujet complet ou partie) ; le chronomètre reprend au temps déjà passé, à l'arrêt. */
+  ouvrir(sujet: string, partie: number | null): void {
+    this.arreterSegment();
+    this._epreuve.set({ sujet, partie });
+    this.modifierSujet(sujet, (s) => s);
+    this._brouillon.update((b) => ({ ...b, dernier: { sujet, partie } }));
+    this._accumule.set(this._brouillon().sujets[sujet]?.chronos[cleEpreuve(partie)] ?? 0);
   }
 
-  /** Nouvelle session (scénario rejoué, profil enregistré) : le chronomètre repart ; le brouillon reste. */
+  /** Quitte l'épreuve : chronomètre arrêté et brouillon enregistré. */
+  fermer(heure: string): Promise<void> {
+    if (!this._epreuve()) return Promise.resolve();
+    this.pause();
+    const fait = this.enregistrer(heure);
+    this._epreuve.set(null);
+    return fait;
+  }
+
+  /** Efface réponses et temps d'un sujet (« Recommencer »). */
+  recommencer(sujet: string, heure: string): Promise<void> {
+    if (this._epreuve()?.sujet === sujet) {
+      this._depart.set(null);
+      this._accumule.set(0);
+    }
+    this._brouillon.update((b) => {
+      const sujets = { ...b.sujets };
+      delete sujets[sujet];
+      return { ...b, sujets };
+    });
+    return this.enregistrer(heure);
+  }
+
+  // --- Chronomètre ---
+
+  /** Lance (ou relance après une pause) le chronomètre de l'épreuve ouverte. */
+  demarrer(): void {
+    if (this._epreuve() && this._depart() === null) this._depart.set(this.horlogeApp.maintenant().getTime());
+  }
+
+  /** Pause : le temps du segment s'ajoute au temps passé. */
+  pause(): void {
+    if (this._depart() === null) return;
+    this._accumule.set(this.ecoulees(this.horlogeApp.maintenant()));
+    this._depart.set(null);
+    this.noterChrono();
+  }
+
+  /**
+   * Nouvelle session (scénario rejoué, profil enregistré) : l'horloge a pu reculer ; le chronomètre s'arrête au
+   * temps déjà passé, et repartira quand l'épreuve sera de nouveau à l'écran.
+   */
   reinitialiserChrono(): void {
-    this._debut.set(null);
+    this._depart.set(null);
   }
 
-  /** Secondes écoulées depuis le début de l'épreuve, à l'instant `maintenant`. */
+  /** Secondes passées sur l'épreuve, à l'instant `maintenant` de l'horloge de l'application. */
   ecoulees(maintenant: Date): number {
-    const d = this._debut();
-    return d ? Math.max(0, (maintenant.getTime() - d.ms) / 1000) : 0;
+    const d = this._depart();
+    return this._accumule() + (d === null ? 0 : Math.max(0, (maintenant.getTime() - d) / 1000));
   }
 
-  /** Heure de l'épreuve : heure du contexte au départ + temps écoulé (14:00 + 47 min → « 14:47 »). */
-  horloge(maintenant: Date): string {
-    const d = this._debut();
-    return d ? ajouterSecondes(d.heure, this.ecoulees(maintenant)) : ajouterSecondes('00:00', 0);
+  private arreterSegment(): void {
+    if (this._depart() !== null) this.pause();
   }
 
-  /** Va à la question `numero`, bornée aux questions du sujet. */
-  aller(numero: number, numeros: readonly number[]): void {
-    if (numeros.includes(numero)) this._question.set(numero);
+  private noterChrono(): void {
+    const e = this._epreuve();
+    if (!e) return;
+    const secondes = Math.round(this._accumule());
+    this.modifierSujet(e.sujet, (s) => ({ ...s, chronos: { ...s.chronos, [cleEpreuve(e.partie)]: secondes } }));
+    this._modifie.set(true);
   }
 
-  suivante(numeros: readonly number[]): void {
-    const i = numeros.indexOf(this._question());
-    if (i >= 0 && i < numeros.length - 1) this._question.set(numeros[i + 1]);
-    else if (i < 0 && numeros.length) this._question.set(numeros[0]);
+  // --- Navigation et saisie ---
+
+  /** Va à la question `id`, si elle fait partie de l'épreuve. */
+  aller(id: string, ids: readonly string[]): void {
+    const e = this._epreuve();
+    if (e && ids.includes(id)) this.modifierSujet(e.sujet, (s) => ({ ...s, question: id }));
   }
 
-  precedente(numeros: readonly number[]): void {
-    const i = numeros.indexOf(this._question());
-    if (i > 0) this._question.set(numeros[i - 1]);
-    else if (i < 0 && numeros.length) this._question.set(numeros[0]);
+  suivante(ids: readonly string[]): void {
+    const i = ids.indexOf(this.question() ?? ids[0]);
+    if (i >= 0 && i < ids.length - 1) this.aller(ids[i + 1], ids);
+    else if (i < 0 && ids.length) this.aller(ids[0], ids);
   }
 
-  reponse(numero: number): string {
-    return this._reponses()[numero] ?? '';
+  precedente(ids: readonly string[]): void {
+    const i = ids.indexOf(this.question() ?? ids[0]);
+    if (i > 0) this.aller(ids[i - 1], ids);
+    else if (i < 0 && ids.length) this.aller(ids[0], ids);
   }
 
-  ecrire(numero: number, texte: string): void {
-    this._reponses.update((r) => ({ ...r, [numero]: texte }));
+  reponse(cle: string): string {
+    return this.reponses()[cle] ?? '';
+  }
+
+  ecrire(cle: string, valeur: string): void {
+    const e = this._epreuve();
+    if (!e) return;
+    this.modifierSujet(e.sujet, (s) => ({ ...s, reponses: { ...s.reponses, [cle]: valeur } }));
     this._modifie.set(true);
   }
 
   /** Enregistre le brouillon dans la base, à l'heure de l'épreuve `heure` (l'écriture suit). */
   enregistrer(heure: string): Promise<void> {
-    const reponses = Object.fromEntries(Object.entries(this._reponses()).filter(([, v]) => v.trim()));
-    const valeur: BrouillonAnnales = { question: this._question(), reponses, enregistreA: heure };
-    this._enregistreA.set(heure);
+    const e = this._epreuve();
+    if (e) {
+      const secondes = Math.round(this.ecoulees(this.horlogeApp.maintenant()));
+      this.modifierSujet(e.sujet, (s) => ({
+        ...s,
+        reponses: Object.fromEntries(Object.entries(s.reponses).filter(([, v]) => v.trim())),
+        chronos: { ...s.chronos, [cleEpreuve(e.partie)]: secondes },
+        enregistreA: heure,
+      }));
+    }
     this._modifie.set(false);
-    return this.depot.parametres.enregistrer({ id: PARAMETRES.brouillonAnnales, valeur }).then(
+    return this.depot.parametres.enregistrer({ id: PARAMETRES.brouillonAnnales, valeur: this._brouillon() }).then(
       () => undefined,
       () => undefined,
     );
+  }
+
+  private modifierSujet(sujet: string, f: (s: BrouillonSujet) => BrouillonSujet): void {
+    this._brouillon.update((b) => {
+      const avant = b.sujets[sujet] ?? { reponses: {}, question: null, chronos: {}, enregistreA: null };
+      return { ...b, sujets: { ...b.sujets, [sujet]: f(avant) } };
+    });
   }
 }

@@ -155,8 +155,15 @@ export function historiqueParJour(sessions: SessionRevision[], aujourdhui: Date)
   return jours;
 }
 
-/** « 4/6 questions traitées · 18 min » */
+/** « 13,5/20 · 7/9 questions traitées · 52 min » ; sans note (épreuve d'avant la correction) : « 4/6 questions traitées · 18 min » */
 export function texteAnnales(r: ResultatAnnales): string {
   const minutes = Math.max(1, Math.round(r.dureeS / 60));
-  return `${r.repondues}/${r.questions} question${r.questions > 1 ? 's' : ''} traitée${r.repondues > 1 ? 's' : ''} · ${minutes} min`;
+  const traitees = `${r.repondues}/${r.questions} question${r.questions > 1 ? 's' : ''} traitée${r.repondues > 1 ? 's' : ''} · ${minutes} min`;
+  if (typeof r.note20 !== 'number') return traitees;
+  const points = typeof r.points === 'number' && typeof r.total === 'number' && r.total !== 20 ? ` (${nombre(r.points)}/${nombre(r.total)} pts)` : '';
+  return `${nombre(r.note20)}/20${points} · ${traitees}`;
+}
+
+function nombre(n: number): string {
+  return String(Math.round(n * 100) / 100).replace('.', ',');
 }

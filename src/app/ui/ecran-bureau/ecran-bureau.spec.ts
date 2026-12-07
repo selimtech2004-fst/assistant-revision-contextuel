@@ -13,9 +13,10 @@ import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { Scenario } from '../../modele';
-import { BrouillonAnnales } from '../annales/session-annales';
+import { BrouillonAnnales, SessionAnnales } from '../annales/session-annales';
 import { Depot } from '../../donnees/depot';
-import { ANCIENNES_CLES, PARAMETRES } from '../../donnees/initialisation';
+import { PARAMETRES } from '../../donnees/initialisation';
+import { SuiviRevision } from '../suivi/suivi-revision';
 import { servirSuivi } from '../../../testing/depot';
 import { EcranEtudiant } from '../ecran-etudiant/ecran-etudiant';
 
@@ -43,13 +44,17 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
     lecteur.allerA(etat);
     await fixture.whenStable();
   };
-  const ouvrirS2 = async () => {
+  /** S2 à 14:00 : l'écran bureau propose les deux sujets ; `commencer` ouvre le premier (« Commencer » ou « Reprendre »). */
+  const ouvrirS2 = async (commencer = true) => {
     await ouvrir(s2Json);
     http.expectOne('data/contenus/annales.json').flush(annalesJson);
     await vi.waitFor(async () => {
       await fixture.whenStable();
-      expect(ecran.querySelector('.fiche textarea')).not.toBeNull();
+      expect(ecran.querySelector('.sujet-carte')).not.toBeNull();
     });
+    if (!commencer) return;
+    ecran.querySelector<HTMLButtonElement>('.sujet-carte .actions-sujet .plein')!.click();
+    await fixture.whenStable();
   };
 
   const brouillonEnBase = async () =>
@@ -95,16 +100,29 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
       expect(bouton('Pourquoi ?')).toBeDefined();
     });
 
-    it('annales chronométrées : 6 questions, chronomètre 1 h 30, énoncé avec passages en gras', async () => {
-      await ouvrirS2();
-      expect(texte('.surtitre')).toBe('ANNALES 2025 · SUJET COMPLET');
+    it('annales : choix entre deux sujets d’examen, puis sujet complet chronométré (1 h 30, 11 questions)', async () => {
+      await ouvrirS2(false);
+      expect(texte('.titre-choix')).toBe('Choisissez un sujet');
+      expect(textes('.sujet-haut h3')).toEqual(['Session principale 2025', 'Rattrapage 2024']);
+      expect(textes('.sujets > li:first-child .en-tete-examen li')).toEqual([
+        'Durée : 1 h 30',
+        'Documents non autorisés',
+        'Calculatrice non autorisée',
+        'Barème sur 20 · 4 exercices · 11 questions',
+      ]);
+      // Sur ordinateur, sujet complet : pas de parties.
+      expect(ecran.querySelector('.parties')).toBeNull();
+      ecran.querySelector<HTMLButtonElement>('.sujet-carte .actions-sujet .plein')!.click();
+      await fixture.whenStable();
+      expect(texte('.titre-epreuve')).toBe('Session principale 2025');
       expect(texte('.chrono-valeur')).toBe('01:30:00');
       expect(texte('.chrono-sur')).toBe('restant sur 1 h 30');
-      expect(textes('.questions .mono')).toEqual(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6']);
-      expect(enCours()).toBe('Q1');
-      expect(texte('.bareme')).toBe('3 points · ≈ 10 min');
+      expect(textes('.questions .mono')).toEqual(['1a', '1b', '1c', '2a', '2b', '2c', '3a', '3b', '3c', '4a', '4b']);
+      expect(enCours()).toBe('1a');
+      expect(texte('.fiche-haut .rouge')).toBe('Exercice 1 · Questions de cours');
+      expect(texte('.bareme-question')).toBe('2 pts · ≈ 10 min');
+      expect(texte('.titre-question')).toBe('Question 1a · question ouverte');
       expect(textes('.enonce strong')).toEqual(['contexte']);
-      expect(texte('.enonce')).toMatch(/^Définissez la notion de contexte\. Donnez/);
       expect(bouton('Précédente')!.disabled).toBe(true);
     });
 
@@ -122,28 +140,28 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
 
     it('navigation : boutons, Alt+→, Alt+← ; une flèche seule ne fait rien', async () => {
       await ouvrirS2();
-      bouton('Question suivante')!.click();
+      bouton('Suivante')!.click();
       await fixture.whenStable();
-      expect(enCours()).toBe('Q2');
+      expect(enCours()).toBe('1b');
       const e = await touche('ArrowRight', { altKey: true });
       expect(e.defaultPrevented).toBe(true);
-      expect(enCours()).toBe('Q3');
+      expect(enCours()).toBe('1c');
       await touche('ArrowRight');
-      expect(enCours()).toBe('Q3');
+      expect(enCours()).toBe('1c');
       await touche('ArrowLeft', { altKey: true });
-      expect(enCours()).toBe('Q2');
-      [...ecran.querySelectorAll<HTMLButtonElement>('.questions button')][5].click();
+      expect(enCours()).toBe('1b');
+      [...ecran.querySelectorAll<HTMLButtonElement>('.questions button')][10].click();
       await fixture.whenStable();
-      expect(enCours()).toBe('Q6');
-      // Dernière question : « Terminer l'épreuve » à la place de « Question suivante ».
-      expect(bouton('Question suivante')).toBeUndefined();
-      expect(bouton("Terminer l'épreuve")).toBeDefined();
+      expect(enCours()).toBe('4b');
+      // Dernière question : « Rendre la copie » à la place de « Suivante ».
+      expect(bouton('Suivante')).toBeUndefined();
+      expect(bouton('Rendre la copie')).toBeDefined();
     });
 
     it('réponse : brouillon modifié, Ctrl+S l’enregistre dans la base locale (à l’heure du scénario), la question passe « rédigée »', async () => {
       await ouvrirS2();
-      const zone = ecran.querySelector<HTMLTextAreaElement>('#reponse-q1')!;
-      expect(texte('label[for="reponse-q1"]')).toBe('Votre réponse');
+      const zone = ecran.querySelector<HTMLTextAreaElement>('#r-1a')!;
+      expect(texte('label[for="r-1a"]')).toBe('Votre réponse');
       zone.value = 'Contexte : plateforme, utilisateur, environnement.';
       zone.dispatchEvent(new Event('input'));
       await fixture.whenStable();
@@ -154,9 +172,16 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
       expect(e.defaultPrevented).toBe(true);
       expect(texte('.brouillon')).toBe('Brouillon enregistré à 14:00');
       expect(await brouillonEnBase()).toEqual({
-        question: 1,
-        reponses: { '1': 'Contexte : plateforme, utilisateur, environnement.' },
-        enregistreA: '14:00',
+        version: 2,
+        sujets: {
+          'ip-2025': {
+            question: '1a',
+            reponses: { '1a': 'Contexte : plateforme, utilisateur, environnement.' },
+            chronos: { complet: 0 },
+            enregistreA: '14:00',
+          },
+        },
+        dernier: { sujet: 'ip-2025', partie: null },
       });
       await touche('ArrowRight', { altKey: true }, zone);
       expect(textes('.questions .question-etat').slice(0, 2)).toEqual(['rédigée', 'en cours']);
@@ -166,16 +191,46 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
       await ouvrirS2();
       vi.useFakeTimers();
       try {
-        const zone = ecran.querySelector<HTMLTextAreaElement>('#reponse-q1')!;
+        const zone = ecran.querySelector<HTMLTextAreaElement>('#r-1a')!;
         zone.value = 'Première idée';
         zone.dispatchEvent(new Event('input'));
         vi.advanceTimersByTime(1000);
         expect(await brouillonEnBase()).toBeUndefined();
         vi.advanceTimersByTime(600);
-        await vi.waitFor(async () => expect((await brouillonEnBase())?.reponses).toEqual({ '1': 'Première idée' }));
+        await vi.waitFor(async () => expect((await brouillonEnBase())?.sujets['ip-2025'].reponses).toEqual({ '1a': 'Première idée' }));
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('rendre la copie : réponses numériques corrigées, note sur 20 enregistrée dans les progrès', async () => {
+      await ouvrirS2();
+      const ecrire = async (id: string, valeur: string) => {
+        [...ecran.querySelectorAll<HTMLButtonElement>('.questions button')].find((b) => b.textContent?.includes(id))!.click();
+        await fixture.whenStable();
+        const champ = ecran.querySelector<HTMLInputElement>(`#r-${id}`)!;
+        champ.value = valeur;
+        champ.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+      };
+      await ecrire('2a', '0,81');
+      await ecrire('3c', '75');
+      bouton('Rendre la copie maintenant')!.click();
+      await fixture.whenStable();
+      expect(texte('.consigne')).toMatch(/^Correction automatique : 1,5\/10 pts\./);
+      const verdict = (id: string) => texte(`.correction[aria-labelledby="c-${id}"] .verdict-ligne`);
+      expect(verdict('2a')).toBe('Juste');
+      expect(verdict('3c')).toBe('Faux Attendu : 80');
+      expect(texte('.total span')).toBe('Total : 1,5/20 pts · note 1,5/20');
+      bouton('Enregistrer ma note')!.click();
+      await fixture.whenStable();
+      expect(texte('#note-titre')).toBe('Note : 1,5/20');
+      await vi.waitFor(() =>
+        expect(TestBed.inject(SuiviRevision).resultatsAnnales().at(-1)).toMatchObject({ sujet: 'ip-2025', partie: null, note20: 1.5, total: 20 }),
+      );
+      bouton('Choisir un autre sujet')!.click();
+      await fixture.whenStable();
+      expect(texte('.etat-sujet')).toMatch(/Dernière note : 1,5\/20$/);
     });
 
     it('F : mode concentration (colonne de droite masquée), ignoré pendant la saisie', async () => {
@@ -198,11 +253,23 @@ describe('écran PC (S2, bibliothèque) : deux colonnes, annales chronométrées
     });
   });
 
-  it('brouillon déjà enregistré : la réponse et la question reviennent après rechargement', async () => {
-    await preparer({ [ANCIENNES_CLES.annales]: JSON.stringify({ question: 3, reponses: { '3': 'Deux règles ECA' }, enregistreA: '14:20' }) });
-    await ouvrirS2();
-    expect(enCours()).toBe('Q3');
-    expect(ecran.querySelector<HTMLTextAreaElement>('#reponse-q3')!.value).toBe('Deux règles ECA');
+  it('brouillon déjà enregistré : le sujet se reprend à sa question, avec ses réponses et son temps', async () => {
+    await preparer();
+    const brouillon: BrouillonAnnales = {
+      version: 2,
+      sujets: { 'ip-2025': { question: '3a', reponses: { '3a': 'Deux règles ECA' }, chronos: { complet: 720 }, enregistreA: '14:20' } },
+      dernier: { sujet: 'ip-2025', partie: null },
+    };
+    await TestBed.inject(Depot).parametres.enregistrer({ id: PARAMETRES.brouillonAnnales, valeur: brouillon });
+    await TestBed.inject(SessionAnnales).recharger();
+    await ouvrirS2(false);
+    expect(texte('.etat-sujet')).toBe('Commencé : 1/11 questions · 12 min passées');
+    expect(bouton('Recommencer')).toBeDefined();
+    bouton('Reprendre')!.click();
+    await fixture.whenStable();
+    expect(enCours()).toBe('3a');
+    expect(ecran.querySelector<HTMLTextAreaElement>('#r-3a')!.value).toBe('Deux règles ECA');
     expect(texte('.brouillon')).toBe('Brouillon enregistré à 14:20');
+    expect(texte('.chrono-valeur')).toBe('01:18:00');
   });
 });

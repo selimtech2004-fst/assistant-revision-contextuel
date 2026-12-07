@@ -66,74 +66,13 @@
 
   <div class="colonnes">
     <main class="principale">
-      @if (enAnnales() && question(); as q) {
-        <div class="sujet">
-          <div class="sujet-titre">
-            <span class="mono surtitre">{{ surtitre() }}</span>
-            <h1>{{ titreSujet() }}</h1>
-          </div>
-          <div class="chrono" role="timer" [attr.aria-label]="'Temps restant ' + chrono()">
-            <span class="mono chrono-valeur">{{ chrono() }}</span>
-            <span class="chrono-sur">{{ sur() }}</span>
-          </div>
-        </div>
-
-        <nav class="questions" aria-label="Questions du sujet" [style.grid-template-columns]="'repeat(' + etatsQuestions().length + ', minmax(0, 1fr))'">
-          @for (x of etatsQuestions(); track x.numero) {
-            <button
-              type="button"
-              [class]="'question question--' + x.etat"
-              [attr.aria-current]="x.etat === 'en-cours' ? 'step' : null"
-              (click)="allerA(x.numero)"
-            >
-              <span class="mono">Q{{ x.numero }}</span>
-              <span class="question-etat">{{ libellesEtat[x.etat] }}</span>
-            </button>
-          }
-        </nav>
-
-        <article class="fiche" aria-labelledby="enonce-titre">
-          <div class="fiche-haut">
-            <h2 id="enonce-titre" class="rouge">Question {{ q.numero }} · {{ chapitreQuestion() }}</h2>
-            <span class="mono bareme">{{ q.points }} points · ≈ {{ q.dureeMin }} min</span>
-          </div>
-          <div class="fiche-corps">
-            <!-- Chaque passage dans sa balise : aucune espace ajoutée autour du gras. -->
-            <p class="enonce">
-              @for (p of enParties(q.enonce); track $index) {
-                @if (p.gras) {
-                  <strong>{{ p.texte }}</strong>
-                } @else {
-                  <span>{{ p.texte }}</span>
-                }
-              }
-            </p>
-            <label class="libelle-reponse" [attr.for]="'reponse-q' + q.numero">Votre réponse</label>
-            <textarea
-              class="mono reponse"
-              [id]="'reponse-q' + q.numero"
-              [value]="reponse()"
-              (input)="saisir($any($event.target).value)"
-              spellcheck="true"
-            ></textarea>
-            <div class="fiche-bas">
-              <span class="mono brouillon" role="status">{{ etatBrouillon() }}</span>
-              <div class="navigation-questions">
-                <button type="button" class="contour" [disabled]="premiere()" (click)="precedente()">
-                  Précédente <kbd>Alt ←</kbd>
-                </button>
-                @if (derniere()) {
-                  <button type="button" class="plein" (click)="rendre()">Terminer l'épreuve</button>
-                } @else {
-                  <button type="button" class="plein" (click)="suivante()">
-                    Question suivante <kbd>Alt →</kbd>
-                  </button>
-                }
-              </div>
-            </div>
-            <p class="mono rendu" role="status">{{ messageRendu() ?? '' }}</p>
-          </div>
-        </article>
+      @if (enAnnales() && travail(); as t) {
+        <app-epreuve-annales
+          disposition="bureau"
+          [titre]="t.activite.titre"
+          [partieMax]="t.courte ? dureePartie : null"
+          (voirProgres)="ouvrirProgres.emit()"
+        />
       } @else if (travail(); as t) {
         <article class="fiche recommandee" aria-labelledby="recommandee-titre">
           <div class="fiche-haut">

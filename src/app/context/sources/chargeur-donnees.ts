@@ -21,7 +21,7 @@ import {
   ReferenceScenario,
   Resume,
   Scenario,
-  SujetAnnales,
+  FichierAnnales,
 } from '../../modele';
 import { MAGASIN_FICHIERS } from '../../donnees/magasin-fichiers';
 
@@ -79,8 +79,13 @@ export class ChargeurDonnees {
     return this.lireUneFois(cheminContenu(fichier));
   }
 
-  annales(fichier = MATIERE_PERVASIVE.fichiers.annales!): Promise<SujetAnnales> {
-    return this.lire(cheminContenu(fichier));
+  /** Sujets d'annales d'une matière (annales.json) : au moins un sujet, chacun avec ses exercices. */
+  async annales(fichier = MATIERE_PERVASIVE.fichiers.annales!): Promise<FichierAnnales> {
+    const annales = await this.lire<FichierAnnales>(cheminContenu(fichier));
+    if (!annales || !Array.isArray(annales.sujets) || !annales.sujets.length || annales.sujets.some((s) => !Array.isArray(s?.exercices))) {
+      throw new Error(`${fichier} invalide : « sujets » manquant.`);
+    }
+    return annales;
   }
 
   resumes(fichier = MATIERE_PERVASIVE.fichiers.resumes): Promise<Resume[]> {

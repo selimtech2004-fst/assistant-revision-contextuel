@@ -127,19 +127,107 @@ export interface PaquetFlashcards {
   cartes: Flashcard[];
 }
 
-export interface QuestionAnnale {
-  numero: number;
-  chapitre: number;
+/**
+ * Annales (annales.json de chaque matière) : plusieurs sujets d'examen, chacun en exercices, chaque exercice en
+ * questions. Les questions fermées (nombre, choix, vrai ou faux, tableau) sont corrigées automatiquement ; les
+ * questions ouvertes ont un corrigé type et une grille de barème avec laquelle l'étudiant s'auto-évalue.
+ */
+export const TYPES_QUESTION_ANNALE = ['ouverte', 'numerique', 'choix', 'vrai-faux', 'tableau'] as const;
+export type TypeQuestionAnnale = (typeof TYPES_QUESTION_ANNALE)[number];
+
+/** Nature d'un exercice, affichée dans son en-tête. */
+export const NATURES_EXERCICE = ['cours', 'calcul', 'etude-de-cas', 'vrai-faux', 'tableau'] as const;
+export type NatureExercice = (typeof NATURES_EXERCICE)[number];
+
+/** Une ligne de la grille de barème d'une question ouverte (ou de la justification d'un vrai ou faux). */
+export interface CritereBareme {
+  critere: string;
   points: number;
-  dureeMin: number;
+}
+
+interface BaseQuestionAnnale {
+  /** Unique dans le sujet : « 1a », « 2c ». */
+  id: string;
   enonce: string;
+  /** Points de la question ; la somme d'un sujet fait 20. */
+  points: number;
+  /** Temps conseillé ; la somme d'un sujet fait sa durée. */
+  dureeMin: number;
+  /** Corrigé type, affiché après la remise de la copie. */
+  corrige: string;
+}
+
+export interface QuestionOuverte extends BaseQuestionAnnale {
+  type: 'ouverte';
+  /** Critères dont la somme fait `points`. */
+  bareme: CritereBareme[];
+}
+
+/** Réponse numérique, juste si |réponse − attendue| ≤ tolérance. */
+export interface QuestionNumerique extends BaseQuestionAnnale {
+  type: 'numerique';
+  reponse: number;
+  tolerance: number;
+  unite?: string;
+}
+
+export interface QuestionChoix extends BaseQuestionAnnale {
+  type: 'choix';
+  choix: string[];
+  /** Indice de la bonne réponse. */
+  bonne: number;
+}
+
+/** Vrai ou faux justifié : `pointsChoix` pour le bon choix (corrigé), le barème pour la justification (auto-évaluée). */
+export interface QuestionVraiFaux extends BaseQuestionAnnale {
+  type: 'vrai-faux';
+  reponse: boolean;
+  pointsChoix: number;
+  bareme: CritereBareme[];
+}
+
+/** Cellule de tableau : donnée (`texte`), ou à remplir (`nombre` avec tolérance, ou `accepte` : textes admis). */
+export type CelluleTableau = { texte: string } | { nombre: number; tolerance?: number } | { accepte: string[] };
+
+/** Tableau à compléter : les points se partagent également entre les cellules à remplir. */
+export interface QuestionTableau extends BaseQuestionAnnale {
+  type: 'tableau';
+  colonnes: string[];
+  lignes: CelluleTableau[][];
+}
+
+export type QuestionAnnale = QuestionOuverte | QuestionNumerique | QuestionChoix | QuestionVraiFaux | QuestionTableau;
+
+export interface ExerciceAnnale {
+  numero: number;
+  titre: string;
+  nature: NatureExercice;
+  chapitre: number;
+  /** Mise en situation commune aux questions (peut être vide). */
+  enonce: string;
+  /** Données en texte à chasse fixe (liste d'arcs, matrice, table de routage…), une ligne par entrée. */
+  schema?: string[];
+  questions: QuestionAnnale[];
 }
 
 export interface SujetAnnales {
-  activite: string;
+  id: string;
+  /** « Session principale 2025 », « Rattrapage 2024 ». */
   titre: string;
+  /** « Examen d'informatique pervasive ». */
+  examen: string;
   dureeMin: number;
-  questions: QuestionAnnale[];
+  /** « Documents non autorisés ». */
+  documents: string;
+  /** « Calculatrice non programmable autorisée » ; absente : rien n'est dit. */
+  calculatrice?: string;
+  exercices: ExerciceAnnale[];
+}
+
+export interface FichierAnnales {
+  /** Activité du catalogue qui ouvre ces annales. */
+  activite: string;
+  sujets: SujetAnnales[];
 }
 
 /** Une page de lecture par chapitre ; `activite` : l'activité qui l'ouvre (résumé express, résumé audio), sinon null. */

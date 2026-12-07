@@ -24,7 +24,7 @@
         "flashcards": "graphes/flashcards.json",
         "qcm": "graphes/qcm.json",
         "resumes": "graphes/resumes.json",
-        "annales": null,
+        "annales": "graphes/annales.json",
         "videos": "graphes/videos.json"
       }
     },
@@ -38,7 +38,7 @@
         "flashcards": "probabilites/flashcards.json",
         "qcm": "probabilites/qcm.json",
         "resumes": "probabilites/resumes.json",
-        "annales": null,
+        "annales": "probabilites/annales.json",
         "videos": "probabilites/videos.json"
       }
     },
@@ -52,7 +52,7 @@
         "flashcards": "reseaux/flashcards.json",
         "qcm": "reseaux/qcm.json",
         "resumes": "reseaux/resumes.json",
-        "annales": null,
+        "annales": "reseaux/annales.json",
         "videos": "reseaux/videos.json"
       }
     },
@@ -66,7 +66,7 @@
         "flashcards": "test-logiciel/flashcards.json",
         "qcm": "test-logiciel/qcm.json",
         "resumes": "test-logiciel/resumes.json",
-        "annales": null,
+        "annales": "test-logiciel/annales.json",
         "videos": "test-logiciel/videos.json"
       }
     }

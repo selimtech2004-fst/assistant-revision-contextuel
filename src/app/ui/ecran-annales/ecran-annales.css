@@ -1,66 +1,8 @@
-/* Annales sur téléphone : une question par fiche, réponse en dessous, brouillon enregistré automatiquement. */
-.enonce {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.5;
+/* Annales hors écran PC : l'épreuve occupe toute la colonne, qui défile. */
+:host {
+  overflow-y: auto;
 }
 
-.enonce:focus {
-  outline: none;
-}
-
-.enonce strong {
-  font-weight: 800;
-}
-
-.libelle-reponse {
-  color: var(--encre-secondaire);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.reponse {
-  min-height: 160px;
-  padding: 10px 12px;
-  border: 1.5px solid var(--papier-bleu-bord);
-  border-radius: 6px;
-  background: var(--papier);
-  color: var(--encre);
-  font-size: 15px;
-  line-height: 1.5;
-  resize: vertical;
-}
-
-.reponse:focus {
-  border-color: var(--bleu-bic);
-  outline: 2px solid var(--bleu-bic);
-  outline-offset: 1px;
-}
-
-.brouillon {
-  color: var(--encre-secondaire);
-  font-size: 12px;
-}
-
-.ligne-question {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--encre);
-  font-size: 15px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.liste-fin li {
-  padding: 0;
+app-epreuve-annales {
+  flex: 1 0 auto;
 }

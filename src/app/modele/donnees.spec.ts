@@ -38,7 +38,7 @@ import {
   Resume,
   SOURCES,
   Scenario,
-  SujetAnnales,
+  FichierAnnales,
   TERMINAUX,
   TYPES_ACTIVITE,
   TYPES_ADAPTATION,
@@ -53,7 +53,7 @@ const s1 = s1Json as unknown as Scenario;
 const s4 = s4Json as unknown as Scenario;
 const catalogue = activitesJson as unknown as CatalogueActivites;
 const paquet = flashcardsJson as unknown as PaquetFlashcards;
-const annales = annalesJson as unknown as SujetAnnales;
+const annales = annalesJson as unknown as FichierAnnales;
 const resumes = resumesJson as unknown as Resume[];
 const qcm = qcmJson as unknown as PaquetQcm;
 
@@ -278,12 +278,10 @@ describe('contenus', () => {
     for (const c of paquet.cartes) expect(chapitres).toContain(c.chapitre);
   });
 
-  it('a un sujet d’annales de 20 points en 90 min, dont la partie 1 (Q1 et Q2) dure 20 min', () => {
+  it('a deux sujets d’annales ; la session principale dure le temps de l’activité, la version courte 20 min', () => {
     const activite = catalogue.activites.find((a) => a.id === annales.activite)!;
-    expect(annales.questions.reduce((t, q) => t + q.points, 0)).toBe(20);
-    expect(annales.questions.reduce((t, q) => t + q.dureeMin, 0)).toBe(activite.dureeMin);
-    const partie1 = annales.questions.filter((q) => q.numero <= 2);
-    expect(partie1.reduce((t, q) => t + q.dureeMin, 0)).toBe(activite.versionCourte?.dureeMin);
+    expect(annales.sujets.map((s) => s.titre)).toEqual(['Session principale 2025', 'Rattrapage 2024']);
+    expect(annales.sujets[0].dureeMin).toBe(activite.dureeMin);
     expect(activite.versionCourte?.dureeMin).toBe(20);
   });
 

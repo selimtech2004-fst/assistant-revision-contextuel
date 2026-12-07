@@ -1,0 +1,389 @@
+@switch (phase()) {
+  @case ('choix') {
+    <div class="barre">
+      @if (disposition() === 'telephone') {
+        <button type="button" class="carre" aria-label="Quitter les annales" (click)="fermer.emit()">
+          <app-icone nom="fermer" [taille]="22" />
+        </button>
+      }
+      <div class="barre-titre">
+        <span class="mono surtitre">{{ titre().toUpperCase() }}</span>
+        <h2 class="titre-choix">Choisissez un sujet</h2>
+      </div>
+    </div>
+    @if (partieMax(); as max) {
+      <p class="consigne">Sur téléphone et en transport, chaque sujet se compose en parties de {{ max }} min au plus.</p>
+    }
+    @if (!fichier()) {
+      <p class="consigne">Chargement des sujets…</p>
+    }
+    <ul class="sujets">
+      @for (c of cartes(); track c.sujet.id) {
+        <li>
+          <article class="sujet-carte" [attr.aria-labelledby]="'sujet-' + c.sujet.id">
+            <div class="sujet-haut">
+              <h3 [id]="'sujet-' + c.sujet.id">{{ c.sujet.titre }}</h3>
+              <span class="mono examen">{{ c.sujet.examen }}</span>
+            </div>
+            <ul class="mono en-tete-examen">
+              <li>Durée : {{ dureeCourte(c.sujet.dureeMin) }}</li>
+              <li>{{ c.sujet.documents }}</li>
+              @if (c.sujet.calculatrice) {
+                <li>{{ c.sujet.calculatrice }}</li>
+              }
+              <li>Barème sur 20 · {{ c.exercices }} exercices · {{ c.questions }} questions</li>
+            </ul>
+            @if (c.commence || c.derniereNote) {
+              <p class="etat-sujet">
+                @if (c.commence) {
+                  <span>Commencé : {{ c.repondues }}/{{ c.questions }} questions · {{ c.minutes }} min passées</span>
+                }
+                @if (c.derniereNote) {
+                  <span>Dernière note : <strong class="mono">{{ c.derniereNote }}</strong></span>
+                }
+              </p>
+            }
+            @if (partieMax() === null) {
+              <div class="actions-sujet">
+                <button type="button" class="plein" (click)="commencer(c.sujet, null)">{{ c.commence ? 'Reprendre' : 'Commencer' }}</button>
+                @if (c.commence) {
+                  <button type="button" class="contour" (click)="recommencer(c.sujet)">Recommencer</button>
+                }
+              </div>
+            } @else {
+              <ul class="parties" [attr.aria-label]="'Parties de ' + c.sujet.titre">
+                @for (p of c.parties; track p.numero) {
+                  <li>
+                    <button type="button" class="partie" (click)="commencer(c.sujet, p.numero)">
+                      <span class="partie-nom">Partie {{ p.numero }} · {{ p.exercices }}</span>
+                      <span class="mono partie-detail">
+                        {{ p.dureeMin }} min · {{ points(p.points) }}{{ p.note ? ' · ' + p.note : p.commencee ? ' · commencée' : '' }}
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+              @if (c.commence) {
+                <button type="button" class="lien" (click)="recommencer(c.sujet)">Effacer mes réponses à ce sujet</button>
+              }
+            }
+          </article>
+        </li>
+      }
+    </ul>
+  }
+
+  @case ('epreuve') {
+    @if (courante(); as e) {
+      <div class="barre">
+        @if (disposition() === 'telephone') {
+          <button type="button" class="carre" aria-label="Revenir aux sujets" (click)="retourAuChoix()">
+            <app-icone nom="fermer" [taille]="22" />
+          </button>
+        }
+        <div class="barre-titre">
+          <span class="mono surtitre">{{ e.sujet.examen.toUpperCase() }}</span>
+          <h2 class="titre-epreuve">{{ titreEpreuve() }}</h2>
+        </div>
+        <div class="chrono" role="timer" [attr.aria-label]="'Temps restant ' + chrono()">
+          <span class="mono chrono-valeur">{{ chrono() }}</span>
+          <span class="chrono-sur">{{ enPause() ? 'en pause' : sur() }}</span>
+        </div>
+        <button type="button" class="contour pause" [attr.aria-pressed]="enPause()" (click)="basculerPause()">
+          <app-icone [nom]="enPause() ? 'lecture' : 'pause'" [taille]="18" />{{ enPause() ? 'Reprendre' : 'Pause' }}
+        </button>
+      </div>
+
+      @if (enPause()) {
+        <section class="carte-pause" aria-labelledby="pause-titre">
+          <h3 id="pause-titre">Épreuve en pause</h3>
+          <p>
+            Le chronomètre est arrêté à <span class="mono">{{ chrono() }}</span> restant ; vos réponses sont enregistrées. Vous reprendrez
+            à la question {{ element()?.question?.id }}.
+          </p>
+          <div class="actions-sujet">
+            <button type="button" class="plein" (click)="basculerPause()">Reprendre l'épreuve</button>
+            <button type="button" class="contour" (click)="retourAuChoix()">Choisir un autre sujet</button>
+          </div>
+        </section>
+      } @else {
+        <nav class="questions" aria-label="Questions de l'épreuve">
+          @for (x of etats(); track x.id) {
+            <button type="button" [class]="'question question--' + x.etat" [attr.aria-current]="x.etat === 'en-cours' ? 'step' : null" (click)="allerA(x.id)">
+              <span class="mono">{{ x.id }}</span>
+              <span class="question-etat">{{ libellesEtat[x.etat] }}</span>
+            </button>
+          }
+        </nav>
+
+        @if (element(); as el) {
+          @for (x of [el]; track x.question.id) {
+            <article class="fiche" aria-labelledby="question-titre">
+              <div class="fiche-haut">
+                <span class="rouge">Exercice {{ x.exercice.numero }} · {{ natures[x.exercice.nature] }}</span>
+                <span class="mono bareme-question">{{ points(x.question.points) }} · ≈ {{ x.question.dureeMin }} min</span>
+              </div>
+              <div class="fiche-corps">
+                <details class="exercice" [open]="debutExercice()">
+                  <summary>{{ x.exercice.titre }}</summary>
+                  @if (x.exercice.enonce) {
+                    <p class="texte-exercice">
+                      @for (p of enParties(x.exercice.enonce); track $index) {
+                        @if (p.gras) {
+                          <strong>{{ p.texte }}</strong>
+                        } @else {
+                          <span>{{ p.texte }}</span>
+                        }
+                      }
+                    </p>
+                  }
+                  @if (x.exercice.schema?.length) {
+                    <pre class="mono schema">{{ x.exercice.schema!.join('\n') }}</pre>
+                  }
+                </details>
+
+                <h3 class="titre-question" id="question-titre">Question {{ x.question.id }} <span class="type">· {{ types[x.question.type] }}</span></h3>
+                <p class="enonce" tabindex="-1" #enonce>
+                  @for (p of enParties(x.question.enonce); track $index) {
+                    @if (p.gras) {
+                      <strong>{{ p.texte }}</strong>
+                    } @else {
+                      <span>{{ p.texte }}</span>
+                    }
+                  }
+                </p>
+
+                @switch (x.question.type) {
+                  @case ('ouverte') {
+                    <label class="libelle-reponse" [for]="'r-' + x.question.id">Votre réponse</label>
+                    <textarea
+                      class="mono reponse"
+                      [id]="'r-' + x.question.id"
+                      rows="7"
+                      spellcheck="true"
+                      [value]="reponse(x.question.id)"
+                      (input)="saisir(x.question.id, $any($event.target).value)"
+                    ></textarea>
+                  }
+                  @case ('numerique') {
+                    <label class="libelle-reponse" [for]="'r-' + x.question.id">Votre résultat</label>
+                    <span class="ligne-nombre">
+                      <input
+                        class="mono nombre"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        [id]="'r-' + x.question.id"
+                        [value]="reponse(x.question.id)"
+                        (input)="saisir(x.question.id, $any($event.target).value)"
+                      />
+                      @if ($any(x.question).unite; as unite) {
+                        <span class="mono unite">{{ unite }}</span>
+                      }
+                    </span>
+                  }
+                  @case ('choix') {
+                    <fieldset class="choix">
+                      <legend class="libelle-reponse">Une seule réponse</legend>
+                      @for (c of $any(x.question).choix; track $index) {
+                        <label class="option" [class.cochee]="reponse(x.question.id) === '' + $index">
+                          <input
+                            type="radio"
+                            [name]="'r-' + x.question.id"
+                            [checked]="reponse(x.question.id) === '' + $index"
+                            (change)="saisir(x.question.id, '' + $index)"
+                          />
+                          <span>{{ c }}</span>
+                        </label>
+                      }
+                    </fieldset>
+                  }
+                  @case ('vrai-faux') {
+                    <fieldset class="choix choix--deux">
+                      <legend class="libelle-reponse">Vrai ou faux ?</legend>
+                      @for (v of ['vrai', 'faux']; track v) {
+                        <label class="option" [class.cochee]="reponse(x.question.id) === v">
+                          <input type="radio" [name]="'r-' + x.question.id" [checked]="reponse(x.question.id) === v" (change)="saisir(x.question.id, v)" />
+                          <span>{{ v === 'vrai' ? 'Vrai' : 'Faux' }}</span>
+                        </label>
+                      }
+                    </fieldset>
+                    <label class="libelle-reponse" [for]="'j-' + x.question.id">Justification</label>
+                    <textarea
+                      class="mono reponse reponse--courte"
+                      [id]="'j-' + x.question.id"
+                      rows="3"
+                      [value]="reponse(cleJustification(x.question.id))"
+                      (input)="saisir(cleJustification(x.question.id), $any($event.target).value)"
+                    ></textarea>
+                  }
+                  @case ('tableau') {
+                    <div class="tableau-cadre">
+                      <table class="tableau">
+                        <thead>
+                          <tr>
+                            @for (c of $any(x.question).colonnes; track $index) {
+                              <th scope="col">{{ c }}</th>
+                            }
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (ligne of $any(x.question).lignes; track $index; let l = $index) {
+                            <tr>
+                              @for (cellule of ligne; track $index; let c = $index) {
+                                @if (aRemplir(cellule)) {
+                                  <td>
+                                    <input
+                                      class="mono cellule"
+                                      type="text"
+                                      autocomplete="off"
+                                      [attr.aria-label]="$any(x.question).colonnes[c] + ', ligne ' + (l + 1)"
+                                      [value]="reponse(cleCellule(x.question.id, l, c))"
+                                      (input)="saisir(cleCellule(x.question.id, l, c), $any($event.target).value)"
+                                    />
+                                  </td>
+                                } @else if (c === 0) {
+                                  <th scope="row" class="mono">{{ texteCellule(cellule) }}</th>
+                                } @else {
+                                  <td class="donnee">{{ texteCellule(cellule) }}</td>
+                                }
+                              }
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                }
+
+                <div class="fiche-bas">
+                  <span class="mono brouillon" role="status">{{ etatBrouillon() }}</span>
+                  <div class="navigation">
+                    <button type="button" class="contour" [disabled]="premiere()" (click)="precedente()">
+                      Précédente
+                      @if (disposition() === 'bureau') {
+                        <kbd>Alt ←</kbd>
+                      }
+                    </button>
+                    @if (derniere()) {
+                      <button type="button" class="plein" (click)="rendre()">Rendre la copie</button>
+                    } @else {
+                      <button type="button" class="plein" (click)="suivante()">
+                        Suivante
+                        @if (disposition() === 'bureau') {
+                          <kbd>Alt →</kbd>
+                        }
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            </article>
+          }
+        }
+        <button type="button" class="lien rendre-tot" (click)="rendre()">Rendre la copie maintenant</button>
+      }
+    }
+  }
+
+  @case ('correction') {
+    @if (courante(); as e) {
+      <div class="barre">
+        <div class="barre-titre">
+          <span class="mono surtitre">CORRECTION · {{ titreEpreuve().toUpperCase() }}</span>
+          <h2 class="titre-epreuve" tabindex="-1" #enonce>Corrigez votre copie</h2>
+        </div>
+      </div>
+      <p class="consigne">
+        Correction automatique : <strong class="mono">{{ nombreFr(auto().obtenus) }}/{{ nombreFr(auto().max) }}</strong> pts. Pour les questions
+        ouvertes et les justifications, cochez les critères de la grille que votre réponse remplit.
+      </p>
+      <ol class="corrections">
+        @for (c of corrections(); track c.id) {
+          @if (question(c.id); as x) {
+            <li class="correction" [attr.aria-labelledby]="'c-' + c.id">
+              <div class="correction-haut">
+                <h3 [id]="'c-' + c.id">Question {{ c.id }}</h3>
+                <span class="mono">{{ nombreFr(c.obtenus) }}/{{ points(c.points) }}</span>
+              </div>
+              <p class="enonce-court">
+                @for (p of enParties(x.question.enonce); track $index) {
+                  <span [class.gras]="p.gras">{{ p.texte }}</span>
+                }
+              </p>
+              @if (x.question.type === 'tableau') {
+                <ul class="cellules">
+                  @for (k of c.cellules; track $index) {
+                    <li [class.faux]="!k.juste">
+                      <span class="mono verdict">{{ k.juste ? 'Juste' : 'Faux' }}</span>
+                      {{ $any(x.question).colonnes[k.colonne] }}, ligne {{ k.ligne + 1 }} : « {{ k.saisie || '—' }} »
+                      @if (!k.juste) {
+                        · attendu <strong>{{ k.attendue }}</strong>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="votre-reponse"><span class="libelle-reponse">Votre réponse</span> {{ saisieLisible(x.question) }}</p>
+                @if (x.question.type === 'vrai-faux' && reponse(cleJustification(c.id)).trim()) {
+                  <p class="votre-reponse"><span class="libelle-reponse">Justification</span> {{ reponse(cleJustification(c.id)) }}</p>
+                }
+                @if (c.juste !== null) {
+                  <p class="verdict-ligne" [class.faux]="!c.juste">
+                    <span class="mono verdict">{{ c.juste ? 'Juste' : 'Faux' }}</span>
+                    @if (!c.juste) {
+                      Attendu : <strong>{{ c.attendue }}</strong>
+                    }
+                    @if (c.autoMax && c.bareme.length) {
+                      · {{ nombreFr(c.auto) }}/{{ nombreFr(c.autoMax) }} pt pour le choix
+                    }
+                  </p>
+                }
+              }
+              <p class="corrige"><span class="libelle-reponse">Corrigé</span> {{ x.question.corrige }}</p>
+              @if (c.bareme.length) {
+                <fieldset class="grille">
+                  <legend class="libelle-reponse">Grille : cochez ce que votre réponse contient</legend>
+                  @for (b of c.bareme; track $index) {
+                    <label class="critere">
+                      <input type="checkbox" [checked]="c.coches[$index]" (change)="cocher(c.id, $index, $any($event.target).checked)" />
+                      <span>{{ b.critere }}</span>
+                      <span class="mono">{{ points(b.points) }}</span>
+                    </label>
+                  }
+                </fieldset>
+              }
+            </li>
+          }
+        }
+      </ol>
+      <div class="total" role="status">
+        <span>
+          Total : <strong class="mono">{{ nombreFr(obtenus()) }}/{{ nombreFr(total()) }}</strong> pts · note
+          <strong class="mono">{{ nombreFr(note()) }}/20</strong>
+        </span>
+        <div class="actions-sujet">
+          <button type="button" class="contour" (click)="reprendreEpreuve()">Revenir à la copie</button>
+          <button type="button" class="plein" (click)="enregistrerNote()">Enregistrer ma note</button>
+        </div>
+      </div>
+    }
+  }
+
+  @case ('note') {
+    @if (noteEnregistree(); as n) {
+      <section class="carte-pause" aria-labelledby="note-titre">
+        <span class="mono surtitre">{{ titreEpreuve().toUpperCase() }}</span>
+        <h3 id="note-titre" tabindex="-1" #enonce>Note : <span class="mono">{{ nombreFr(n.note) }}/20</span></h3>
+        <p>{{ nombreFr(n.points) }} points sur {{ nombreFr(n.total) }}. La note est enregistrée dans vos progrès.</p>
+        <div class="actions-sujet">
+          <button type="button" class="plein" (click)="voirProgres.emit()">Voir mes progrès</button>
+          <button type="button" class="contour" (click)="retourAuChoix()">Choisir un autre sujet</button>
+          @if (disposition() === 'telephone') {
+            <button type="button" class="contour" (click)="fermer.emit()">Terminer</button>
+          }
+        </div>
+      </section>
+    }
+  }
+}

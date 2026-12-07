@@ -1,6 +1,6 @@
 /**
  * Contenus de la matière en cours, lus à la demande (public/data/contenus, chemins de matieres.json) : les résumés
- * (mode soir, lecture, écoute), le sujet d'annales (écran PC et téléphone), le QCM et les vidéos (Activités).
+ * (mode soir, lecture, écoute), les sujets d'annales (écran PC et téléphone), le QCM et les vidéos (Activités).
  * Chaque contenu est lu une fois par matière ; une erreur de lecture le laisse absent (il sera redemandé).
  * Changer de matière vide les contenus et relit ceux qui avaient déjà été demandés. Une matière sans annales
  * (`fichiers.annales` null) n'en a simplement pas.
@@ -10,7 +10,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { ChargeurDonnees } from '../context/sources/chargeur-donnees';
-import { CatalogueVideos, MATIERE_PERVASIVE, Matiere, PaquetQcm, Resume, SujetAnnales } from '../modele';
+import { CatalogueVideos, FichierAnnales, MATIERE_PERVASIVE, Matiere, PaquetQcm, Resume } from '../modele';
 
 type Contenu = 'resumes' | 'annales' | 'qcm' | 'videos';
 
@@ -19,7 +19,7 @@ export class ContenusRevision {
   private readonly chargeur = inject(ChargeurDonnees);
   private readonly _matiere = signal<Matiere>(MATIERE_PERVASIVE);
   private readonly _resumes = signal<Resume[] | null>(null);
-  private readonly _annales = signal<SujetAnnales | null>(null);
+  private readonly _annales = signal<FichierAnnales | null>(null);
   private readonly _qcm = signal<PaquetQcm | null>(null);
   private readonly _videos = signal<CatalogueVideos | null>(null);
   private readonly enCours = new Set<Contenu>();
