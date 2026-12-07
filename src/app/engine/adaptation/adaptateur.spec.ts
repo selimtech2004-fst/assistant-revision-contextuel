@@ -62,6 +62,16 @@ describe('adaptation : configuration d’écran', () => {
     expect(c.pourquoi).toMatchObject({ regle: null, titre: 'Classement par défaut' });
   });
 
+  it('ordinateur dans le train : mode transport (mêmes règles, annales exclues) en deux colonnes', () => {
+    const pc = chaine({ terminal: 'pc', largeur: 1440, hauteur: 900 });
+    pc.traiter(frise('08:41:30', bus));
+    const { configuration: c, decision } = pc.traiter(frise('08:42:00', bus));
+    expect(c).toMatchObject({ mode: 'transport', son: false, miseEnPage: 'deux-colonnes', terminal: 'pc' });
+    expect(c.pourquoi).toMatchObject({ regle: 'R1', alors: 'mode transport' });
+    expect(decision.classement.find((a) => a.activiteId === 'annales-2025')!.exclue).toBe(true);
+    expect(decision.recommandee).toBe('flashcards-ch11');
+  });
+
   it('hors ligne : contrainte gardée même en affichage sûr', () => {
     const { traiter } = chaine();
     traiter(frise('08:47:00'));

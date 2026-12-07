@@ -17,26 +17,33 @@ export const LIBELLES_VARIABLES: Record<Variable, { nom: string; unite?: string 
   minutesAvantCours: { nom: 'cours dans', unite: 'min' },
 };
 
+/**
+ * La valeur `bus` (capteurs, rules.json, scénarios) s'affiche « en transport » : bus, tram, train, taxi… ont la
+ * même adaptation (R1), le mot ne doit pas dire à l'étudiant du train qu'on le croit dans un bus.
+ */
 export const LIBELLES_LIEUX: Record<Lieu, string> = {
   maison: 'maison',
   rue: 'rue',
-  bus: 'bus',
+  bus: 'en transport',
   campus: 'campus',
   salle: 'salle de cours',
   bibliotheque: 'bibliothèque',
   cafeteria: 'cafétéria',
 };
 
-/** « le campus », « la maison » : pour les phrases (« Le GPS indique le campus »). */
+/** « le campus », « la maison » : pour les phrases (« Le GPS indique le campus », « le GPS indique un transport »). */
 export const LIEUX_ARTICLE: Record<Lieu, string> = {
   maison: 'la maison',
   rue: 'la rue',
-  bus: 'le bus',
+  bus: 'un transport',
   campus: 'le campus',
   salle: 'la salle de cours',
   bibliotheque: 'la bibliothèque',
   cafeteria: 'la cafétéria',
 };
+
+/** Précision sous le bouton du lieu dans « Où êtes-vous ? ». */
+export const PRECISIONS_LIEUX: Partial<Record<Lieu, string>> = { bus: 'bus, tram, train, taxi…' };
 
 export const LIBELLES_RESEAUX: Record<Reseau, string> = { wifi: 'Wi-Fi', '4g': '4G', aucun: 'aucun' };
 

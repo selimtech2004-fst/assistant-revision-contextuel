@@ -20,6 +20,7 @@ import {
   DureeVerrou,
   EtapeAssistant,
   LIBELLES_LIEUX,
+  PRECISIONS_LIEUX,
   LIBELLES_SOURCES,
   LIEUX,
   Lieu,
@@ -171,6 +172,7 @@ export class EcranQuestion {
     const tous = [...new Set([...suggestions.keys(), ...(this.proposition() ? ORDRE_PROPOSITION : LIEUX)])].map((l) => ({
       valeur: l,
       texte: majuscule(LIBELLES_LIEUX[l]),
+      precision: PRECISIONS_LIEUX[l] ?? null,
       suggestion: suggestions.get(l) ?? null,
     }));
     if (!this.proposition() || this.tousLesLieux()) return tous;

@@ -205,7 +205,7 @@ export function affichageBureau(c: ConfigurationInterface | null | undefined): b
   return !!c && c.mode === 'standard' && c.miseEnPage === 'deux-colonnes' && !c.affichageSur;
 }
 
-/** « BUS · 25 KM/H · 82 dB · 4G · 20 % » */
+/** « EN TRANSPORT · 25 KM/H · 82 dB · 4G · 20 % » */
 export function ligneTransport(ctx: ContexteInterprete): string {
   const v = ctx.valeurs;
   const lieu = v.lieu as Lieu | null;
@@ -342,7 +342,7 @@ export function presenterMatieres(
 
 /**
  * Puce « Contexte fixé par vous » : ce que l'étudiant a fixé et jusqu'à quand.
- * « Campus · calme · jusqu'à 08:53 », « Bus · jusqu'à ce que vous changiez » ; null s'il n'a rien fixé.
+ * « Campus · calme · jusqu'à 08:53 », « En transport · jusqu'à ce que vous changiez » ; null s'il n'a rien fixé.
  */
 export function texteVerrou(ctx: ContexteInterprete): string | null {
   const v = ctx.verrou;

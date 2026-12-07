@@ -108,7 +108,7 @@ describe('écran de l’étudiant', () => {
     await ouvrir(s1Json, 2);
     expect(racine().dataset['mode']).toBe('transport');
     expect(vue()).toBe('app-ecran-transport');
-    expect(texte('.ligne')).toBe('BUS · 25 KM/H · 82 dB · 4G · 20 %');
+    expect(texte('.ligne')).toBe('EN TRANSPORT · 25 KM/H · 82 dB · 4G · 20 %');
     expect(texte('.grand')).toBe('FLASHCARDS');
     expect(texte('.sous-titre')).toBe('10 cartes · adaptation dynamique');
     expect(textes('.tableau div')).toEqual(['PROCHAIN COURS09:00', 'DURÉE CONSEILLÉE10 MIN']);
@@ -120,6 +120,43 @@ describe('écran de l’étudiant', () => {
     await cliquer('Annuler : Affichage standard');
     expect(racine().dataset['mode']).toBe('standard');
     expect(vue()).toBe('app-ecran-standard');
+  });
+
+  it('transport au clavier : C ouvre « Corriger », P « Pourquoi ? », Entrée commence ; rien sous une fenêtre ni sur un bouton', async () => {
+    await ouvrir(s1Json, 2);
+    const touche = async (key: string, cible: EventTarget = document.body) => {
+      cible.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      await fixture.whenStable();
+    };
+    // Colonne de droite sur ordinateur : la barre du bas et les raccourcis.
+    expect(textes('.en-vigueur li')).toEqual(['Son coupé', 'Sous-titres', 'Texte agrandi', 'Cibles larges']);
+    expect(textes('.raccourcis dt')).toEqual(['Entrée', 'C', 'P']);
+    expect(textes('.raccourcis dd')).toEqual(['Commencer', 'Corriger le contexte', 'Pourquoi ?']);
+
+    await touche('c');
+    expect(vue()).toBe('app-ecran-question');
+    expect(derriere()).toBe('app-ecran-transport');
+    // Sous la fenêtre, l'écran est inerte : P et Entrée ne font rien.
+    await touche('p');
+    await touche('Enter');
+    expect(vue()).toBe('app-ecran-question');
+    fenetre()!.click();
+    await fixture.whenStable();
+    expect(fenetre()).toBeNull();
+
+    await touche('P');
+    expect(vue()).toBe('app-ecran-pourquoi');
+    fenetre()!.click();
+    await fixture.whenStable();
+
+    // Avec Ctrl, ou Entrée sur un bouton (qui active ce bouton) : rien.
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }));
+    await touche('Enter', bouton('Pourquoi ?')!);
+    expect(fenetre()).toBeNull();
+    expect(vue()).toBe('app-ecran-transport');
+
+    await touche('Enter');
+    expect(vue()).toBe('app-ecran-flashcard');
   });
 
   it('transport : la barre du bas suit le son réel ; « Calme » dans « Corriger » remet le haut-parleur, sans quitter le bus', async () => {
@@ -303,7 +340,7 @@ describe('écran de l’étudiant', () => {
     expect(racine().hasAttribute('data-hors-ligne')).toBe(true);
     expect(texte('.hors-ligne-titre')).toBe('HORS LIGNE');
     expect(ecran.querySelector('.hors-ligne')!.classList).toContain('indisponible');
-    expect(texte('.note')).toContain('GPS perdu : dernier état fiable conservé, toujours dans le bus');
+    expect(texte('.note')).toContain('GPS perdu : dernier état fiable conservé, toujours en transport');
     expect(texte('.disponibles h2')).toBe('DISPONIBLE HORS LIGNE');
     expect(ecran.querySelector('.reprendre')!.getAttribute('aria-label')).toBe('Commencer : Flashcards · adaptation dynamique');
     expect(texte('.reprendre')).toContain('COMMENCER');
@@ -330,7 +367,9 @@ describe('écran de l’étudiant', () => {
     expect(texte('.etiquette')).toBe('CONTEXTE INCERTAIN · CONFIANCE 0,42');
     expect(texte('.choix')).toBe('Campus suggéré par le GPS');
     expect(texte('.feuille p')).toBe('Le GPS indique le campus, mais le Wi-Fi indique la maison. Plutôt que de deviner, on vous demande.');
-    expect(textes('.grille .choix span:first-child')).toEqual(['Campus', 'Maison', 'Bus', 'Bibliothèque']);
+    expect(textes('.grille .choix span:first-child')).toEqual(['Campus', 'Maison', 'En transport', 'Bibliothèque']);
+    // Un seul choix pour tous les véhicules : la même adaptation (R1).
+    expect(textes('.grille .choix')[2]).toBe('En transport bus, tram, train, taxi…');
     expect(textes('legend')).toEqual(['Lieu', 'Autour de vous', 'Pendant']);
     await cliquer('Autre lieu');
     expect(ecran.querySelectorAll('.grille .choix').length).toBe(7);

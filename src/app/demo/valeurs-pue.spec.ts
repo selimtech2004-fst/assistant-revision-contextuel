@@ -29,7 +29,7 @@ describe('cartes P / U / E de la console', () => {
 
   it('surligne ce qui a changé depuis l’état précédent de la frise', () => {
     expect(ligne('08:45:00', '08:42:00', 'Batterie')).toMatchObject({ valeur: '19 %', change: true, jauge: 19 });
-    expect(ligne('08:45:00', '08:42:00', 'Lieu')).toMatchObject({ valeur: 'Bus', change: false });
+    expect(ligne('08:45:00', '08:42:00', 'Lieu')).toMatchObject({ valeur: 'En transport', change: false });
   });
 
   it('tunnel : la vitesse est estimée depuis le dernier état fiable (27 km/h à 08:45)', () => {

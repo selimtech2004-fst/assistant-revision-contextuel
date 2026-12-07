@@ -332,13 +332,13 @@ export class GestionnaireContexte {
       details.lieu = { ...lieu, confiance: douteux(lieu.confiance) };
       conflits.push({
         variable: 'lieu',
-        motif: 'le GPS indique « bus » alors que la vitesse est nulle',
+        motif: `le GPS indique « ${LIBELLES_LIEUX.bus} » alors que la vitesse est nulle`,
         lectures: [
           { variable: 'lieu', source: lieu.source, valeur: 'bus' },
           { variable: 'vitesseKmh', source: vitesse.source, valeur: 0 },
         ],
       });
-      anomalies.push({ variable: 'lieu', code: 'contradiction', detail: 'le GPS indique « bus » mais la vitesse est nulle' });
+      anomalies.push({ variable: 'lieu', code: 'contradiction', detail: `le GPS indique « ${LIBELLES_LIEUX.bus} » mais la vitesse est nulle` });
     }
   }
 

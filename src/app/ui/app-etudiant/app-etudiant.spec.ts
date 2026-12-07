@@ -164,7 +164,7 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     await regler('input[name="vitesse"]', '25');
     await regler('input[name="bruit"]', '82');
     await regler('select[name="lieu"]', 'bus');
-    expect(texte('.resume')).toBe('08:30 · Téléphone · Wi-Fi · bus');
+    expect(texte('.resume')).toBe('08:30 · Téléphone · Wi-Fi · en transport');
     expect(ecran().dataset['mode']).toBe('standard');
     faux.avancer(30);
     await regler('input[name="bruit"]', '83');

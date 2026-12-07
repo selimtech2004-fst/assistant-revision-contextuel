@@ -1,8 +1,14 @@
-/** Mode transport (maquettes EcranTransport et EcranHorsLigne) : signalétique noir et jaune, une seule action, cibles larges. */
+/**
+ * Mode transport (maquettes EcranTransport et EcranHorsLigne) : signalétique noir et jaune, une seule action, cibles
+ * larges. Sur ordinateur (train, car : conteneur ≥ 960 px), deux colonnes : l'action à gauche, le contexte et les
+ * réglages à droite ; mêmes règles (R1), mêmes exclusions. Clavier : Entrée = Commencer, C = Corriger, P = Pourquoi ?
+ */
 
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output } from '@angular/core';
 
 import { CatalogueActivites, EtapeAssistant, LIEUX_ARTICLE, Lieu } from '../../modele';
+import { espaceSurCommande, toucheIgnoree } from '../clavier';
+import { Raccourci } from '../contexte-lateral/contexte-lateral';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
 import { Icone, NomIcone } from '../icone/icone';
 import { Logo } from '../logo/logo';
@@ -12,11 +18,13 @@ import { Annulation, EtatReessai, activitesEcran, confiance, libelleType, ligneT
   selector: 'app-ecran-transport',
   imports: [Icone, Logo],
   templateUrl: './ecran-transport.html',
-  styleUrl: './ecran-transport.css',
+  styleUrls: ['./ecran-transport.css', '../panneau-lateral.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown)': 'clavier($event)' },
 })
 export class EcranTransport {
   private readonly seance = inject(SeanceFlashcards);
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly etape = input.required<EtapeAssistant>();
   /** « Me le rappeler après le cours » (sans cours connu : « plus tard »). */
@@ -33,7 +41,7 @@ export class EcranTransport {
   readonly commencer = output<string>();
   /** Ouvre « Combien de temps avez-vous ? ». */
   readonly demanderTemps = output<void>({ alias: 'temps' });
-  /** « Corriger » : lieu et ambiance (« Calme » retire R1b, un autre lieu que le bus fait sortir du mode). */
+  /** « Corriger » : lieu et ambiance (« Calme » retire R1b, un autre lieu que « En transport » fait sortir du mode). */
   readonly contexte = output<void>();
   readonly reessayer = output<void>();
   /** « Rien ne tient dans le temps restant » : « Me le rappeler après le cours ». */
@@ -45,7 +53,8 @@ export class EcranTransport {
   /** Seul le mode lui-même s'annule depuis cet écran (les autres adaptations restent dans « Pourquoi ? »). */
   protected readonly annulationMode = computed(() => this.annulations().find((a) => a.action === 'mode-transport') ?? null);
   protected readonly heure = computed(() => this.etape().contexte.heure.slice(0, 5));
-  protected readonly ligne = computed(() => ligneTransport(this.etape().contexte));
+  /** « EN TRANSPORT », « 25 KM/H », « 82 dB », « 4G », « 20 % » */
+  protected readonly ligne = computed(() => ligneTransport(this.etape().contexte).split(' · '));
   protected readonly activites = computed(() => activitesEcran(this.etape(), this.catalogue()));
   /** Lettres du mot le plus long du grand titre : sa taille suit la largeur de l'écran. */
   protected readonly lettresGrand = computed(() => Math.max(1, ...this.grand().split(/\s+/).map((m) => m.length)));
@@ -70,7 +79,8 @@ export class EcranTransport {
   protected readonly lieuEstime = computed(() => {
     const d = this.etape().contexte.details.lieu;
     if (d.statut !== 'estimee' || typeof d.valeur !== 'string') return null;
-    return `GPS perdu : dernier état fiable conservé, toujours dans ${LIEUX_ARTICLE[d.valeur as Lieu]} (confiance ${confiance(d.confiance)}).`;
+    const ou = d.valeur === 'bus' ? 'en transport' : `dans ${LIEUX_ARTICLE[d.valeur as Lieu]}`;
+    return `GPS perdu : dernier état fiable conservé, toujours ${ou} (confiance ${confiance(d.confiance)}).`;
   });
   /** Hors ligne : une séance de cartes commencée se reprend où elle s'était arrêtée. */
   protected readonly reprise = computed(
@@ -88,6 +98,36 @@ export class EcranTransport {
     const n = this.seance.su() + this.seance.aRevoir();
     return n ? `${n} réponse${n > 1 ? 's' : ''} en attente d'envoi` : 'reprendra au retour du réseau';
   });
+  /** Colonne de droite sur ordinateur (les touches marchent aussi sur téléphone, avec un clavier). */
+  protected readonly raccourcis = computed<Raccourci[]>(() => [
+    ...(this.activites().recommandee ? [{ touches: ['Entrée'], action: this.reprise() ? 'Reprendre' : 'Commencer' }] : []),
+    { touches: ['C'], action: 'Corriger le contexte' },
+    { touches: ['P'], action: 'Pourquoi ?' },
+  ]);
+
+  /**
+   * Entrée = Commencer (ou Reprendre hors ligne), C = Corriger, P = Pourquoi ? Laissées au navigateur dans un champ,
+   * avec Ctrl, Alt ou Cmd, sous une fenêtre ouverte ; Entrée sur un bouton active ce bouton, pas Commencer.
+   */
+  protected clavier(e: KeyboardEvent): void {
+    if (e.repeat || toucheIgnoree(e, this.hote.nativeElement)) return;
+    if (e.key === 'Enter') {
+      const r = this.activites().recommandee;
+      if (!r || espaceSurCommande(e)) return;
+      e.preventDefault();
+      this.commencer.emit(r.id);
+      return;
+    }
+    const touche = e.key.toLowerCase();
+    if (touche === 'c') {
+      e.preventDefault();
+      this.contexte.emit();
+    } else if (touche === 'p') {
+      e.preventDefault();
+      this.pourquoi.emit();
+    }
+  }
+
   /** Barre du bas : l'état réel du son (haut-parleur, ou barré avec les sous-titres), l'économie, le hors ligne. */
   protected readonly bandeau = computed<{ icone: NomIcone; texte: string }[]>(() => {
     const c = this.configuration();

@@ -1,4 +1,7 @@
-/* Maquettes EcranTransport et EcranHorsLigne. Uniquement des variables (styles/modes.css). */
+/*
+ * Maquettes EcranTransport et EcranHorsLigne. Uniquement des variables (styles/modes.css).
+ * Téléphone et tablette : une colonne. Ordinateur (conteneur ≥ 960 px) : deux colonnes, en fin de fichier.
+ */
 :host {
   display: flex;
   flex-direction: column;
@@ -64,6 +67,37 @@
   overflow-y: auto;
 }
 
+/*
+ * Une colonne : les deux groupes s'effacent et leurs blocs reprennent l'ordre de la maquette (contexte, encadré,
+ * à faire, tableau, Commencer, autre option…). Les blocs propres à l'ordinateur sont masqués.
+ */
+.lateral,
+.principal {
+  display: contents;
+}
+
+.lateral > * {
+  order: 1;
+}
+
+.lateral > .tableau {
+  order: 5;
+}
+
+.principal > * {
+  order: 6;
+}
+
+.principal > .a-faire,
+.principal > .disponibles {
+  order: 4;
+}
+
+.bloc-panneau.seulement-large,
+kbd.touche {
+  display: none;
+}
+
 .ligne-contexte {
   display: flex;
   align-items: center;
@@ -76,6 +110,10 @@
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+.morceau {
+  white-space: nowrap;
 }
 
 .corriger {
@@ -448,4 +486,169 @@
 /* « Rien ne tient » : le rappel prend la place du grand bouton, en plus petit. */
 .commencer.rappel {
   font-size: 24px;
+}
+
+/*
+ * Ordinateur (train, car : conteneur ≥ 960 px) : l'action à gauche, en grand ; à droite le contexte (Corriger),
+ * l'encadré Pourquoi / Annuler, le prochain cours, les réglages en vigueur (la barre du bas) et les raccourcis.
+ * Contenu centré sur 1180 px au plus, la barre de défilement reste au bord de l'écran.
+ */
+@container transport (min-width: 960px) {
+  .entete {
+    height: 64px;
+    padding-inline: max(40px, calc((100cqi - 1180px) / 2));
+  }
+
+  .titre {
+    font-size: 22px;
+  }
+
+  .corps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    gap: 0 48px;
+    padding: 36px max(40px, calc((100cqi - 1180px) / 2)) 32px;
+  }
+
+  .lateral,
+  .principal {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    grid-row: 1;
+  }
+
+  .principal {
+    grid-column: 1;
+    gap: 22px;
+  }
+
+  .lateral {
+    grid-column: 2;
+    gap: 20px;
+    padding-left: 32px;
+    border-left: 1px solid var(--bordure-douce);
+  }
+
+  .lateral > *,
+  .principal > *,
+  .principal > .a-faire,
+  .principal > .disponibles,
+  .lateral > .tableau {
+    order: 0;
+  }
+
+  .bloc-panneau.seulement-large {
+    display: flex;
+  }
+
+  .reglages {
+    display: none;
+  }
+
+  .ligne-contexte {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .ligne {
+    line-height: 1.6;
+  }
+
+  .corriger {
+    min-height: 0;
+    padding: 0;
+  }
+
+  /* Colonne de 340 px : « Réessayer » passe sous le texte, sur toute la largeur. */
+  .hors-ligne {
+    flex-wrap: wrap;
+    gap: 12px 14px;
+  }
+
+  .hors-ligne-texte {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .reessayer {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
+  .encadre p {
+    font-size: 15px;
+  }
+
+  .a-faire {
+    gap: 12px;
+    margin-top: 0;
+  }
+
+  /* Le titre suit la largeur de la colonne de gauche (100cqi : tout l'écran, moins la colonne de droite). */
+  .grand {
+    font-size: clamp(48px, calc((100cqi - 560px) / (var(--lettres, 10) * 0.58)), 104px);
+  }
+
+  .sous-titre {
+    font-size: 20px;
+  }
+
+  .commencer,
+  .reprendre {
+    height: 104px;
+    padding: 0 28px;
+  }
+
+  .commencer {
+    font-size: 38px;
+  }
+
+  .commencer.rappel {
+    font-size: 28px;
+  }
+
+  kbd.touche {
+    display: inline-block;
+    margin: 0 18px 0 auto;
+    padding: 4px 10px;
+    border: 1.5px solid currentColor;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    font-stretch: 100%;
+    letter-spacing: 0;
+  }
+
+  .autre {
+    height: 64px;
+    font-size: 18px;
+  }
+
+  .telechargee {
+    min-height: 72px;
+  }
+
+  .en-vigueur {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .en-vigueur li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--texte-secondaire);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .en-vigueur app-icone {
+    color: var(--accent);
+  }
 }

@@ -25,7 +25,7 @@ export const DIAPOSITIVES: readonly { icone: NomIcone; titre: string; texte: str
     icone: 'contexte',
     titre: 'Vos révisions suivent votre journée',
     texte:
-      'Dans le bus, à la bibliothèque ou le soir : l’écran s’adapte au lieu, au bruit, au temps libre avant le cours et à l’échéance de l’examen.',
+      'Dans les transports, à la bibliothèque ou le soir : l’écran s’adapte au lieu, au bruit, au temps libre avant le cours et à l’échéance de l’examen.',
   },
   {
     icone: 'main',

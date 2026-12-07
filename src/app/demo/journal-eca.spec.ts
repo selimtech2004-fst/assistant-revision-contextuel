@@ -104,9 +104,9 @@ describe('journal : gestes de l’étudiant', () => {
     lecteur.allerA(2);
     service.corriger({ lieu: 'campus', ambiance: 'calme' });
     expect(dernieres(4).map((e) => `${e.code} ${e.titre} · ${e.detail}`)).toEqual([
-      "R1↓ Sortie du mode transport · contexte corrigé par l'étudiant (lieu = bus : non) : sortie immédiate, sans hystérésis",
+      "R1↓ Sortie du mode transport · contexte corrigé par l'étudiant (lieu = en transport : non) : sortie immédiate, sans hystérésis",
       'R1b↓ Fin de « Lieu bruyant » · bruit 45 < 70 dB',
-      "ETU Capteur ignoré · valeur capteur ignorée : contexte fixé par l'utilisateur (GPS : bus ; lieu gardé : campus · micro : 82 dB ; bruit gardé : 45 dB)",
+      "ETU Capteur ignoré · valeur capteur ignorée : contexte fixé par l'utilisateur (GPS : en transport ; lieu gardé : campus · micro : 82 dB ; bruit gardé : 45 dB)",
       "ETU Réponse de l'étudiant · lieu = campus · ambiance = calme → confiance 1, fixé 10 min (jusqu’à 08:52), appliqué tout de suite",
     ]);
     // 08:45 : le GPS dit toujours « bus » (déjà noté) ; le micro mesure 80 dB, ignoré aussi. R2 se déclenche quand même.

@@ -131,7 +131,7 @@
         "bruitDb": { "valeur": null, "source": "micro", "confiance": 0, "refus": true },
         "vitesseKmh": { "valeur": 0, "source": "gps", "confiance": 0.9 }
       },
-      "legende": "Le GPS indique « bus » mais la vitesse est nulle : contradiction, affichage sûr.",
+      "legende": "Le GPS indique « en transport » mais la vitesse est nulle : contradiction, affichage sûr.",
       "attendu": {
         "declenchees": [],
         "affichageSur": true,

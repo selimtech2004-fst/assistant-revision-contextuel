@@ -84,9 +84,10 @@ export function configurer(e: EntreeConfiguration): ConfigurationInterface {
     affichageSur: d.bloquee,
     // Le son ne dépend plus du trajet : R1b (bruit) le coupe, R1 (déplacement) non (train calme, casque).
     son: e.preferences.audio && !ctx.securite.audioInterdit && !applique('couper-son') && !economie,
-    // En déplacement, une seule colonne, même sur un ordinateur portable.
+    // Ordinateur : deux colonnes, aussi en déplacement (dans le train, l'écran transport met l'action à gauche et le
+    // contexte à droite). Téléphone et tablette : une colonne ; l'affichage complet (R8) ne vaut pas en transport.
     miseEnPage:
-      mode !== 'transport' && (ctx.terminal === 'pc' || applique('affichage-complet')) ? 'deux-colonnes' : 'une-colonne',
+      ctx.terminal === 'pc' || (mode !== 'transport' && applique('affichage-complet')) ? 'deux-colonnes' : 'une-colonne',
     terminal: ctx.terminal,
     activiteRecommandee: d.recommandee,
     alternative: d.alternative,

@@ -162,7 +162,7 @@ describe('rejeu complet de S4 « Capteurs défaillants »', () => {
       type: 'confirmation-lieu',
       questions: ['lieu', 'ambiance'],
     });
-    expect(pas[3].etape.configuration.pourquoi.phrase).toContain('GPS indique « bus » alors que la vitesse est nulle');
+    expect(pas[3].etape.configuration.pourquoi.phrase).toContain('GPS indique « en transport » alors que la vitesse est nulle');
   });
 });
 

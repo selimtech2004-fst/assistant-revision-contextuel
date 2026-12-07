@@ -29,7 +29,7 @@ Les capteurs sont **simulés** (fichiers JSON) ou lus dans le navigateur, tout e
 
 | Contexte détecté | Ce que fait l'interface | Règle |
 |---|---|---|
-| Vitesse > 15 km/h pendant 30 s | Mode transport : fond noir et jaune, une colonne, gros boutons, activités courtes, annales mises de côté | R1 |
+| Vitesse > 15 km/h pendant 30 s, ou « En transport » confirmé par l'étudiant (bus, tram, train, taxi…) | Mode transport : fond noir et jaune, gros boutons, activités courtes, annales mises de côté ; une colonne sur téléphone, deux sur ordinateur (dans le train) | R1 |
 | Bruit ≥ 70 dB | Son coupé, activités audio exclues, sous-titres des vidéos | R1b |
 | Batterie < 20 %, non branchée | Proposition du mode économie (en bandeau, sans couper la question en cours) | R2 |
 | Plus de réseau | Seuls les contenus téléchargés restent proposés, le reste est hachuré « indisponible sans réseau » | R3 |
@@ -55,6 +55,10 @@ Chaque adaptation forte a son **Pourquoi ?** (règle, valeurs mesurées, détail
 
 *S2 à la bibliothèque, sur ordinateur : annales chronométrées, plan du temps disponible, progression par chapitre et raccourcis clavier (Alt+→, Ctrl+S, F).*
 
+![Mode transport sur ordinateur, dans le train : FLASHCARDS et COMMENCER à gauche, contexte, Pourquoi, durée conseillée, réglages en vigueur et raccourcis à droite](docs/captures/app-transport-pc.png)
+
+*Le même mode transport sur un ordinateur, dans le train : l'action en grand à gauche, le contexte et les réglages à droite ; Entrée = Commencer, C = Corriger, P = Pourquoi ?*
+
 ## Identité : le nom et le logo
 
 ![Les trois versions du logo SYNEL : logo complet, symbole seul, version claire sur fond sombre](docs/logo/synel-versions.png)
@@ -78,6 +82,8 @@ Chaque adaptation forte a son **Pourquoi ?** (règle, valeurs mesurées, détail
 **Écran de l'étudiant** (téléphone de /demo et /app)
 - **Fenêtres** « Où êtes-vous ? », « Combien de temps ? », « Pourquoi ? » et « Me le rappeler » au-dessus de l'écran en cours (qui reste visible, voilé), aux couleurs du mode actif ; barre du transport fidèle au son (« Son actif » ou « Son coupé » et sous-titres).
 - **Ordinateur** (≥ 1024 px) : QCM, flashcards, résumés, Activités et Progrès en **deux colonnes**, avec un panneau latéral (progression de l'activité, contexte, adaptations en vigueur, raccourcis) ; **raccourcis** sur tout l'écran : 1–4 pour répondre, Espace pour retourner une carte, flèches.
+- **Transport sur ordinateur** (dans le train, ≥ 960 px) : mêmes règles et mêmes couleurs, en deux colonnes : l'activité à faire en grand et Commencer à gauche, le contexte (Corriger), Pourquoi / Annuler, la durée conseillée, les réglages en vigueur et les raccourcis à droite ; **Entrée** = Commencer, **C** = Corriger, **P** = Pourquoi ?
+- **« En transport »** plutôt que « Bus » partout où le lieu s'affiche (« bus, tram, train, taxi… » sous le bouton de « Où êtes-vous ? ») : le véhicule ne change pas l'adaptation.
 
 **/demo : la console**
 - Frise cliquable, lecture en **temps accéléré** (l'horloge du scénario défile, le moteur la lit à chaque minute), pause sur la proposition d'économie jusqu'à la réponse.
@@ -157,6 +163,7 @@ Chaque push sur `main` lance [`.github/workflows/deploiement-pages.yml`](.github
 ## Limites et perspectives
 
 - **Rappels sans serveur** : la notification est affichée par le navigateur lui-même ; l'application doit donc rester ouverte (un onglet en arrière-plan suffit). Un rappel dont l'heure est passée pendant que l'application était fermée sonne à la réouverture, et un rappel qui a sonné sans être repris revient en bandeau. **Perspective** : un serveur de notifications push (Web Push, clés VAPID) qui enverrait le rappel au service worker, application fermée ; le service worker gère déjà le clic (ouverture de l'écran « Reprendre »).
+- **Un seul lieu « En transport »** : bus, tram, train et taxi ont la même adaptation. Un portable a rarement un GPS : sur ordinateur, le mode transport vient surtout de la confirmation de l'étudiant (« En transport » dans « Où êtes-vous ? », initiative utilisateur). **Perspective** : distinguer le véhicule quand il change l'adaptation : séances longues sur ordinateur dans le train, et aucun contenu pour qui conduit.
 - **Capteurs simulés** par défaut (choix du sujet) ; dans /app, chaque capteur peut passer en réel (heure, terminal, batterie, réseau, position, micro, vitesse).
 
 ## Documents

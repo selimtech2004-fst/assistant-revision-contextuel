@@ -51,7 +51,7 @@ describe('données d’affichage des écrans de l’étudiant', () => {
   });
 
   it('08:42 : ligne du mode transport et activités (recommandée, alternative, points)', () => {
-    expect(ligneTransport(a('08:42').contexte)).toBe('BUS · 25 KM/H · 82 dB · 4G · 20 %');
+    expect(ligneTransport(a('08:42').contexte)).toBe('EN TRANSPORT · 25 KM/H · 82 dB · 4G · 20 %');
     const x = activitesEcran(a('08:42'), donneesCatalogue());
     expect(x.recommandee?.titre).toBe('Flashcards · adaptation dynamique');
     expect(x.recommandee?.contenu).toBe('10 cartes');

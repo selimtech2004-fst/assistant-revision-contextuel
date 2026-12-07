@@ -34,6 +34,9 @@
           @for (l of lieux(); track l.valeur) {
             <button type="button" class="choix" [attr.aria-pressed]="lieuChoisi() === l.valeur" (click)="choisirLieu(l.valeur)">
               <span>{{ l.texte }}</span>
+              @if (l.precision) {
+                &ngsp;<span class="precision">{{ l.precision }}</span>
+              }
               @if (l.suggestion) {
                 &ngsp;<span class="mono suggestion">{{ l.suggestion }}</span>
               }

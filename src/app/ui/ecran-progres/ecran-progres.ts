@@ -77,11 +77,11 @@ export class EcranProgres {
     void this.suivi.charger().catch(() => undefined);
   }
 
-  /** « Transport · bus · téléphone » */
+  /** « Standard · maison · téléphone », « Transport · téléphone » (« en transport » redirait le mode) */
   protected contexte(mode: string, lieu: string | null, terminal: string | null): string {
     return [
       MODES[mode] ?? mode,
-      lieu ? (LIBELLES_LIEUX[lieu as Lieu] ?? lieu).toLowerCase() : null,
+      lieu && !(lieu === 'bus' && mode === 'transport') ? (LIBELLES_LIEUX[lieu as Lieu] ?? lieu).toLowerCase() : null,
       terminal ? (LIBELLES_TERMINAUX[terminal as keyof typeof LIBELLES_TERMINAUX] ?? terminal).toLowerCase() : null,
     ]
       .filter(Boolean)

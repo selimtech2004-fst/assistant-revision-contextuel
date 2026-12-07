@@ -12,136 +12,183 @@
   </span>
 </header>
 
+<!--
+  Une colonne sur téléphone et tablette ; deux sur ordinateur (conteneur ≥ 960 px) : l'action à gauche, le contexte,
+  les réglages en vigueur et les raccourcis à droite. Sur téléphone, `.lateral` et `.principal` s'effacent
+  (display: contents) et `order` remet les blocs dans l'ordre de la maquette EcranTransport.
+-->
 <div class="corps">
-  <div class="ligne-contexte">
-    <span class="mono ligne">{{ ligne() }}</span>
-    <!-- Pas dans un véhicule, ou l'ambiance est calme : l'étudiant corrige ce que disent les capteurs. -->
-    <button type="button" class="corriger" aria-label="Modifier le contexte détecté" (click)="contexte.emit()">Corriger</button>
-  </div>
-
-  @if (configuration().horsLigne) {
-    <div class="hors-ligne indisponible">
-      <app-icone nom="hors-ligne" [taille]="30" />
-      <span class="hors-ligne-texte">
-        <span class="hors-ligne-titre">HORS LIGNE</span>
-        <span class="hors-ligne-detail">
-          {{ horsLigneDepuis() ? 'Depuis ' + horsLigneDepuis() + ' · ' : '' }}{{ lieuEstime() ? 'tunnel probable' : 'contenus téléchargés seuls' }}
-        </span>
+  <div class="lateral">
+    <div class="ligne-contexte">
+      <!-- Un morceau ne se coupe jamais (« WI-FI » au trait d'union) : la ligne passe à la suivante entre deux morceaux. -->
+      <span class="mono ligne">
+        @for (m of ligne(); track $index) {@if (!$first) {&nbsp;· }<span class="morceau">{{ m }}</span>}
       </span>
-      @if (reessai(); as r) {
-        <button type="button" class="reessayer" [disabled]="r.enCours" (click)="reessayer.emit()">
-          {{ r.enCours ? 'Vérification…' : 'Réessayer' }}
-        </button>
-      }
+      <!-- Pas dans un véhicule, ou l'ambiance est calme : l'étudiant corrige ce que disent les capteurs. -->
+      <button type="button" class="corriger" aria-label="Modifier le contexte détecté" aria-keyshortcuts="C" (click)="contexte.emit()">
+        Corriger
+      </button>
     </div>
-    @if (reessai()?.message; as message) {
-      <span class="mono note" role="status">{{ message }}</span>
-    }
-    @if (lieuEstime(); as note) {
-      <span class="mono note">{{ note }}</span>
-    }
-  }
 
-  <div class="encadre">
-    <p>{{ configuration().son ? 'Trajet détecté : écran simplifié, activités courtes.' : 'Trajet détecté dans un lieu bruyant : écran simplifié, son coupé.' }}</p>
-    <div class="paire">
-      <button type="button" class="contour" (click)="pourquoi.emit()">Pourquoi ?</button>
-      @if (annulationMode(); as a) {
-        <button type="button" class="contour discret" [attr.aria-label]="'Annuler : ' + a.texte" (click)="annuler.emit(a.regle)">Annuler</button>
+    @if (configuration().horsLigne) {
+      <div class="hors-ligne indisponible">
+        <app-icone nom="hors-ligne" [taille]="30" />
+        <span class="hors-ligne-texte">
+          <span class="hors-ligne-titre">HORS LIGNE</span>
+          <span class="hors-ligne-detail">
+            {{ horsLigneDepuis() ? 'Depuis ' + horsLigneDepuis() + ' · ' : '' }}{{ lieuEstime() ? 'tunnel probable' : 'contenus téléchargés seuls' }}
+          </span>
+        </span>
+        @if (reessai(); as r) {
+          <button type="button" class="reessayer" [disabled]="r.enCours" (click)="reessayer.emit()">
+            {{ r.enCours ? 'Vérification…' : 'Réessayer' }}
+          </button>
+        }
+      </div>
+      @if (reessai()?.message; as message) {
+        <span class="mono note" role="status">{{ message }}</span>
       }
+      @if (lieuEstime(); as note) {
+        <span class="mono note">{{ note }}</span>
+      }
+    }
+
+    <div class="encadre">
+      <p>{{ configuration().son ? 'Trajet détecté : écran simplifié, activités courtes.' : 'Trajet détecté dans un lieu bruyant : écran simplifié, son coupé.' }}</p>
+      <div class="paire">
+        <button type="button" class="contour" aria-keyshortcuts="P" (click)="pourquoi.emit()">Pourquoi ?</button>
+        @if (annulationMode(); as a) {
+          <button type="button" class="contour discret" [attr.aria-label]="'Annuler : ' + a.texte" (click)="annuler.emit(a.regle)">Annuler</button>
+        }
+      </div>
     </div>
+
+    @if (!configuration().horsLigne && activites().recommandee; as r) {
+      <div class="mono tableau">
+        @if (prochainCours(); as cours) {
+          <div><span>PROCHAIN COURS</span><span class="valeur">{{ cours }}</span></div>
+        }
+        <div><span>DURÉE CONSEILLÉE</span><span class="valeur jaune">{{ r.dureeMin }} MIN</span></div>
+      </div>
+    }
+
+    <!-- Ordinateur : la barre du bas devient un bloc de la colonne de droite, suivi des raccourcis. -->
+    <section class="bloc-panneau seulement-large" aria-labelledby="transport-en-vigueur">
+      <h2 class="titre-panneau" id="transport-en-vigueur">En ce moment</h2>
+      <ul class="en-vigueur">
+        @for (b of bandeau(); track b.texte) {
+          <li><app-icone [nom]="b.icone" [taille]="18" />{{ b.texte }}</li>
+        }
+      </ul>
+    </section>
+    <section class="bloc-panneau seulement-large" aria-labelledby="transport-raccourcis">
+      <h2 class="titre-panneau" id="transport-raccourcis">Raccourcis</h2>
+      <dl class="raccourcis">
+        @for (r of raccourcis(); track r.action) {
+          <dt>
+            @for (t of r.touches; track t) {
+              <kbd>{{ t }}</kbd>
+            }
+          </dt>
+          <dd>{{ r.action }}</dd>
+        }
+      </dl>
+    </section>
   </div>
 
-  @if (configuration().horsLigne) {
-    <!-- Maquette EcranHorsLigne : ce qui reste jouable, puis ce qui attend le réseau. -->
-    <section class="disponibles" aria-labelledby="disponibles-titre">
-      <h2 id="disponibles-titre" class="mono">DISPONIBLE HORS LIGNE</h2>
-      @if (activites().recommandee; as r) {
-        <button
-          type="button"
-          class="reprendre"
-          [attr.aria-label]="(reprise() ? 'Reprendre : ' : 'Commencer : ') + r.titre"
-          (click)="commencer.emit(r.id)"
-        >
-          <span class="reprendre-texte">
-            <span class="reprendre-titre">{{ reprise() ? 'REPRENDRE' : 'COMMENCER' }}</span>
-            <span class="reprendre-detail">{{ detailRecommandee() }}</span>
-          </span>
-          <app-icone nom="fleche" [taille]="32" [trait]="2.6" />
-        </button>
-      } @else {
-        <p class="sous-titre">Aucune activité téléchargée ne tient dans le temps restant.</p>
-      }
-      @if (activites().alternative; as a) {
-        <button type="button" class="telechargee" (click)="commencer.emit(a.id)">
-          <span class="element-texte">
-            <span class="telechargee-titre">{{ a.titre }}</span>
-            <span class="telechargee-detail">{{ a.contenu ? a.contenu + ' · ' : '' }}téléchargé</span>
-          </span>
-          <span class="mono">{{ a.dureeMin }} min</span>
-        </button>
-      }
-    </section>
-  } @else if (activites().recommandee; as r) {
-    <div class="a-faire">
-      <span class="mono surtitre">À FAIRE MAINTENANT</span>
-      <span class="grand" [style.--lettres]="lettresGrand()">{{ grand() }}</span>
-      <span class="sous-titre">{{ sousTitre() }}</span>
-    </div>
-
-    <div class="mono tableau">
-      @if (prochainCours(); as cours) {
-        <div><span>PROCHAIN COURS</span><span class="valeur">{{ cours }}</span></div>
-      }
-      <div><span>DURÉE CONSEILLÉE</span><span class="valeur jaune">{{ r.dureeMin }} MIN</span></div>
-    </div>
-
-    <button type="button" class="commencer" [attr.aria-label]="'Commencer : ' + r.titre" (click)="commencer.emit(r.id)">
-      COMMENCER<app-icone nom="fleche" [taille]="34" [trait]="2.6" />
-    </button>
-  } @else {
-    <div class="a-faire">
-      <span class="mono surtitre">AUCUNE ACTIVITÉ</span>
-      <span class="sous-titre">Rien ne tient dans le temps restant.</span>
-    </div>
-    <button type="button" class="commencer rappel" (click)="rappeler.emit()">
-      {{ libelleRappel() }}<app-icone nom="cloche" [taille]="30" [trait]="2.4" />
-    </button>
-    <button type="button" class="autre" (click)="micro.emit()">
-      <span>Micro-activité · une flashcard</span>&ngsp;<span class="mono">1 min</span>
-    </button>
-  }
-
-  @if (activites().alternative && !configuration().horsLigne) {
-    @let a = activites().alternative!;
-    <button type="button" class="autre" (click)="commencer.emit(a.id)">
-      <span>Autre option : {{ a.titreCourt }}</span>&ngsp;<span class="mono">{{ a.dureeMin }} min</span>
-    </button>
-  }
-
-  <button type="button" class="lien" (click)="demanderTemps.emit()">Combien de temps ?</button>
-
-  @if (configuration().horsLigne) {
-    <section class="indisponibles" aria-labelledby="indisponibles-titre">
-      <h2 id="indisponibles-titre" class="mono">INDISPONIBLE SANS RÉSEAU</h2>
-      @for (x of indisponibles(); track x.id) {
-        <div class="indisponible element" aria-disabled="true">
-          <span class="element-texte">
-            <span class="element-titre">{{ x.titreCourt }}</span>
-            <span class="mono element-raison">{{ x.raisons }}</span>
-          </span>
-          <app-icone nom="hors-ligne" [taille]="20" />
-        </div>
-      }
-      <div class="indisponible element synchro" aria-disabled="true">
-        <span class="element-texte">
-          <span class="element-titre">Synchronisation</span>
-          <span class="mono element-raison">{{ synchro() }}</span>
-        </span>
-        <app-icone nom="retourner" [taille]="20" />
+  <div class="principal">
+    @if (configuration().horsLigne) {
+      <!-- Maquette EcranHorsLigne : ce qui reste jouable, puis ce qui attend le réseau. -->
+      <section class="disponibles" aria-labelledby="disponibles-titre">
+        <h2 id="disponibles-titre" class="mono">DISPONIBLE HORS LIGNE</h2>
+        @if (activites().recommandee; as r) {
+          <button
+            type="button"
+            class="reprendre"
+            aria-keyshortcuts="Enter"
+            [attr.aria-label]="(reprise() ? 'Reprendre : ' : 'Commencer : ') + r.titre"
+            (click)="commencer.emit(r.id)"
+          >
+            <span class="reprendre-texte">
+              <span class="reprendre-titre">{{ reprise() ? 'REPRENDRE' : 'COMMENCER' }}</span>
+              <span class="reprendre-detail">{{ detailRecommandee() }}</span>
+            </span>
+            <kbd class="touche" aria-hidden="true">Entrée</kbd>
+            <app-icone nom="fleche" [taille]="32" [trait]="2.6" />
+          </button>
+        } @else {
+          <p class="sous-titre">Aucune activité téléchargée ne tient dans le temps restant.</p>
+        }
+        @if (activites().alternative; as a) {
+          <button type="button" class="telechargee" (click)="commencer.emit(a.id)">
+            <span class="element-texte">
+              <span class="telechargee-titre">{{ a.titre }}</span>
+              <span class="telechargee-detail">{{ a.contenu ? a.contenu + ' · ' : '' }}téléchargé</span>
+            </span>
+            <span class="mono">{{ a.dureeMin }} min</span>
+          </button>
+        }
+      </section>
+    } @else if (activites().recommandee; as r) {
+      <div class="a-faire">
+        <span class="mono surtitre">À FAIRE MAINTENANT</span>
+        <span class="grand" [style.--lettres]="lettresGrand()">{{ grand() }}</span>
+        <span class="sous-titre">{{ sousTitre() }}</span>
       </div>
-    </section>
-  }
+
+      <button
+        type="button"
+        class="commencer"
+        aria-keyshortcuts="Enter"
+        [attr.aria-label]="'Commencer : ' + r.titre"
+        (click)="commencer.emit(r.id)"
+      >
+        COMMENCER<kbd class="touche" aria-hidden="true">Entrée</kbd><app-icone nom="fleche" [taille]="34" [trait]="2.6" />
+      </button>
+    } @else {
+      <div class="a-faire">
+        <span class="mono surtitre">AUCUNE ACTIVITÉ</span>
+        <span class="sous-titre">Rien ne tient dans le temps restant.</span>
+      </div>
+      <button type="button" class="commencer rappel" (click)="rappeler.emit()">
+        {{ libelleRappel() }}<app-icone nom="cloche" [taille]="30" [trait]="2.4" />
+      </button>
+      <button type="button" class="autre" (click)="micro.emit()">
+        <span>Micro-activité · une flashcard</span>&ngsp;<span class="mono">1 min</span>
+      </button>
+    }
+
+    @if (activites().alternative && !configuration().horsLigne) {
+      @let a = activites().alternative!;
+      <button type="button" class="autre" (click)="commencer.emit(a.id)">
+        <span>Autre option : {{ a.titreCourt }}</span>&ngsp;<span class="mono">{{ a.dureeMin }} min</span>
+      </button>
+    }
+
+    <button type="button" class="lien" (click)="demanderTemps.emit()">Combien de temps ?</button>
+
+    @if (configuration().horsLigne) {
+      <section class="indisponibles" aria-labelledby="indisponibles-titre">
+        <h2 id="indisponibles-titre" class="mono">INDISPONIBLE SANS RÉSEAU</h2>
+        @for (x of indisponibles(); track x.id) {
+          <div class="indisponible element" aria-disabled="true">
+            <span class="element-texte">
+              <span class="element-titre">{{ x.titreCourt }}</span>
+              <span class="mono element-raison">{{ x.raisons }}</span>
+            </span>
+            <app-icone nom="hors-ligne" [taille]="20" />
+          </div>
+        }
+        <div class="indisponible element synchro" aria-disabled="true">
+          <span class="element-texte">
+            <span class="element-titre">Synchronisation</span>
+            <span class="mono element-raison">{{ synchro() }}</span>
+          </span>
+          <app-icone nom="retourner" [taille]="20" />
+        </div>
+      </section>
+    }
+  </div>
 </div>
 
 <div class="reglages" role="status" aria-label="Réglages du mode transport">
