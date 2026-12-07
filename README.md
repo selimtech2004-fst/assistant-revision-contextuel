@@ -24,10 +24,10 @@ Les capteurs sont **simulés** (fichiers JSON) ou lus dans le navigateur, tout e
 | Bruit ≥ 70 dB | Son coupé, activités audio exclues, sous-titres des vidéos | R1b |
 | Batterie < 20 %, non branchée | Proposition du mode économie (en bandeau, sans couper la question en cours) | R2 |
 | Plus de réseau | Seuls les contenus téléchargés restent proposés, le reste est hachuré « indisponible sans réseau » | R3 |
-| « J'ai 10 minutes » | Séance courte de 10 cartes | R4 |
+| « Combien de temps avez-vous ? » : 20 min ou moins | Séance courte de 10 cartes, activités trop longues mises de côté | R4 |
 | Examen dans 3 jours ou moins | Annales (ou QCM) en tête, badge J-n | R5 |
-| Cours dans 3 minutes | Progression sauvegardée, proposition de reprise, frise du trajet | R6 |
-| Entre 22:00 et 06:00 à la maison | Mode soir : couleurs chaudes, idées à relire, pause conseillée | R7 |
+| Cours dans 3 minutes | Progression sauvegardée, frise du trajet, « Me le rappeler plus tard » (après le cours, avant le prochain, à une heure choisie) | R6 |
+| Entre 22:00 et 06:00 à la maison | Mode soir : couleurs chaudes, textes selon l'heure (« Il est tard. » après minuit), idées à relire, pause conseillée toutes les 25 min, « Prévu hier soir » sur l'accueil du lendemain | R7 |
 | Confiance < 0,60 (GPS et Wi-Fi en désaccord, capteur muet…) | Aucune adaptation : affichage sûr et question « Où êtes-vous ? » | — |
 
 Chaque adaptation forte a son **Pourquoi ?** (règle, valeurs mesurées, détail du score) et son **Annuler**. Les règles sont dans [`public/data/rules.json`](public/data/rules.json) et se modifient sans toucher au code (ou dans /admin).
@@ -51,8 +51,13 @@ Chaque adaptation forte a son **Pourquoi ?** (règle, valeurs mesurées, détail
 **Contexte et moteur**
 - Modèle de contexte **P/U/E** : plateforme (terminal, batterie, réseau), utilisateur (temps disponible, examen, préférences, prochain cours), environnement (lieu, bruit, vitesse, heure). Chaque valeur a une **confiance**.
 - **Capteurs défaillants** traités : valeur hors plage rejetée (140 dB), capteur muet (dernière valeur fiable, confiance qui décroît), permission refusée (valeur inconnue, jamais estimée), deux sources en désaccord (confiance × 0,6), lieu fixe à 77 km/h (contradiction).
-- **Moteur de règles ECA** (événement, conditions, action) : score par activité, exclusions (trop longue, audio dans le bruit, en ligne sans réseau), hystérésis de sortie du transport, corrections de l'étudiant prises en compte aussitôt.
+- **Moteur de règles ECA** (événement, conditions, action) : score par activité, exclusions (trop longue, audio dans le bruit, en ligne sans réseau), hystérésis de sortie du transport.
+- **Correction de l'étudiant immédiate** : « Où êtes-vous ? » s'applique tout de suite, sans hystérésis (« Campus » dans le bus fait sortir du transport) ; lieu et ambiance restent **fixés** 10 min ou « jusqu'à ce que je change » (puce « Contexte fixé par vous », Déverrouiller), batterie, réseau et heure continuent de suivre leurs capteurs.
 - **Six modes visuels** : standard (cahier Seyès), transport, économie, hors ligne, soir, console ; animations coupées en économie et avec `prefers-reduced-motion`.
+
+**Écran de l'étudiant** (téléphone de /demo et /app)
+- **Fenêtres** « Où êtes-vous ? », « Combien de temps ? », « Pourquoi ? » et « Me le rappeler » au-dessus de l'écran en cours (qui reste visible, voilé), aux couleurs du mode actif ; barre du transport fidèle au son (« Son actif » ou « Son coupé » et sous-titres).
+- **Ordinateur** (≥ 1024 px) : QCM, flashcards, résumés, Activités et Progrès en **deux colonnes**, avec un panneau latéral (progression de l'activité, contexte, adaptations en vigueur, raccourcis) ; **raccourcis** sur tout l'écran : 1–4 pour répondre, Espace pour retourner une carte, flèches.
 
 **/demo : la console**
 - Frise cliquable, lecture en **temps accéléré** (l'horloge du scénario défile, le moteur la lit à chaque minute), pause sur la proposition d'économie jusqu'à la réponse.
@@ -63,7 +68,7 @@ Chaque adaptation forte a son **Pourquoi ?** (règle, valeurs mesurées, détail
 - **Simulateur de capteurs** : chaque capteur réel ou simulé, heure réglable et accélérée (×10, ×60), terminal téléphone / tablette / ordinateur, **pannes** simulables (permission refusée, capteur muet, hors plage, contradiction), rejeu des scénarios S1 à S4.
 - **Mon profil** : nom, photo, prochain cours, **matières suivies et date d'examen** de chacune, préférence visuel ou texte ; « Mes données » : exporter, importer, tout effacer.
 - **Cinq matières** (Informatique pervasive, Théorie des graphes, Modélisation probabiliste, Réseaux, Test logiciel) : flashcards, QCM, résumés par chapitre, annales ; R5 suit l'examen le plus proche ; progrès séparés par matière.
-- **Activités jouables** : flashcards (retournement 3D), QCM corrigé, résumé lu à voix haute (synthèse vocale), annales chronométrées avec brouillon ; « Mes flashcards » pour ajouter les siennes ; écran **Progrès** (par chapitre, scores, cartes à revoir, historique des séances).
+- **Activités jouables** : flashcards (retournement 3D), QCM corrigé, résumé lu à voix haute (synthèse vocale), **annales d'examen** pour les cinq matières (deux sujets avec en-tête et barème, par parties de 20 min sur téléphone, chronomètre, pause et reprise, correction et note sur 20) ; « Mes flashcards » pour ajouter les siennes ; écran **Progrès** (par chapitre, scores, cartes à revoir, historique des séances).
 - **Mes lieux** : maison, campus, bibliothèque, enregistrés par la position ou placés sur une **carte OpenStreetMap** (clic, glisser, recherche d'adresse), rayon réglable ; le lieu est ensuite reconnu tout seul.
 - **Hors ligne** : application installable (service worker), matières et vidéos **téléchargeables** pour réviser sans réseau, « Réessayer » qui vérifie vraiment la connexion.
 - **« Me le rappeler plus tard »** : après le cours, avant le prochain cours ou à une heure choisie ; la nuit (22:00–06:00), « demain 08:00 ». À l'heure dite (horloge simulée comprise, ×60), notification du navigateur et son court, **silencieux en salle de cours et en bibliothèque**, bandeau dans l'application si la notification est refusée. « Reprendre » ramène à la position exacte (« Flashcards · reprise à la carte 4 · 2 à revoir ») ; liste des rappels dans Mon profil. Quand rien ne tient dans le temps restant : rappel après le cours ou micro-activité d'une carte.
@@ -117,7 +122,7 @@ npm start
 
 Puis http://localhost:4200/demo, http://localhost:4200/app et http://localhost:4200/admin.
 
-Tests (Vitest, dont le **tableau de validation du TD 6** : 34 situations rejouées dans toute la chaîne) :
+Tests (Vitest, dont le **tableau de validation du TD 6** : 36 situations rejouées dans toute la chaîne) :
 
 ```bash
 npx ng test --watch=false
