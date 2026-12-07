@@ -27,7 +27,11 @@
       } @else {
         <span class="mono date">AUJOURD'HUI · {{ heure() }}</span>
         @if (configuration().badgeExamen) {
-          <h1>Examen<br />d'informatique<br />pervasive dans</h1>
+          @if (titreMatiere(); as t) {
+            <h1>Examen<br />{{ t }} dans</h1>
+          } @else {
+            <h1>Examen<br />d'informatique<br />pervasive dans</h1>
+          }
         } @else {
           <h1>Vos révisions<br />du jour</h1>
         }
@@ -37,6 +41,12 @@
       <span class="badge-j" [attr.aria-label]="'Examen dans ' + joursExamen() + ' jours'">{{ badge }}</span>
     }
   </div>
+  @if (matieres(); as m) {
+    <p class="matiere-en-cours">
+      <span class="mono code-matiere" aria-hidden="true">{{ m.code }}</span>
+      <span><strong>{{ m.nom }}</strong>{{ m.motif ? ' · ' + m.motif : '' }}</span>
+    </p>
+  }
 
   @if (!soir()) {
     <div class="progression">

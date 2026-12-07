@@ -54,8 +54,9 @@ export interface EnTeteRegles {
   ordre: string[];
 }
 
-export function cartesDuCours(paquet: PaquetFlashcards): CarteEnregistree[] {
-  return paquet.cartes.map((c) => ({ ...c, origine: 'cours', modifieeLe: null }));
+/** Cartes du cours d'une matière, prêtes pour la base ; celles d'Informatique pervasive restent sans matière. */
+export function cartesDuCours(paquet: PaquetFlashcards, matiere: string = MATIERE_PAR_DEFAUT): CarteEnregistree[] {
+  return paquet.cartes.map((c) => ({ ...c, ...(matiere !== MATIERE_PAR_DEFAUT ? { matiere } : {}), origine: 'cours', modifieeLe: null }));
 }
 
 /** Même forme (ordre des champs) que les règles validées ; un fichier que l'éditeur ne sait pas relire reste tel quel. */

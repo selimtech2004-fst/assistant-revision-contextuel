@@ -45,7 +45,7 @@ import { EcranStandard } from '../ecran-standard/ecran-standard';
 import { EcranTemps } from '../ecran-temps/ecran-temps';
 import { EcranTransport } from '../ecran-transport/ecran-transport';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
-import { Annulation, EtatReessai, LIBELLES_ANNULER, affichageBureau, interdictionAudio, retourTemps } from '../presentation';
+import { Annulation, EtatReessai, MatieresEcran, affichageBureau, interdictionAudio, libelleAnnuler, retourTemps } from '../presentation';
 import { SuiviRevision } from '../suivi/suivi-revision';
 import { adaptationsDuTrajet } from '../trajet';
 
@@ -117,6 +117,10 @@ export class EcranEtudiant {
   readonly reessai = input<EtatReessai | null>(null);
   readonly reessayer = output<void>();
   readonly profilEnregistre = output<void>();
+  /** Matières de l'étudiant (/app) : nommées sur l'accueil, choisies dans Activités ; null dans /demo. */
+  readonly matieres = input<MatieresEcran | null>(null);
+  /** Une matière choisie dans Activités ; null : retour à l'examen le plus proche. */
+  readonly choisirMatiere = output<string | null>();
 
   protected readonly etape = this.assistant.etape;
   protected readonly configuration = this.assistant.configuration;
@@ -166,7 +170,7 @@ export class EcranEtudiant {
   protected readonly annulations = computed<Annulation[]>(() =>
     (this.configuration()?.annulables ?? []).map((regle) => {
       const action = this.assistant.regle(regle)?.action ?? null;
-      return { regle, action, texte: (action && LIBELLES_ANNULER[action]) ?? `Annuler ${regle}` };
+      return { regle, action, texte: (action && libelleAnnuler(action, this.catalogue())) ?? `Annuler ${regle}` };
     }),
   );
   protected readonly actionPourquoi = computed(() => {

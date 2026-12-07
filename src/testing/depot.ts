@@ -11,6 +11,7 @@ import matieresJson from '../../public/data/contenus/matieres.json';
 import qcmJson from '../../public/data/contenus/qcm.json';
 
 import { CanalDiffusion } from '../app/donnees/canal';
+import { FICHIERS_CONTENUS } from './contenus';
 import { Depot } from '../app/donnees/depot';
 import { depotEtudiant } from '../app/donnees/fournisseurs';
 import { MoteurMemoire, MoteurStockage } from '../app/donnees/moteur';
@@ -63,4 +64,15 @@ export function servirSuivi(http: HttpTestingController): void {
   for (const r of http.match('data/contenus/flashcards.json')) r.flush(structuredClone(flashcardsJson));
   for (const r of http.match('data/contenus/qcm.json')) r.flush(structuredClone(qcmJson));
   for (const r of http.match('data/contenus/matieres.json')) r.flush(structuredClone(matieresJson));
+}
+
+/**
+ * Répond à toutes les lectures de data/contenus/ (catalogue, cartes, QCM, résumés, annales de chaque matière), dans
+ * n'importe quel ordre : /app lit la base, puis les contenus de la matière en cours. Un fichier inconnu reste en attente.
+ */
+export function servirContenus(http: HttpTestingController): void {
+  const fichier = (url: string) => (url.startsWith('data/contenus/') ? url.slice('data/contenus/'.length) : '');
+  for (const r of http.match((req) => fichier(req.url) in FICHIERS_CONTENUS)) {
+    r.flush(structuredClone(FICHIERS_CONTENUS[fichier(r.request.url)]) as object);
+  }
 }

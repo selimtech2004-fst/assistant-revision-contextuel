@@ -1,16 +1,25 @@
 import s1Json from '../../../public/data/scenarios/scenario_s1_trajet.json';
 import s4Json from '../../../public/data/scenarios/scenario_s4_erreurs.json';
 
+import matieresJson from '../../../public/data/contenus/matieres.json';
+import catalogueReseaux from '../../../public/data/contenus/reseaux/activites.json';
+
 import { donneesCatalogue, donneesRegles } from '../../testing/fabriques';
+import { matiereEnCours } from '../context/sources/matieres';
 import { rejouerScenario } from '../engine/verification';
-import { EtapeAssistant, Scenario } from '../modele';
+import { CatalogueActivites, EtapeAssistant, ListeMatieres, Scenario } from '../modele';
 import {
   activitesEcran,
   confiance,
+  echeanceExamen,
+  examenDe,
   interdictionAudio,
+  libelleAnnuler,
   ligneTransport,
   progression,
+  presenterMatieres,
   pucesContexte,
+  questionPourquoi,
   sousTitre,
   titreCourt,
 } from './presentation';
@@ -65,5 +74,58 @@ describe('données d’affichage des écrans de l’étudiant', () => {
     const x = activitesEcran(a('08:48'), donneesCatalogue());
     expect(x.classement.filter((y) => y.horsLigne).map((y) => y.id)).toEqual(['annales-2025', 'audio-ch8']);
     expect(x.classement.find((y) => y.id === 'audio-ch8')?.raisons).toContain('hors ligne');
+  });
+});
+
+describe('matières de /app : accueil et Activités', () => {
+  const liste = (matieresJson as ListeMatieres).matieres;
+  const suivies = (...ids: string[]) => ids.map((id) => liste.find((m) => m.id === id)!);
+  const lundi = new Date(2026, 11, 7, 8, 30);
+
+  it('« Examen de réseaux dans », « Examen d’informatique pervasive dans »', () => {
+    expect(examenDe('Réseaux')).toBe('de réseaux');
+    expect(examenDe('Informatique pervasive')).toBe('d’informatique pervasive');
+    expect(examenDe('Théorie des graphes')).toBe('de théorie des graphes');
+    expect(examenDe('Modélisation probabiliste')).toBe('de modélisation probabiliste');
+  });
+
+  it('échéance de chaque matière : J-n, aujourd’hui, passé, pas de date (même à plus de 400 jours)', () => {
+    expect(echeanceExamen('2026-12-10', lundi)).toBe('J-3');
+    expect(echeanceExamen('2026-12-07', lundi)).toBe('examen aujourd’hui');
+    expect(echeanceExamen('2026-12-01', lundi)).toBe('examen passé');
+    expect(echeanceExamen(undefined, lundi)).toBe('pas de date');
+    expect(echeanceExamen('2028-06-01', lundi)).toBe('J-542');
+  });
+
+  it('R5 suit l’examen le plus proche, et l’accueil dit pourquoi cette matière', () => {
+    const profil = { matieres: ['pervasive', 'reseaux', 'graphes'], examens: { pervasive: '2026-12-18', reseaux: '2026-12-10' } };
+    const proche = presenterMatieres(matiereEnCours(profil, null, lundi), suivies(...profil.matieres), profil.examens, lundi);
+    expect(proche).toEqual({
+      courante: 'reseaux',
+      nom: 'Réseaux',
+      code: 'RX',
+      motif: 'examen le plus proche de vos 3 matières',
+      choisie: false,
+      suivies: [
+        { id: 'pervasive', nom: 'Informatique pervasive', code: 'IP', echeance: 'J-11' },
+        { id: 'reseaux', nom: 'Réseaux', code: 'RX', echeance: 'J-3' },
+        { id: 'graphes', nom: 'Théorie des graphes', code: 'TG', echeance: 'pas de date' },
+      ],
+    });
+    const choisie = presenterMatieres(matiereEnCours(profil, 'graphes', lundi), suivies(...profil.matieres), profil.examens, lundi);
+    expect([choisie.courante, choisie.motif, choisie.choisie]).toEqual(['graphes', 'choisie dans Activités', true]);
+    const sansDate = presenterMatieres(matiereEnCours({ ...profil, examens: {} }, null, lundi), suivies(...profil.matieres), {}, lundi);
+    expect([sansDate.courante, sansDate.motif]).toEqual(['pervasive', 'aucune date d’examen : la première de vos matières']);
+    const seule = presenterMatieres(matiereEnCours({ matieres: ['reseaux'], examens: {} }, null, lundi), suivies('reseaux'), {}, lundi);
+    expect(seule.motif).toBeNull();
+  });
+
+  it('R5 dans une matière sans annales : le QCM est en tête, Annuler et Pourquoi le disent', () => {
+    const reseaux = catalogueReseaux as CatalogueActivites;
+    expect(libelleAnnuler('annales-en-tete', donneesCatalogue())).toBe('Ne plus mettre les annales en tête');
+    expect(libelleAnnuler('annales-en-tete', reseaux)).toBe('Ne plus mettre le QCM en tête');
+    expect(questionPourquoi('annales-en-tete', donneesCatalogue())).toBe('Pourquoi les annales en tête ?');
+    expect(questionPourquoi('annales-en-tete', reseaux)).toBe('Pourquoi le QCM en tête ?');
+    expect(libelleAnnuler('mode-transport', reseaux)).toBe('Affichage standard');
   });
 });

@@ -2,11 +2,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import matieresJson from '../../../../public/data/contenus/matieres.json';
+import catalogueReseaux from '../../../../public/data/contenus/reseaux/activites.json';
 import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
 
 import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
 import { FauxNavigateur } from '../../../testing/faux-navigateur';
-import { fournirDepot, servirSuivi } from '../../../testing/depot';
+import { fournirDepot, servirContenus } from '../../../testing/depot';
 import { HorlogeApplication } from '../../context/horloge-application';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
 import { NAVIGATEUR } from '../../context/sources/navigateur';
@@ -15,7 +17,8 @@ import { Depot } from '../../donnees/depot';
 import { MoteurMemoire } from '../../donnees/moteur';
 import { RefusSauvegarde } from '../../donnees/sauvegarde';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
-import { Scenario } from '../../modele';
+import { CatalogueActivites, ListeMatieres, MATIERE_PERVASIVE, Scenario } from '../../modele';
+import { ContenusRevision } from '../contenus-revision';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
 import { DonneesEtudiant, nomSauvegarde } from './donnees-etudiant';
 import { SuiviRevision, erreursCarte } from './suivi-revision';
@@ -29,7 +32,7 @@ describe('SuiviRevision : cartes, résultats et séances dans la base locale', (
 
   /** Répond aux lectures de public/data (copie de départ de la base, questions du QCM, règles). */
   const servir = () => {
-    servirSuivi(http);
+    servirContenus(http);
     for (const r of http.match('data/rules.json')) r.flush(donneesRegles());
   };
   const creer = async (moteur = new MoteurMemoire()) => {
@@ -169,6 +172,57 @@ describe('SuiviRevision : cartes, résultats et séances dans la base locale', (
     expect(suivi.sessions()).toEqual([]);
     await suivi.terminerLecture('Écoute du résumé · ch. 8', true, 2, debut);
     expect(suivi.sessions()[0]).toMatchObject({ activite: 'audio', resultat: '2 pages écoutées' });
+  });
+
+  it('cartes, résultats, séances et progrès séparés par matière ; rien n’est perdu en revenant', async () => {
+    await creer();
+    const contenus = TestBed.inject(ContenusRevision);
+    const assistant = TestBed.inject(AdaptationService);
+    const reseaux = (matieresJson as ListeMatieres).matieres.find((m) => m.id === 'reseaux')!;
+    const ouvrir = async (matiere: typeof reseaux, catalogue: CatalogueActivites) => {
+      await attendre(suivi.ajouterCartesDuCours(matiere));
+      contenus.choisirMatiere(matiere);
+      assistant.configurer(donneesRegles(), catalogue);
+      await vi.waitFor(() => {
+        servir();
+        expect(contenus.qcm()).not.toBeNull();
+      });
+    };
+    await suivi.repondreCarte('fc-10', true);
+    await suivi.terminerLecture('Résumé · ch. 8', false, 2, navigateur.maintenant());
+    expect(suivi.progres().global).toBeGreaterThan(0);
+
+    await ouvrir(reseaux, catalogueReseaux as CatalogueActivites);
+    expect(suivi.matiere()).toBe('reseaux');
+    expect(suivi.cartes().map((c) => c.id)).toEqual(['rx-01', 'rx-02', 'rx-03', 'rx-04', 'rx-05', 'rx-06', 'rx-07', 'rx-08', 'rx-09', 'rx-10']);
+    expect(contenus.qcm()!.questions[0].id).toBe('rx-q01');
+    expect(suivi.sessions()).toEqual([]);
+    expect(suivi.progres().global).toBe(0);
+    expect(suivi.progres().chapitres.map((c) => c.titre)).toEqual(
+      (catalogueReseaux as CatalogueActivites).chapitres.map((c) => c.titre),
+    );
+    await suivi.repondreCarte('rx-01', true);
+    await suivi.terminerQcm('QCM · réseaux', false, [{ question: 'rx-q01', chapitre: 1, juste: true }], navigateur.maintenant());
+    const ajoutee = await suivi.ajouterCarte({ chapitre: 2, question: 'Port de HTTPS ?', reponse: '443', exemple: '' });
+    expect(suivi.mesCartes().map((c) => c.id)).toEqual([ajoutee.id]);
+    expect(suivi.sessions().map((s) => s.matiere)).toEqual(['reseaux']);
+    expect(suivi.progres().chapitres[0].maitrises).toBe(2);
+
+    await ouvrir(MATIERE_PERVASIVE, donneesCatalogue());
+    expect(suivi.cartes()).toHaveLength(10);
+    expect(suivi.cartes().every((c) => c.id.startsWith('fc-'))).toBe(true);
+    expect(suivi.mesCartes()).toEqual([]);
+    expect(suivi.sessions().map((s) => s.titre)).toEqual(['Résumé · ch. 8']);
+    expect(suivi.resultatsQcm()).toEqual([]);
+    expect(suivi.progres().chapitres.find((c) => c.numero === 12)!.pourcentage).toBe(100);
+
+    // Dans la base : tout est gardé, chaque élément avec sa matière.
+    const depot = TestBed.inject(Depot);
+    expect((await depot.flashcards.lister()).filter((c) => c.matiere === 'reseaux')).toHaveLength(11);
+    expect((await depot.resultatsQcm.lister()).map((r) => r.matiere)).toEqual(['reseaux']);
+    // Une deuxième ouverture n'ajoute rien.
+    await attendre(suivi.ajouterCartesDuCours(reseaux));
+    expect(await depot.flashcards.lister()).toHaveLength(21);
   });
 
   describe('Mes données : exporter, importer, tout effacer', () => {

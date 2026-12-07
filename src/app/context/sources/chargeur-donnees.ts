@@ -12,6 +12,7 @@ import {
   CatalogueActivites,
   FichierRegles,
   ListeMatieres,
+  MATIERE_PERVASIVE,
   Matiere,
   PaquetFlashcards,
   PaquetQcm,
@@ -20,6 +21,12 @@ import {
   Scenario,
   SujetAnnales,
 } from '../../modele';
+
+/** « reseaux/qcm.json » → « contenus/reseaux/qcm.json » ; refuse tout chemin qui sortirait de contenus/. */
+export function cheminContenu(fichier: string): string {
+  if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*\.json$/.test(fichier)) throw new Error(`Fichier de contenu invalide : « ${fichier} »`);
+  return `contenus/${fichier}`;
+}
 
 @Injectable({ providedIn: 'root' })
 export class ChargeurDonnees {
@@ -59,24 +66,25 @@ export class ChargeurDonnees {
     return liste.matieres;
   }
 
-  catalogue(): Promise<CatalogueActivites> {
-    return this.lire('contenus/activites.json');
+  /** Fichiers d'une matière (matieres.json) ; sans argument, ceux d'Informatique pervasive. */
+  catalogue(fichier = MATIERE_PERVASIVE.fichiers.activites): Promise<CatalogueActivites> {
+    return this.lire(cheminContenu(fichier));
   }
 
-  flashcards(): Promise<PaquetFlashcards> {
-    return this.lireUneFois('contenus/flashcards.json');
+  flashcards(fichier = MATIERE_PERVASIVE.fichiers.flashcards): Promise<PaquetFlashcards> {
+    return this.lireUneFois(cheminContenu(fichier));
   }
 
-  annales(): Promise<SujetAnnales> {
-    return this.lire('contenus/annales.json');
+  annales(fichier = MATIERE_PERVASIVE.fichiers.annales!): Promise<SujetAnnales> {
+    return this.lire(cheminContenu(fichier));
   }
 
-  resumes(): Promise<Resume[]> {
-    return this.lire('contenus/resumes.json');
+  resumes(fichier = MATIERE_PERVASIVE.fichiers.resumes): Promise<Resume[]> {
+    return this.lire(cheminContenu(fichier));
   }
 
-  qcm(): Promise<PaquetQcm> {
-    return this.lire('contenus/qcm.json');
+  qcm(fichier = MATIERE_PERVASIVE.fichiers.qcm): Promise<PaquetQcm> {
+    return this.lire(cheminContenu(fichier));
   }
 
   private lireUneFois<T>(chemin: string): Promise<T> {

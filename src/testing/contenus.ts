@@ -1,0 +1,49 @@
+/** Contenus des 5 matières tels que l'application les lit (public/data/contenus), par chemin relatif à data/contenus/. */
+
+import activitesIp from '../../public/data/contenus/activites.json';
+import annalesIp from '../../public/data/contenus/annales.json';
+import flashcardsIp from '../../public/data/contenus/flashcards.json';
+import matieres from '../../public/data/contenus/matieres.json';
+import qcmIp from '../../public/data/contenus/qcm.json';
+import resumesIp from '../../public/data/contenus/resumes.json';
+import activitesTg from '../../public/data/contenus/graphes/activites.json';
+import flashcardsTg from '../../public/data/contenus/graphes/flashcards.json';
+import qcmTg from '../../public/data/contenus/graphes/qcm.json';
+import resumesTg from '../../public/data/contenus/graphes/resumes.json';
+import activitesMp from '../../public/data/contenus/probabilites/activites.json';
+import flashcardsMp from '../../public/data/contenus/probabilites/flashcards.json';
+import qcmMp from '../../public/data/contenus/probabilites/qcm.json';
+import resumesMp from '../../public/data/contenus/probabilites/resumes.json';
+import activitesRx from '../../public/data/contenus/reseaux/activites.json';
+import flashcardsRx from '../../public/data/contenus/reseaux/flashcards.json';
+import qcmRx from '../../public/data/contenus/reseaux/qcm.json';
+import resumesRx from '../../public/data/contenus/reseaux/resumes.json';
+import activitesTl from '../../public/data/contenus/test-logiciel/activites.json';
+import flashcardsTl from '../../public/data/contenus/test-logiciel/flashcards.json';
+import qcmTl from '../../public/data/contenus/test-logiciel/qcm.json';
+import resumesTl from '../../public/data/contenus/test-logiciel/resumes.json';
+
+export const FICHIERS_CONTENUS: Readonly<Record<string, unknown>> = {
+  'matieres.json': matieres,
+  'activites.json': activitesIp,
+  'annales.json': annalesIp,
+  'flashcards.json': flashcardsIp,
+  'qcm.json': qcmIp,
+  'resumes.json': resumesIp,
+  'graphes/activites.json': activitesTg,
+  'graphes/flashcards.json': flashcardsTg,
+  'graphes/qcm.json': qcmTg,
+  'graphes/resumes.json': resumesTg,
+  'probabilites/activites.json': activitesMp,
+  'probabilites/flashcards.json': flashcardsMp,
+  'probabilites/qcm.json': qcmMp,
+  'probabilites/resumes.json': resumesMp,
+  'reseaux/activites.json': activitesRx,
+  'reseaux/flashcards.json': flashcardsRx,
+  'reseaux/qcm.json': qcmRx,
+  'reseaux/resumes.json': resumesRx,
+  'test-logiciel/activites.json': activitesTl,
+  'test-logiciel/flashcards.json': flashcardsTl,
+  'test-logiciel/qcm.json': qcmTl,
+  'test-logiciel/resumes.json': resumesTl,
+};

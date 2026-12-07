@@ -9,11 +9,14 @@ import {
   LIBELLES_LIEUX,
   LIBELLES_RESEAUX,
   Lieu,
+  Matiere,
   Reseau,
   ScoreActivite,
   TypeActivite,
   nombre,
 } from '../modele';
+import { MatiereEnCours } from '../context/sources/matieres';
+import { ecartJours } from '../context/sources/releve-navigateur';
 import { estRaisonAudio } from '../engine/rules-engine/moteur-regles';
 
 export interface ActiviteAffichee {
@@ -157,6 +160,18 @@ export const QUESTIONS_POURQUOI: Record<Action, string> = {
   'affichage-complet': "Pourquoi l'affichage complet ?",
 };
 
+/** R5 sans annales dans la matière (réseaux, graphes…) : le QCM est mis en tête, les libellés le disent. */
+const r5SansAnnales = (action: Action, catalogue: CatalogueActivites | null) =>
+  action === 'annales-en-tete' && !!catalogue && !catalogue.activites.some((a) => a.type === 'annales');
+
+export function libelleAnnuler(action: Action, catalogue: CatalogueActivites | null): string | undefined {
+  return r5SansAnnales(action, catalogue) ? 'Ne plus mettre le QCM en tête' : LIBELLES_ANNULER[action];
+}
+
+export function questionPourquoi(action: Action, catalogue: CatalogueActivites | null): string {
+  return r5SansAnnales(action, catalogue) ? 'Pourquoi le QCM en tête ?' : QUESTIONS_POURQUOI[action];
+}
+
 export interface PuceContexte {
   texte: string;
   icone: 'maison' | 'bus' | 'lieu' | 'aucune';
@@ -250,4 +265,66 @@ export function retourTemps(avant: EtapeAssistant | null, apres: EtapeAssistant,
     suites.push(`${nouvelles} activité${s} trop longue${s} mise${s} de côté`);
   }
   return `${debut} : ${suites.join(' · ')}.`;
+}
+
+/** Une matière suivie, pour le choix de la matière dans Activités. */
+export interface MatiereSuivieEcran {
+  id: string;
+  nom: string;
+  code: string;
+  /** « J-3 », « examen aujourd’hui », « pas de date », « examen passé ». */
+  echeance: string;
+}
+
+/** Matières de /app, pour l'accueil (« Réseaux · examen le plus proche de vos 3 matières ») et Activités ; null dans /demo. */
+export interface MatieresEcran {
+  courante: string;
+  nom: string;
+  code: string;
+  /** Pourquoi cette matière : « examen le plus proche de vos 3 matières », « choisie dans Activités » ; null s'il n'y a rien à dire. */
+  motif: string | null;
+  /** Choisie dans Activités (on peut revenir à l'examen le plus proche). */
+  choisie: boolean;
+  suivies: MatiereSuivieEcran[];
+}
+
+/** « de réseaux », « d’informatique pervasive » (titre de l'accueil : « Examen de réseaux dans »). */
+export function examenDe(nom: string): string {
+  const bas = nom.charAt(0).toLocaleLowerCase('fr') + nom.slice(1);
+  return /^[aeiouyéèêàâîïôû]/i.test(bas) ? `d’${bas}` : `de ${bas}`;
+}
+
+/** Échéance d'une date d'examen : « J-3 », « examen aujourd’hui », « examen passé », « pas de date ». */
+export function echeanceExamen(date: string | undefined, maintenant: Date): string {
+  const jours = date ? ecartJours(date, maintenant) : NaN;
+  if (Number.isNaN(jours)) return 'pas de date';
+  if (jours < 0) return 'examen passé';
+  return jours === 0 ? 'examen aujourd’hui' : `J-${jours}`;
+}
+
+/** Matière en cours et matières suivies, avec leur échéance. */
+export function presenterMatieres(
+  enCours: MatiereEnCours,
+  suivies: readonly Matiere[],
+  examens: Readonly<Record<string, string>>,
+  maintenant: Date,
+): MatieresEcran {
+  const courante = suivies.find((m) => m.id === enCours.id) ?? suivies[0];
+  const n = suivies.length;
+  const motif =
+    enCours.raison === 'choisie'
+      ? 'choisie dans Activités'
+      : n < 2
+        ? null
+        : enCours.raison === 'examen-proche'
+          ? `examen le plus proche de vos ${n} matières`
+          : 'aucune date d’examen : la première de vos matières';
+  return {
+    courante: enCours.id,
+    nom: courante?.nom ?? enCours.id,
+    code: courante?.code ?? '',
+    motif,
+    choisie: enCours.raison === 'choisie',
+    suivies: suivies.map((m) => ({ id: m.id, nom: m.nom, code: m.code, echeance: echeanceExamen(examens[m.id], maintenant) })),
+  };
 }

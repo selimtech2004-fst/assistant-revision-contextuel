@@ -7,6 +7,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 
 import { CarteEnregistree, CatalogueActivites } from '../../modele';
+import { ContenusRevision } from '../contenus-revision';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
 import { Icone } from '../icone/icone';
 import { BrouillonCarte, LONGUEUR_MAX_CARTE, SuiviRevision, erreursCarte } from '../suivi/suivi-revision';
@@ -22,6 +23,9 @@ const VIDE = { question: '', reponse: '', exemple: '' };
 })
 export class EcranMesCartes {
   protected readonly suivi = inject(SuiviRevision);
+  private readonly contenus = inject(ContenusRevision);
+  /** Cartes de la matière en cours : son nom est dans l'en-tête. */
+  protected readonly matiere = computed(() => this.contenus.matiere().nom.toLocaleUpperCase('fr'));
   private readonly seance = inject(SeanceFlashcards);
   private readonly injector = inject(Injector);
 

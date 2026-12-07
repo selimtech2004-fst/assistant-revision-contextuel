@@ -1,11 +1,18 @@
 <ul class="matieres" [attr.aria-label]="resume()">
   @for (m of lignes(); track m.id) {
     <li class="matiere" [class.suivie]="m.suivie">
-      <button type="button" class="bascule" [attr.aria-pressed]="m.suivie" (click)="basculer(m.id)">
+      <button
+        type="button"
+        class="bascule"
+        [attr.aria-pressed]="m.suivie"
+        [attr.aria-label]="m.nom"
+        [attr.aria-describedby]="'description-' + m.id"
+        (click)="basculer(m.id)"
+      >
         <span class="code mono" aria-hidden="true">{{ m.code }}</span>
         <span class="textes">
           <span class="nom">{{ m.nom }}</span>
-          <span class="description">{{ m.description }}</span>
+          <span class="description" [id]="'description-' + m.id">{{ m.description }}</span>
         </span>
         <span class="case" aria-hidden="true">
           @if (m.suivie) {
@@ -20,7 +27,7 @@
             class="mono"
             type="date"
             [attr.name]="'examen-' + m.id"
-            [attr.aria-label]="'Date de l’examen de ' + m.nom"
+            [attr.aria-label]="'Date de l’examen ' + m.examenDe"
             [min]="aujourdhui()"
             [value]="m.date"
             (input)="dater(m.id, $any($event.target).value)"

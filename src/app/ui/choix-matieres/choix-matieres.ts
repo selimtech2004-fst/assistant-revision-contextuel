@@ -10,6 +10,7 @@ import { Matiere } from '../../modele';
 import { estDate } from '../../context/sources/profil-etudiant';
 import { joursJusqua } from '../../context/sources/releve-navigateur';
 import { Icone } from '../icone/icone';
+import { examenDe } from '../presentation';
 
 /** « J-3 », « aujourd'hui », « demain » sous la date choisie. */
 export function texteEcheance(date: string, maintenant: Date): string | null {
@@ -48,7 +49,13 @@ export class ChoixMatieres {
     const examens = this.examens();
     return this.liste().map((m) => {
       const date = examens[m.id] ?? '';
-      return { ...m, suivie: suivies.includes(m.id), date, echeance: date ? texteEcheance(date, this.maintenant()) : null };
+      return {
+        ...m,
+        suivie: suivies.includes(m.id),
+        date,
+        echeance: date ? texteEcheance(date, this.maintenant()) : null,
+        examenDe: examenDe(m.nom),
+      };
     });
   });
   protected readonly resume = computed(() => {

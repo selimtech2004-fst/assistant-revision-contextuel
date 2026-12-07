@@ -233,12 +233,17 @@ export function dateLocale(d: Date): string {
 
 /** Jours entiers entre aujourd'hui et la date (« AAAA-MM-JJ ») ; null si elle est passée ou à plus d'un an. */
 export function joursJusqua(date: string, maintenant: Date): number | null {
+  const jours = ecartJours(date, maintenant);
+  return jours >= 0 && jours <= PLAGES.examenJours.max ? jours : null;
+}
+
+/** Jours entre aujourd'hui et une date « AAAA-MM-JJ », négatif si elle est passée (NaN si elle est illisible). */
+export function ecartJours(date: string, maintenant: Date): number {
   const [a, m, j] = date.split('-').map(Number);
   const cible = new Date(a, m - 1, j).getTime();
   const aujourdhui = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate()).getTime();
   // Arrondi : un passage à l'heure d'été ne fait pas perdre un jour.
-  const jours = Math.round((cible - aujourdhui) / 86_400_000);
-  return jours >= 0 && jours <= PLAGES.examenJours.max ? jours : null;
+  return Math.round((cible - aujourdhui) / 86_400_000);
 }
 
 /**

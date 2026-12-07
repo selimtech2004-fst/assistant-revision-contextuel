@@ -1,0 +1,62 @@
+[
+  {
+    "activite": "audio-probabilites",
+    "titre": "Chaînes de Markov à temps discret",
+    "chapitre": 1,
+    "idees": [
+      "Propriété de Markov : le futur ne dépend du passé que par le présent.",
+      "Matrice de transition P : coefficients positifs, chaque ligne somme à 1.",
+      "Loi de Xₙ : μ₀ Pⁿ ; probabilités en n pas : Pⁿ."
+    ],
+    "paragraphes": [
+      "Une chaîne de Markov (Xₙ) sur un ensemble d'états fini ou dénombrable vérifie P(Xₙ₊₁ = j | Xₙ = i, Xₙ₋₁, …, X₀) = P(Xₙ₊₁ = j | Xₙ = i). Elle est homogène si cette probabilité, notée p(i, j), ne dépend pas de n. On la représente par sa matrice de transition P, dont chaque ligne est une loi de probabilité, ou par un graphe orienté pondéré.",
+      "Les équations de Chapman-Kolmogorov donnent les transitions en plusieurs pas : P^(m+n) = P^m P^n, donc P(Xₙ = j | X₀ = i) = (Pⁿ)ᵢⱼ. Si la loi initiale est le vecteur ligne μ₀, la loi de Xₙ est μ₀ Pⁿ.",
+      "Pour un état absorbant ou un ensemble d'états cibles, on calcule les probabilités d'absorption et les temps moyens d'atteinte par analyse au premier pas : on conditionne par la première transition, ce qui donne un système linéaire. Exemple classique : la ruine du joueur, dont la fortune monte ou descend d'une unité jusqu'à 0 ou N."
+    ]
+  },
+  {
+    "activite": "resume-probabilites",
+    "titre": "Classification et régime stationnaire",
+    "chapitre": 2,
+    "idees": [
+      "Classes de communication ; une chaîne irréductible n'en a qu'une.",
+      "Récurrence, transience et période sont des propriétés de classe.",
+      "Chaîne ergodique (irréductible, apériodique, récurrente positive) : Xₙ converge en loi vers π, avec π P = π."
+    ],
+    "paragraphes": [
+      "L'état j est accessible depuis i si (Pⁿ)ᵢⱼ > 0 pour un certain n ; i et j communiquent si chacun est accessible depuis l'autre. Cette relation partage les états en classes, et une chaîne irréductible n'en a qu'une. Un état est récurrent si l'on y revient presque sûrement, transitoire sinon, et récurrent positif si le temps moyen de retour est fini. Dans une classe, tous les états ont la même nature et la même période, le pgcd des longueurs des chemins de retour.",
+      "Une loi stationnaire est une loi π telle que π P = π. Une chaîne irréductible récurrente positive en a une seule, et πᵢ = 1 / mᵢ, où mᵢ est le temps moyen de retour en i. Toute chaîne irréductible sur un ensemble fini d'états est récurrente positive.",
+      "Si la chaîne est de plus apériodique, la loi de Xₙ converge vers π quelle que soit la loi initiale. Le théorème ergodique ajoute que la proportion du temps passé en i tend presque sûrement vers πᵢ. Une chaîne réversible vérifie l'équilibre détaillé πᵢ p(i, j) = πⱼ p(j, i), qui suffit à trouver π."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Processus de Poisson",
+    "chapitre": 3,
+    "idees": [
+      "N(t) suit une loi de Poisson de paramètre λt ; accroissements indépendants et stationnaires.",
+      "Durées entre événements : exponentielles de paramètre λ, sans mémoire.",
+      "Superposition : les intensités s'ajoutent ; amincissement : intensité pλ."
+    ],
+    "paragraphes": [
+      "Un processus de Poisson d'intensité λ compte des événements qui surviennent au hasard dans le temps : N(0) = 0, les nombres d'événements sur des intervalles disjoints sont indépendants, et N(t + s) − N(s) suit une loi de Poisson de paramètre λt, soit P(N = k) = e^(−λt) (λt)ᵏ / k!. Sa moyenne et sa variance valent λt.",
+      "Les durées entre deux événements successifs sont indépendantes et de loi exponentielle de paramètre λ, de moyenne 1/λ : P(T > t) = e^(−λt). Cette loi est sans mémoire, P(T > s + t | T > s) = P(T > t), et c'est la seule loi continue qui le soit. La date du n-ième événement suit une loi Gamma de paramètres n et λ.",
+      "Superposer deux processus de Poisson indépendants d'intensités λ₁ et λ₂ donne un processus de Poisson d'intensité λ₁ + λ₂, et le prochain événement vient du premier avec la probabilité λ₁ / (λ₁ + λ₂). Garder chaque événement avec la probabilité p, indépendamment, donne un processus de Poisson d'intensité pλ. Sachant N(t) = n, les dates des n événements sont distribuées comme n points uniformes sur [0, t], rangés dans l'ordre."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Temps continu et files d'attente",
+    "chapitre": 4,
+    "idees": [
+      "Générateur Q : taux de saut hors diagonale, lignes de somme nulle ; π Q = 0.",
+      "Naissance et mort : πₙ λₙ = πₙ₊₁ μₙ₊₁.",
+      "M/M/1 stable si ρ = λ/μ < 1 : L = ρ / (1 − ρ), W = 1 / (μ − λ), et L = λW (Little)."
+    ],
+    "paragraphes": [
+      "Une chaîne de Markov à temps continu reste dans l'état i une durée exponentielle de paramètre qᵢ, puis saute vers j avec la probabilité q(i, j) / qᵢ. Son générateur Q porte les taux q(i, j) hors de la diagonale et −qᵢ sur la diagonale, de sorte que chaque ligne somme à 0 ; les probabilités de transition vérifient P'(t) = P(t) Q. Une loi stationnaire résout π Q = 0 avec Σ πᵢ = 1.",
+      "Un processus de naissance et de mort ne fait que des sauts de +1, au taux λₙ, ou de −1, au taux μₙ. L'équilibre de chaque coupe donne πₙ λₙ = πₙ₊₁ μₙ₊₁, d'où πₙ = π₀ (λ₀ ⋯ λₙ₋₁) / (μ₁ ⋯ μₙ), et π₀ se trouve en normalisant. Les files d'attente markoviennes en sont des cas particuliers.",
+      "Dans la file M/M/1, les arrivées forment un processus de Poisson de taux λ, les services sont exponentiels de taux μ et il y a un seul serveur. Elle est stable si ρ = λ/μ < 1 ; le nombre de clients suit alors la loi géométrique πₙ = (1 − ρ) ρⁿ, avec L = ρ / (1 − ρ) et W = 1 / (μ − λ). La loi de Little, L = λW, vaut pour tout système stable, quelles que soient les lois d'arrivée et de service."
+    ]
+  }
+]

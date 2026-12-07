@@ -1,0 +1,71 @@
+{
+  "chapitres": [
+    {
+      "numero": 1,
+      "titre": "Architecture en couches",
+      "progression": 0
+    },
+    {
+      "numero": 2,
+      "titre": "IP, adressage et routage",
+      "progression": 0
+    },
+    {
+      "numero": 3,
+      "titre": "Transport : UDP et TCP",
+      "progression": 0
+    },
+    {
+      "numero": 4,
+      "titre": "Contrôle de congestion et performance",
+      "progression": 0
+    }
+  ],
+  "activites": [
+    {
+      "id": "qcm-reseaux",
+      "type": "qcm",
+      "titre": "QCM · réseaux",
+      "chapitre": null,
+      "dureeMin": 15,
+      "detail": "10 questions",
+      "enLigne": false,
+      "audio": false,
+      "versionCourte": {
+        "titre": "QCM rapide",
+        "dureeMin": 5,
+        "detail": "5 questions"
+      }
+    },
+    {
+      "id": "flashcards-reseaux",
+      "type": "flashcards",
+      "titre": "Flashcards · réseaux",
+      "chapitre": null,
+      "dureeMin": 10,
+      "detail": "10 cartes",
+      "enLigne": false,
+      "audio": false
+    },
+    {
+      "id": "audio-reseaux",
+      "type": "audio",
+      "titre": "Résumé audio · architecture en couches",
+      "chapitre": 1,
+      "dureeMin": 12,
+      "detail": "voix du navigateur · casque conseillé",
+      "enLigne": true,
+      "audio": true
+    },
+    {
+      "id": "resume-reseaux",
+      "type": "resume",
+      "titre": "Résumé express · IP, adressage et routage",
+      "chapitre": 2,
+      "dureeMin": 10,
+      "detail": "3 idées à relire",
+      "enLigne": false,
+      "audio": false
+    }
+  ]
+}

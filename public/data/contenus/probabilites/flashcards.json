@@ -1,0 +1,75 @@
+{
+  "activite": "flashcards-probabilites",
+  "cartes": [
+    {
+      "id": "mp-01",
+      "chapitre": 1,
+      "question": "Qu'est-ce que la propriété de Markov ?",
+      "reponse": "Sachant le présent, le futur est indépendant du passé : P(Xₙ₊₁ = j | Xₙ = i, Xₙ₋₁, …, X₀) = P(Xₙ₊₁ = j | Xₙ = i).",
+      "exemple": "Chaîne homogène : cette probabilité p(i, j) ne dépend pas de n."
+    },
+    {
+      "id": "mp-02",
+      "chapitre": 1,
+      "question": "Que donne la puissance Pⁿ de la matrice de transition ?",
+      "reponse": "Les probabilités de transition en n pas : P(Xₙ = j | X₀ = i) = (Pⁿ)ᵢⱼ (équations de Chapman-Kolmogorov).",
+      "exemple": "Loi de Xₙ : μₙ = μ₀ Pⁿ, avec μ₀ en vecteur ligne."
+    },
+    {
+      "id": "mp-03",
+      "chapitre": 2,
+      "question": "Quand dit-on qu'un état est récurrent ?",
+      "reponse": "Quand, parti de cet état, on y revient presque sûrement ; sinon il est transitoire. C'est une propriété de classe.",
+      "exemple": "Chaîne finie irréductible : tous les états sont récurrents positifs."
+    },
+    {
+      "id": "mp-04",
+      "chapitre": 2,
+      "question": "Qu'est-ce qu'une loi stationnaire ?",
+      "reponse": "Une loi de probabilité π telle que π P = π : si X₀ suit π, chaque Xₙ suit π.",
+      "exemple": "Chaîne irréductible récurrente positive : π est unique et πᵢ = 1 / (temps moyen de retour en i)."
+    },
+    {
+      "id": "mp-05",
+      "chapitre": 2,
+      "question": "Quand la loi de Xₙ converge-t-elle vers π, quelle que soit la loi initiale ?",
+      "reponse": "Quand la chaîne est irréductible, apériodique et récurrente positive (ergodique) : P(Xₙ = j) → πⱼ.",
+      "exemple": "Une chaîne de période 2 oscille et ne converge pas."
+    },
+    {
+      "id": "mp-06",
+      "chapitre": 3,
+      "question": "Quelle loi suivent les durées entre deux événements d'un processus de Poisson d'intensité λ ?",
+      "reponse": "Des lois exponentielles de paramètre λ, indépendantes, de moyenne 1/λ.",
+      "exemple": "λ = 6 arrivées par heure : 10 min en moyenne entre deux arrivées."
+    },
+    {
+      "id": "mp-07",
+      "chapitre": 3,
+      "question": "Combien d'événements un processus de Poisson d'intensité λ compte-t-il sur une durée t ?",
+      "reponse": "Un nombre de loi de Poisson de paramètre λt : P(N = k) = e^(−λt) (λt)ᵏ / k!. Sur des intervalles disjoints, les nombres sont indépendants.",
+      "exemple": "λ = 2 par minute, t = 3 min : 6 événements en moyenne."
+    },
+    {
+      "id": "mp-08",
+      "chapitre": 3,
+      "question": "Que signifie « la loi exponentielle est sans mémoire » ?",
+      "reponse": "P(T > s + t | T > s) = P(T > t) : avoir déjà attendu s ne change pas la loi de l'attente restante.",
+      "exemple": "Seule loi continue sans mémoire ; en discret, c'est la loi géométrique."
+    },
+    {
+      "id": "mp-09",
+      "chapitre": 4,
+      "question": "Que dit la loi de Little ?",
+      "reponse": "En régime stationnaire, L = λW : le nombre moyen de clients dans le système égale le débit d'arrivée fois le temps moyen de séjour.",
+      "exemple": "λ = 4 clients par minute, W = 2 min : L = 8 clients en moyenne."
+    },
+    {
+      "id": "mp-10",
+      "chapitre": 4,
+      "question": "Quand une file M/M/1 est-elle stable, et combien de clients contient-elle en moyenne ?",
+      "reponse": "Quand ρ = λ/μ < 1 ; le nombre de clients suit alors la loi géométrique P(N = n) = (1 − ρ) ρⁿ, et L = ρ / (1 − ρ).",
+      "exemple": "ρ = 0,8 : L = 4 clients en moyenne."
+    }
+  ]
+}

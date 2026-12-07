@@ -5,6 +5,36 @@
 </header>
 
 <div class="corps">
+  @if (matieres(); as m) {
+    <section class="carte" [class.bristol]="papier()" aria-labelledby="matiere-titre">
+      <div class="carte-haut">
+        <span class="rouge" id="matiere-titre">Matière</span>
+        <span class="mono">{{ m.suivies.length }} suivie{{ m.suivies.length > 1 ? 's' : '' }}</span>
+      </div>
+      <div class="carte-corps choix-matiere">
+        @for (s of m.suivies; track s.id) {
+          <button
+            type="button"
+            class="matiere"
+            [attr.aria-pressed]="s.id === m.courante"
+            [attr.aria-label]="s.nom + ' · ' + s.echeance"
+            (click)="choisirMatiere.emit(s.id)"
+          >
+            <span class="mono code" aria-hidden="true">{{ s.code }}</span>
+            <span class="nom">{{ s.nom }}</span>
+            <span class="mono echeance">{{ s.echeance }}</span>
+          </button>
+        }
+        @if (m.motif) {
+          <p class="motif"><strong>{{ m.nom }}</strong> · {{ m.motif }}</p>
+        }
+        @if (m.choisie) {
+          <button type="button" class="lien" (click)="choisirMatiere.emit(null)">Revenir à l'examen le plus proche</button>
+        }
+      </div>
+    </section>
+  }
+
   <button type="button" class="carte mes-cartes" [class.bristol]="papier()" (click)="mesCartes.emit()">
     <span class="icone-boite"><app-icone nom="flashcards" [taille]="22" [trait]="1.8" /></span>
     <span class="texte">

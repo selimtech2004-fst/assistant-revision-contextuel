@@ -6,7 +6,7 @@ import annalesJson from '../../../../public/data/contenus/annales.json';
 import indexJson from '../../../../public/data/scenarios/index.json';
 import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
 
-import { R8, donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
+import { R8, donneesRegles } from '../../../testing/fabriques';
 import { FauxNavigateur, POSITION_CAMPUS } from '../../../testing/faux-navigateur';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
 import { Localisation } from '../../context/sources/localisation';
@@ -17,7 +17,7 @@ import { SourceNavigateur } from '../../context/sources/source-navigateur';
 import { STOCKAGE, stockageMemoire } from '../../context/sources/stockage';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { MoteurMemoire } from '../../donnees/moteur';
-import { fournirDepot, servirSuivi } from '../../../testing/depot';
+import { fournirDepot, servirContenus } from '../../../testing/depot';
 import { DUREE_BIENVENUE_MS } from '../ouverture/ecran-bienvenue';
 import { AppEtudiant } from './app-etudiant';
 
@@ -91,10 +91,9 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     page = fixture.nativeElement;
     fixture.detectChanges();
     await servir('data/rules.json', donneesRegles());
-    await servir('data/contenus/activites.json', donneesCatalogue());
     await servir('data/scenarios/index.json', indexJson);
     await vi.waitFor(() => {
-      servirSuivi(http);
+      servirContenus(http);
       expect(service.etape()).not.toBeNull();
     });
     await fixture.whenStable();
@@ -102,7 +101,7 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
 
   afterEach(() => {
     fixture.destroy();
-    servirSuivi(http);
+    servirContenus(http);
     http.verify();
   });
 
@@ -223,6 +222,65 @@ describe('/app : l’écran de l’étudiant seul, branché sur le navigateur', 
     expect(service.decision()?.declenchees).toContain('R5');
     expect(service.etape()?.contexte.valeurs.tempsDisponibleMin).toBe(30);
     expect(TestBed.inject(ProfilEtudiant).profil().examens).toEqual({ pervasive: '2026-12-10' });
+  });
+
+  it('trois matières : R5 suit l’examen le plus proche (Réseaux), l’accueil le dit ; changer de matière dans Activités', async () => {
+    await TestBed.inject(ProfilEtudiant).enregistrer({
+      nom: 'Selim',
+      photo: null,
+      prochainCours: null,
+      matieres: ['pervasive', 'reseaux', 'graphes'],
+      examens: { pervasive: '2026-12-18', reseaux: '2026-12-10' },
+      style: 'visuel',
+    });
+    /** Titre de l'accueil, les retours à la ligne lus comme des espaces. */
+    const titre = () =>
+      [...page.querySelector('h1')!.childNodes].map((n) => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+    /** Contenus de la matière lus, session rouverte : l'accueil est celui de la matière. */
+    const attendreMatiere = async (code: string, id: string) => {
+      await vi.waitFor(async () => {
+        servirContenus(http);
+        await fixture.whenStable();
+        expect(service.catalogue()?.activites[0].id).toBe(`qcm-${id}`);
+        expect(texte('.matiere-en-cours .code-matiere')).toBe(code);
+      });
+      // La session est rouverte juste après la lecture du catalogue.
+      await new Promise((r) => setTimeout(r));
+      await fixture.whenStable();
+    };
+    await attendreMatiere('RX', 'reseaux');
+    expect(titre()).toBe('Examen de réseaux dans');
+    expect(texte('.badge-j')).toBe('J-3');
+    expect(texte('.matiere-en-cours span:last-child')).toBe('Réseaux · examen le plus proche de vos 3 matières');
+    expect(service.decision()?.declenchees).toContain('R5');
+    expect(service.etape()?.contexte.valeurs.examenJours).toBe(3);
+    expect(service.catalogue()?.activites.map((a) => a.id)).toEqual(['qcm-reseaux', 'flashcards-reseaux', 'audio-reseaux', 'resume-reseaux']);
+    // Pas d'annales en réseaux : le QCM garde le bonus de R5.
+    expect(texte('.recommandee h2')).toBe('QCM · réseaux');
+
+    await cliquer('Activités');
+    const matieres = () => [...page.querySelectorAll<HTMLButtonElement>('.choix-matiere .matiere')];
+    expect(matieres().map((b) => [b.querySelector('.code')?.textContent, b.getAttribute('aria-label'), b.getAttribute('aria-pressed')])).toEqual([
+      ['IP', 'Informatique pervasive · J-11', 'false'],
+      ['RX', 'Réseaux · J-3', 'true'],
+      ['TG', 'Théorie des graphes · pas de date', 'false'],
+    ]);
+    // Choisir une matière rouvre la session : l'accueil de cette matière (R5 se joue à l'ouverture de l'accueil).
+    matieres()[2].click();
+    await attendreMatiere('TG', 'graphes');
+    expect(vue()).toBe('app-ecran-standard');
+    expect(texte('.matiere-en-cours span:last-child')).toBe('Théorie des graphes · choisie dans Activités');
+    // Sans date d'examen pour cette matière, R5 ne s'applique pas.
+    expect(titre()).toBe('Vos révisions du jour');
+    expect(page.querySelector('.badge-j')).toBeNull();
+    expect(service.etape()?.contexte.valeurs.examenJours).toBeNull();
+
+    await cliquer('Activités');
+    expect(page.querySelector('.choix-matiere .matiere[aria-pressed="true"]')?.getAttribute('aria-label')).toBe('Théorie des graphes · pas de date');
+    await cliquer("Revenir à l'examen le plus proche");
+    await attendreMatiere('RX', 'reseaux');
+    expect(texte('.badge-j')).toBe('J-3');
+    expect(texte('.matiere-en-cours span:last-child')).toBe('Réseaux · examen le plus proche de vos 3 matières');
   });
 
   it('« Mes lieux » : le campus pris à la position actuelle est reconnu ; le panneau le montre à la place du menu', async () => {

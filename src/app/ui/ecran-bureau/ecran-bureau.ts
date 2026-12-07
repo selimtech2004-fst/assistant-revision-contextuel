@@ -25,7 +25,7 @@ import { PAS_CHRONO_MS, chrono, dureeCourte, dureeLongue, enParties, planDuTemps
 import { SessionAnnales } from '../annales/session-annales';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
-import { Annulation, EtatReessai, activitesEcran, libelleCommencer, majuscule } from '../presentation';
+import { Annulation, EtatReessai, MatieresEcran, activitesEcran, libelleCommencer, majuscule } from '../presentation';
 import { IdsEnregistrement, SuiviRevision } from '../suivi/suivi-revision';
 
 /** Enregistrement automatique du brouillon, après la dernière frappe. */
@@ -60,6 +60,8 @@ export class EcranBureau {
   readonly avecProfil = input(false);
   /** /app : « Réessayer » sous la note hors ligne (null : réseau simulé). */
   readonly reessai = input<EtatReessai | null>(null);
+  /** Matière en cours (/app) : nommée dans la pastille d'examen. */
+  readonly matieres = input<MatieresEcran | null>(null);
 
   readonly pourquoi = output<void>();
   readonly annuler = output<string>();
@@ -106,7 +108,9 @@ export class EcranBureau {
   });
   protected readonly examen = computed(() => {
     const j = this.valeurs().examenJours;
-    return typeof j === 'number' ? `Examen J-${j}` : null;
+    const m = this.matieres();
+    if (typeof j !== 'number') return m ? m.nom : null;
+    return m ? `${m.nom} · examen J-${j}` : `Examen J-${j}`;
   });
 
   /** Activité de la colonne principale, et sa version (complète ou courte). */

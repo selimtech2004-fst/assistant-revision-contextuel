@@ -7,11 +7,15 @@
  * Ouverture : la base locale est lue (profil, lieux, cartes, résultats). Sans profil (premier lancement ou données
  * effacées) : présentation, création du profil et permissions ; sinon un court écran d'accueil. La source et le
  * moteur ne démarrent qu'ensuite : l'accueil (R5) s'ouvre vraiment quand l'étudiant arrive dessus.
+ *
+ * Matières : le catalogue, les contenus et le suivi sont ceux de la matière en cours (choisie dans Activités, sinon
+ * l'examen le plus proche). Quand elle change, ses contenus sont lus, le moteur reconfiguré et la session rouverte.
  */
 
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import { CatalogueActivites, FichierRegles, ReferenceScenario } from '../../modele';
+import { HorlogeApplication } from '../../context/horloge-application';
 import { ChargeurDonnees } from '../../context/sources/chargeur-donnees';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
 import { Localisation } from '../../context/sources/localisation';
@@ -24,7 +28,8 @@ import { EcranEtudiant } from '../ecran-etudiant/ecran-etudiant';
 import { DUREE_BIENVENUE_MS, EcranBienvenue } from '../ouverture/ecran-bienvenue';
 import { EcranOuverture } from '../ouverture/ecran-ouverture';
 import { PanneauContexte } from '../panneau-contexte/panneau-contexte';
-import { EtatReessai, affichageBureau } from '../presentation';
+import { ContenusRevision } from '../contenus-revision';
+import { EtatReessai, MatieresEcran, affichageBureau, presenterMatieres } from '../presentation';
 import { SuiviRevision } from '../suivi/suivi-revision';
 
 export const SOURCE_NAVIGATEUR = 'navigateur';
@@ -51,6 +56,10 @@ export class AppEtudiant implements OnInit, OnDestroy {
   private readonly localisation = inject(Localisation);
   private readonly suivi = inject(SuiviRevision);
   private readonly matieres = inject(MatiereCourante);
+  private readonly contenus = inject(ContenusRevision);
+  private readonly horloge = inject(HorlogeApplication);
+  /** Matière dont le catalogue est chargé (ou en cours de chargement). */
+  private matiereOuverte: string | null = null;
   private readonly dureeBienvenue = inject(DUREE_BIENVENUE_MS);
   private regles: FichierRegles | null = null;
 
@@ -67,6 +76,11 @@ export class AppEtudiant implements OnInit, OnDestroy {
   protected readonly large = computed(() => this.assistant.configuration()?.miseEnPage === 'deux-colonnes');
   /** Terminal du contexte (réel ou simulé) : une tablette a une colonne plus large qu'un téléphone. */
   protected readonly terminal = computed(() => this.assistant.configuration()?.terminal ?? null);
+
+  /** Matière en cours et matières suivies : accueil (« Réseaux · examen le plus proche… ») et Activités. */
+  protected readonly matieresEcran = computed<MatieresEcran>(() =>
+    presenterMatieres(this.matieres.courante(), this.matieres.suivies(), this.profil.profil().examens, this.horloge.maintenant()),
+  );
 
   /** « Réessayer » n'a de sens que sur la vraie connexion (pas sur le réseau d'un scénario). */
   protected readonly reessai = computed<EtatReessai | null>(() => {
@@ -87,6 +101,13 @@ export class AppEtudiant implements OnInit, OnDestroy {
       const regles = this.reglesLocales.regles();
       untracked(() => this.appliquerRegles(regles));
     });
+    // Autre matière en cours (choix dans Activités, profil enregistré) : ses contenus, puis une nouvelle session.
+    effect(() => {
+      const id = this.matieres.courante().id;
+      untracked(() => {
+        if (this.phase() !== 'chargement' && id !== this.matiereOuverte) void this.changerMatiere(id);
+      });
+    });
     // Données effacées (Mon profil) : retour à la présentation du premier lancement.
     effect(() => {
       const existe = this.profil.existe();
@@ -103,14 +124,8 @@ export class AppEtudiant implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     try {
-      const [regles, catalogue, references] = await Promise.all([
-        this.reglesLocales.charger(),
-        this.chargeur.catalogue(),
-        this.chargeur.listeScenarios(),
-      ]);
+      const [regles, references] = await Promise.all([this.reglesLocales.charger(), this.chargeur.listeScenarios()]);
       this.regles = regles;
-      this.catalogue = catalogue;
-      this.assistant.configurer(regles, catalogue);
       this.references.set(references);
     } catch (e) {
       this.signaler(e);
@@ -121,6 +136,12 @@ export class AppEtudiant implements OnInit, OnDestroy {
     } catch (e) {
       // Base locale illisible : l'application marche quand même, sans les données gardées.
       this.erreur.set(`Base locale illisible : ${e instanceof Error ? e.message : String(e)}`);
+    }
+    try {
+      await this.ouvrirMatiere(this.matieres.courante().id);
+    } catch (e) {
+      this.signaler(e);
+      return;
     }
     if (!this.profil.existe()) this.phase.set('presentation');
     else if (this.dureeBienvenue > 0) this.phase.set('bienvenue');
@@ -161,6 +182,11 @@ export class AppEtudiant implements OnInit, OnDestroy {
     }
   }
 
+  /** Matière choisie dans Activités (null : l'examen le plus proche reprend la main). */
+  protected choisirMatiere(id: string | null): void {
+    this.matieres.choisir(id);
+  }
+
   protected reessayer(): void {
     void this.navigateur.verifierConnexion();
   }
@@ -174,6 +200,35 @@ export class AppEtudiant implements OnInit, OnDestroy {
     if (!regles || !this.catalogue || regles === this.regles) return;
     this.regles = regles;
     this.assistant.configurer(regles, this.catalogue);
+    if (this.source() === SOURCE_NAVIGATEUR) this.navigateur.reinitialiser();
+    else if (this.lecteur.scenario()) this.lecteur.allerA(Math.max(0, this.lecteur.etat()));
+  }
+
+  /** Contenus d'une matière : catalogue (moteur), résumés et QCM (à la demande), cartes du cours dans la base. */
+  private async ouvrirMatiere(id: string): Promise<boolean> {
+    const matiere = this.matieres.matiere(id);
+    this.matiereOuverte = id;
+    const catalogue = await this.chargeur.catalogue(matiere.fichiers.activites);
+    // Une autre matière a été demandée entre-temps : elle l'emporte.
+    if (this.matiereOuverte !== id) return false;
+    this.catalogue = catalogue;
+    this.contenus.choisirMatiere(matiere);
+    if (this.regles) this.assistant.configurer(this.regles, catalogue);
+    void this.suivi.ajouterCartesDuCours(matiere).catch(() => undefined);
+    return true;
+  }
+
+  private async changerMatiere(id: string): Promise<void> {
+    const precedente = this.matiereOuverte;
+    try {
+      if (!(await this.ouvrirMatiere(id))) return;
+    } catch (e) {
+      this.matiereOuverte = precedente;
+      this.erreur.set(`Contenus de ${this.matieres.matiere(id).nom} illisibles : ${e instanceof Error ? e.message : String(e)}`);
+      return;
+    }
+    this.erreur.set(null);
+    if (this.phase() !== 'application') return;
     if (this.source() === SOURCE_NAVIGATEUR) this.navigateur.reinitialiser();
     else if (this.lecteur.scenario()) this.lecteur.allerA(Math.max(0, this.lecteur.etat()));
   }

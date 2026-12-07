@@ -1,5 +1,5 @@
 <header class="entete" [class.seyes]="papier()" [class.sans-papier]="!papier()">
-  <span class="mono date">PROGRÈS</span>
+  <span class="mono date">PROGRÈS · {{ matiere() }}</span>
   <h1><span class="mono global">{{ progres().global }} %</span> révisé</h1>
   <p class="chapeau">{{ bilan() }}</p>
 </header>

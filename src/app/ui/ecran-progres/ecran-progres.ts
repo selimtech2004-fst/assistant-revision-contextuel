@@ -9,6 +9,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 
 import { CatalogueActivites, LIBELLES_LIEUX, LIBELLES_TERMINAUX, Lieu } from '../../modele';
 import { HorlogeApplication } from '../../context/horloge-application';
+import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
 import { historiqueParJour, scoresQcm, texteAnnales } from '../suivi/progres';
 import { SuiviRevision } from '../suivi/suivi-revision';
@@ -31,6 +32,9 @@ export class EcranProgres {
   protected readonly suivi = inject(SuiviRevision);
   /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
   private readonly horlogeApp = inject(HorlogeApplication);
+  private readonly contenus = inject(ContenusRevision);
+  /** Les progrès sont ceux de la matière en cours : son nom est dans l'en-tête. */
+  protected readonly matiere = computed(() => this.contenus.matiere().nom.toLocaleUpperCase('fr'));
 
   readonly catalogue = input<CatalogueActivites | null>(null);
   /** Papier Seyès et bristol (mode standard) ; le soir garde son fond sombre. */

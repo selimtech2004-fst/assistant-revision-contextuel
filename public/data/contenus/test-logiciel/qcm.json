@@ -1,0 +1,136 @@
+{
+  "activite": "qcm-test-logiciel",
+  "versionCourte": 5,
+  "questions": [
+    {
+      "id": "tl-q01",
+      "chapitre": 1,
+      "question": "Le test d'acceptation vérifie :",
+      "choix": [
+        "Chaque fonction isolément",
+        "Les interfaces entre modules",
+        "Que le système répond au besoin de l'utilisateur",
+        "Seulement les performances sous forte charge"
+      ],
+      "bonne": 2,
+      "explication": "Unitaire : une unité ; intégration : les interfaces ; système : le tout face aux spécifications ; acceptation : l'adéquation au besoin, souvent avec le client."
+    },
+    {
+      "id": "tl-q02",
+      "chapitre": 1,
+      "question": "Selon Dijkstra, les tests peuvent montrer :",
+      "choix": [
+        "L'absence de défauts",
+        "La présence de défauts, jamais leur absence",
+        "Que le programme est prouvé correct",
+        "Que la couverture est totale"
+      ],
+      "bonne": 1,
+      "explication": "Un test réussi ne dit rien des cas non testés, et le test exhaustif est impossible en général."
+    },
+    {
+      "id": "tl-q03",
+      "chapitre": 2,
+      "question": "Un champ accepte un entier de 18 à 65. Combien de classes d'équivalence au minimum ?",
+      "choix": [
+        "1",
+        "2",
+        "3",
+        "6"
+      ],
+      "bonne": 2,
+      "explication": "Une classe valide, [18, 65], et deux invalides : < 18 et > 65."
+    },
+    {
+      "id": "tl-q04",
+      "chapitre": 2,
+      "question": "Pour la plage [18, 65], quel jeu applique l'analyse des valeurs limites à deux valeurs par borne ?",
+      "choix": [
+        "18, 40, 65",
+        "17, 18, 65, 66",
+        "0, 18, 65, 100",
+        "19, 64"
+      ],
+      "bonne": 1,
+      "explication": "À chaque borne, la borne et sa voisine hors de la plage : 17 et 18, 65 et 66. La variante à trois valeurs ajoute 19 et 64."
+    },
+    {
+      "id": "tl-q05",
+      "chapitre": 2,
+      "question": "Le test par paires (pairwise) garantit :",
+      "choix": [
+        "Toutes les combinaisons de tous les paramètres",
+        "Chaque couple de valeurs de deux paramètres au moins une fois",
+        "Chaque valeur au moins une fois, sans plus",
+        "Un test par paire de fonctions"
+      ],
+      "bonne": 1,
+      "explication": "La plupart des défauts d'interaction mettent en jeu deux paramètres ; couvrir toutes les paires coûte bien moins que toutes les combinaisons."
+    },
+    {
+      "id": "tl-q06",
+      "chapitre": 3,
+      "question": "Pour la décision « a && b », la couverture MC/DC demande au minimum :",
+      "choix": [
+        "1 test",
+        "2 tests",
+        "3 tests",
+        "4 tests"
+      ],
+      "bonne": 2,
+      "explication": "Chaque condition doit changer seule la décision : (vrai, vrai), (faux, vrai) et (vrai, faux)."
+    },
+    {
+      "id": "tl-q07",
+      "chapitre": 3,
+      "question": "Une fonction contient trois if indépendants et une boucle while. Sa complexité cyclomatique vaut :",
+      "choix": [
+        "3",
+        "4",
+        "5",
+        "8"
+      ],
+      "bonne": 2,
+      "explication": "Quatre décisions binaires (trois if, un while) : V(G) = 4 + 1 = 5."
+    },
+    {
+      "id": "tl-q08",
+      "chapitre": 3,
+      "question": "Un mutant équivalent est un mutant :",
+      "choix": [
+        "Tué par tous les tests",
+        "Qui se comporte exactement comme le programme d'origine",
+        "Identique à un autre mutant",
+        "Qui ne compile pas"
+      ],
+      "bonne": 1,
+      "explication": "Aucun test ne peut le tuer : on le retire du calcul du score de mutation."
+    },
+    {
+      "id": "tl-q09",
+      "chapitre": 4,
+      "question": "Dans le cycle TDD, quelle est la première étape ?",
+      "choix": [
+        "Écrire le code de production",
+        "Écrire un test qui échoue",
+        "Remanier le code",
+        "Mesurer la couverture"
+      ],
+      "bonne": 1,
+      "explication": "Rouge : un test qui échoue ; vert : le code minimal qui le fait passer ; puis remanier sans changer le comportement."
+    },
+    {
+      "id": "tl-q10",
+      "chapitre": 4,
+      "question": "Selon la pyramide des tests, on écrit le plus de :",
+      "choix": [
+        "Tests de bout en bout par l'interface",
+        "Tests manuels exploratoires",
+        "Tests unitaires",
+        "Tests de charge"
+      ],
+      "bonne": 2,
+      "explication": "Rapides, stables et précis, les tests unitaires forment la base ; les tests de bout en bout, lents et fragiles, restent peu nombreux au sommet."
+    }
+  ]
+}

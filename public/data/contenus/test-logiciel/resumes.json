@@ -1,0 +1,62 @@
+[
+  {
+    "activite": "audio-test-logiciel",
+    "titre": "Fondements et niveaux de test",
+    "chapitre": 1,
+    "idees": [
+      "Erreur humaine → défaut dans le code → défaillance à l'exécution.",
+      "Tester montre la présence de défauts, jamais leur absence.",
+      "Niveaux : unitaire, intégration, système, acceptation ; la non-régression les rejoue."
+    ],
+    "paragraphes": [
+      "Tester, c'est exécuter un programme dans le but d'y trouver des défauts. Une erreur humaine introduit un défaut dans le code ; exécuté dans certaines conditions, ce défaut provoque une défaillance, un écart observable au comportement attendu. Un cas de test fixe des entrées, un état initial et un résultat attendu ; l'oracle décide si le résultat obtenu est correct.",
+      "Le test exhaustif est impossible : les tests montrent la présence de défauts, jamais leur absence. On choisit donc les cas avec méthode, selon les risques, en sachant que les défauts se regroupent : quelques modules en concentrent la plupart. Plus un défaut est trouvé tard, plus il coûte cher : on teste tôt.",
+      "Le cycle en V associe un niveau de test à chaque étape de conception. Le test unitaire vérifie une unité isolée ; le test d'intégration, les interfaces entre composants ; le test système, le système complet face aux spécifications, exigences non fonctionnelles comprises, comme la performance ou la sécurité ; le test d'acceptation, l'adéquation au besoin de l'utilisateur. Après chaque modification, les tests de non-régression vérifient que rien de ce qui marchait n'est cassé."
+    ]
+  },
+  {
+    "activite": "resume-test-logiciel",
+    "titre": "Techniques boîte noire",
+    "chapitre": 2,
+    "idees": [
+      "Partitions d'équivalence : un représentant par classe, valide ou invalide.",
+      "Valeurs limites : la borne et ses voisines, là où se cachent les défauts.",
+      "Tables de décision, transitions d'états et test par paires pour les combinaisons."
+    ],
+    "paragraphes": [
+      "Les techniques boîte noire tirent les tests de la spécification, sans regarder le code. Les partitions d'équivalence découpent le domaine de chaque entrée en classes que le programme doit traiter de la même façon ; on prend un représentant par classe valide et on teste chaque classe invalide séparément, pour qu'une erreur n'en masque pas une autre.",
+      "L'analyse des valeurs limites complète les partitions : pour une plage [a, b], on teste a − 1, a, b et b + 1, et parfois a + 1 et b − 1. Les défauts se cachent aux frontières : une comparaison < au lieu de ≤ ne se voit qu'à la borne.",
+      "Quand le résultat dépend de combinaisons de conditions, une table de décision énumère les combinaisons et l'action attendue pour chacune ; chaque colonne devient un test. Un comportement à états se teste avec un diagramme de transitions, en couvrant chaque transition valide et en essayant des transitions interdites. Avec beaucoup de paramètres, le test par paires couvre chaque couple de valeurs au moins une fois, avec bien moins de cas que toutes les combinaisons."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Boîte blanche, couverture et mutation",
+    "chapitre": 3,
+    "idees": [
+      "La couverture des branches implique celle des instructions, pas l'inverse.",
+      "Complexité cyclomatique : V(G) = E − N + 2 = décisions + 1.",
+      "Mutation : injecter de petites fautes ; score = mutants tués / mutants non équivalents."
+    ],
+    "paragraphes": [
+      "Les techniques boîte blanche partent du code et de son graphe de flot de contrôle. La couverture des instructions exige que chacune soit exécutée au moins une fois ; celle des branches, que chaque décision prenne les valeurs vrai et faux, ce qui implique la première. La couverture MC/DC, exigée en avionique, demande en plus de montrer que chaque condition d'une décision en change seule le résultat ; pour n conditions, n + 1 tests peuvent suffire.",
+      "La complexité cyclomatique de McCabe, V(G) = E − N + 2 pour un graphe de flot connexe à E arcs et N nœuds, vaut aussi le nombre de décisions binaires plus un. Elle donne le nombre de chemins indépendants à couvrir et sert d'indicateur de risque : au-delà de 10, on envisage de découper la fonction. Couvrir tous les chemins est en général impossible dès qu'il y a des boucles.",
+      "Une bonne couverture ne prouve pas que les tests vérifient quelque chose. Le test par mutation y répond : on crée des mutants, des copies du programme avec une petite faute, > remplacé par ≥, + par −, une condition niée, et l'on regarde si la suite de tests les tue, c'est-à-dire échoue. Le score de mutation est la part de mutants tués parmi les mutants non équivalents ; un mutant qui survit révèle un cas que personne ne vérifie."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Doublures, automatisation et TDD",
+    "chapitre": 4,
+    "idees": [
+      "Doublures : dummy, stub (réponses préparées), spy, mock (appels vérifiés), fake (implémentation simplifiée).",
+      "Pyramide : beaucoup de tests unitaires, moins d'intégration, peu de bout en bout.",
+      "TDD : rouge, vert, remaniement."
+    ],
+    "paragraphes": [
+      "Pour tester une unité isolément, on remplace ses dépendances par des doublures. Un dummy remplit un paramètre inutilisé ; un stub renvoie des réponses préparées ; un spy enregistre les appels reçus pour les examiner ensuite ; un mock porte des attentes sur ces appels et fait échouer le test si elles ne sont pas satisfaites ; un fake est une implémentation simplifiée mais réelle, comme une base de données en mémoire. Le stub sert à vérifier un état, le mock un comportement.",
+      "La pyramide des tests recommande une large base de tests unitaires rapides et stables, une couche plus mince de tests d'intégration et quelques tests de bout en bout par l'interface, lents et fragiles. Automatisés et lancés par l'intégration continue à chaque modification, ils servent de filet de non-régression. Un bon test unitaire est rapide, indépendant des autres, reproductible, et suit le schéma préparer, agir, vérifier.",
+      "Le développement piloté par les tests enchaîne de courts cycles : écrire un test qui échoue, rouge ; écrire le code minimal qui le fait passer, vert ; puis remanier le code sans changer son comportement, les tests servant de garde-fou. Le BDD prolonge l'idée en écrivant les scénarios dans la langue du métier, sous la forme Étant donné, Quand, Alors."
+    ]
+  }
+]

@@ -3,6 +3,15 @@
 /** Matière par défaut : celle des scénarios de /demo et des anciens profils (contenus à la racine de contenus/). */
 export const MATIERE_PAR_DEFAUT = 'pervasive';
 
+/** Fichiers d'une matière, relatifs à data/contenus/ ; `annales` null : pas de sujet d'annales. */
+export interface FichiersMatiere {
+  activites: string;
+  flashcards: string;
+  qcm: string;
+  resumes: string;
+  annales: string | null;
+}
+
 export interface Matiere {
   id: string;
   nom: string;
@@ -10,6 +19,21 @@ export interface Matiere {
   code: string;
   /** Ce qu'on y révise, en une ligne. */
   description: string;
+  fichiers: FichiersMatiere;
+}
+
+/** Informatique pervasive : contenus à la racine de contenus/ (ceux de /demo et des scénarios). */
+export const MATIERE_PERVASIVE: Matiere = {
+  id: MATIERE_PAR_DEFAUT,
+  nom: 'Informatique pervasive',
+  code: 'IP',
+  description: 'Contexte, IHM adaptative, règles ECA, capteurs et confiance.',
+  fichiers: { activites: 'activites.json', flashcards: 'flashcards.json', qcm: 'qcm.json', resumes: 'resumes.json', annales: 'annales.json' },
+};
+
+/** Matière d'un résultat, d'une séance ou d'une carte enregistrés (absente : d'avant les matières). */
+export function matiereDe(element: { matiere?: string }): string {
+  return element.matiere ?? MATIERE_PAR_DEFAUT;
 }
 
 export interface ListeMatieres {

@@ -107,3 +107,79 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Choix de la matière (/app) : une ligne par matière suivie, la matière en cours cochée. */
+.choix-matiere {
+  gap: 8px;
+}
+
+.matiere {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.matiere[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.matiere .code {
+  flex: none;
+  width: 32px;
+  padding: 3px 0;
+  border: 1.5px solid var(--bordure);
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.matiere[aria-pressed='true'] .code {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.matiere .nom {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.matiere .echeance {
+  flex: none;
+  font-size: 12px;
+}
+
+.motif {
+  margin: 2px 0 0;
+  color: var(--texte-doux);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.motif strong {
+  color: var(--texte);
+}
+
+.lien {
+  align-self: flex-start;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

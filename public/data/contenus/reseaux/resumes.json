@@ -1,0 +1,62 @@
+[
+  {
+    "activite": "audio-reseaux",
+    "titre": "Architecture en couches",
+    "chapitre": 1,
+    "idees": [
+      "Cinq couches pour Internet : physique, liaison, réseau, transport, application.",
+      "Encapsulation : chaque couche ajoute son en-tête (trame, paquet, segment).",
+      "Délai = traitement + attente + transmission (taille / débit) + propagation (distance / vitesse)."
+    ],
+    "paragraphes": [
+      "Un réseau est organisé en couches : chacune rend un service à celle du dessus à travers une interface. Le modèle OSI en compte sept ; Internet suit en pratique cinq couches : physique, les bits sur le support ; liaison, les trames entre voisins (Ethernet, Wi-Fi) ; réseau, les paquets de bout en bout (IP) ; transport, la communication entre processus (TCP, UDP) ; application (HTTP, DNS, SMTP).",
+      "À l'émission, chaque couche ajoute son en-tête aux données venues d'en haut : un message HTTP devient un segment TCP, puis un paquet IP, puis une trame Ethernet. À la réception, chaque couche lit et retire l'en-tête de son homologue. Les commutateurs travaillent à la couche liaison, les routeurs à la couche réseau.",
+      "Le délai d'un paquet additionne le traitement dans chaque nœud, l'attente dans les files, la transmission, taille divisée par débit, et la propagation, distance divisée par la vitesse du signal, environ 2 × 10⁸ m/s dans la fibre. Le débit d'un chemin est limité par son lien le plus lent, et les pertes viennent surtout des files pleines."
+    ]
+  },
+  {
+    "activite": "resume-reseaux",
+    "titre": "IP, adressage et routage",
+    "chapitre": 2,
+    "idees": [
+      "CIDR : une adresse /p a p bits de réseau et 2^(32 − p) − 2 adresses d'hôtes.",
+      "Routage par le plus long préfixe correspondant.",
+      "RIP (vecteur de distance) et OSPF (état de liens) dans un domaine ; BGP entre domaines."
+    ],
+    "paragraphes": [
+      "Une adresse IPv4 tient sur 32 bits. En notation CIDR, a.b.c.d/p indique que les p premiers bits désignent le réseau et les autres l'hôte : un /24 contient 256 adresses, dont 254 pour des hôtes une fois retirées l'adresse du réseau et celle de diffusion. Découper un réseau en sous-réseaux revient à allonger le préfixe ; IPv6 passe à 128 bits.",
+      "Chaque routeur consulte sa table et envoie le paquet au saut suivant de la route au plus long préfixe qui contient l'adresse de destination ; la route par défaut 0.0.0.0/0 sert en dernier recours. Sur le réseau local, ARP trouve l'adresse MAC du saut suivant. Le champ TTL, diminué à chaque routeur, détruit les paquets qui tourneraient en boucle.",
+      "Les tables sont remplies par des protocoles de routage. Avec un vecteur de distance (RIP), chaque routeur envoie à ses voisins ses distances estimées et applique Bellman-Ford de façon distribuée ; la convergence est lente et peut compter à l'infini. Avec l'état de liens (OSPF), chaque routeur diffuse l'état de ses liens, connaît toute la topologie et calcule Dijkstra. Entre systèmes autonomes, BGP choisit des chemins selon des politiques."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Transport : UDP et TCP",
+    "chapitre": 3,
+    "idees": [
+      "Les ports désignent les processus ; une connexion TCP est identifiée par un quadruplet.",
+      "UDP : sans connexion ni garantie, en-tête de 8 octets.",
+      "TCP : connexion en trois temps, numéros de séquence, ACK, retransmissions, contrôle de flux."
+    ],
+    "paragraphes": [
+      "La couche transport relie des processus, désignés par des numéros de port : 53 pour DNS, 443 pour HTTPS. UDP ajoute aux paquets IP les ports et une somme de contrôle, sans connexion, sans ordre ni retransmission : il convient à la voix, à la vidéo en direct ou aux requêtes courtes, et QUIC bâtit sa propre fiabilité au-dessus.",
+      "TCP offre un flux d'octets fiable et ordonné. La connexion s'ouvre en trois temps, SYN, SYN-ACK, ACK, chaque côté annonçant son numéro de séquence initial. Chaque octet est numéroté et le récepteur renvoie un ACK cumulatif, le numéro du prochain octet attendu. Un segment non acquitté avant l'expiration du temporisateur, calculé à partir du RTT mesuré, est retransmis ; trois ACK dupliqués déclenchent une retransmission rapide.",
+      "La fenêtre glissante permet d'envoyer plusieurs segments sans attendre chaque ACK. Le contrôle de flux limite les octets en vol à la fenêtre annoncée par le récepteur (rwnd), pour ne pas déborder son tampon. La fermeture se fait par FIN et ACK dans chaque sens, et le côté qui ferme le premier reste un moment dans l'état TIME_WAIT."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Contrôle de congestion et performance",
+    "chapitre": 4,
+    "idees": [
+      "Octets en vol ≤ min(rwnd, cwnd).",
+      "Slow start : cwnd double à chaque RTT jusqu'à ssthresh, puis +1 MSS par RTT.",
+      "Perte : cwnd ÷ 2 (trois ACK dupliqués) ou retour à 1 MSS (temporisateur) ; débit ≤ fenêtre / RTT."
+    ],
+    "paragraphes": [
+      "La congestion survient quand les routeurs reçoivent plus qu'ils ne peuvent transmettre : les files se remplissent, les délais montent et des paquets sont perdus. TCP la combat avec une fenêtre de congestion, cwnd, tenue par l'émetteur : les données en vol sont limitées à min(rwnd, cwnd).",
+      "En slow start, cwnd commence à quelques segments et augmente d'un MSS par ACK, donc double à chaque RTT, jusqu'au seuil ssthresh. Ensuite, en évitement de congestion, elle n'augmente plus que d'un MSS par RTT. À trois ACK dupliqués, TCP Reno divise la fenêtre par deux ; à l'expiration du temporisateur, ssthresh prend la moitié de la fenêtre et cwnd repart à 1 MSS. Cette règle, augmentation additive et diminution multiplicative (AIMD), partage équitablement un lien entre connexions.",
+      "Le débit d'une connexion est borné par fenêtre / RTT. Pour remplir un lien, la fenêtre doit atteindre le produit débit × délai : 1 Gb/s × 20 ms = 2,5 Mo, d'où l'option window scale. Les variantes récentes changent l'estimation de la congestion : CUBIC fait croître la fenêtre selon une fonction cubique du temps, BBR estime le débit du goulot et le RTT minimal au lieu d'attendre les pertes."
+    ]
+  }
+]

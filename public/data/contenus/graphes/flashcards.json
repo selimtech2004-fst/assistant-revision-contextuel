@@ -1,0 +1,75 @@
+{
+  "activite": "flashcards-graphes",
+  "cartes": [
+    {
+      "id": "tg-01",
+      "chapitre": 1,
+      "question": "Que dit le lemme des poignées de main ?",
+      "reponse": "La somme des degrés d'un graphe non orienté vaut deux fois le nombre d'arêtes : Σ d(v) = 2|E|.",
+      "exemple": "Conséquence : le nombre de sommets de degré impair est pair."
+    },
+    {
+      "id": "tg-02",
+      "chapitre": 1,
+      "question": "Quelle structure de données utilise un parcours en largeur (BFS) ?",
+      "reponse": "Une file (premier entré, premier sorti) : il visite les sommets par distance croissante depuis la source, en O(n + m).",
+      "exemple": "BFS donne les plus courts chemins dans un graphe non pondéré."
+    },
+    {
+      "id": "tg-03",
+      "chapitre": 1,
+      "question": "Quand un graphe connexe admet-il un cycle eulérien ?",
+      "reponse": "Quand tous ses sommets sont de degré pair (théorème d'Euler). Avec exactement deux sommets de degré impair, il n'a qu'une chaîne eulérienne, qui va de l'un à l'autre.",
+      "exemple": "Les ponts de Königsberg : quatre sommets de degré impair, pas de promenade."
+    },
+    {
+      "id": "tg-04",
+      "chapitre": 2,
+      "question": "Pourquoi Dijkstra exige-t-il des poids positifs ou nuls ?",
+      "reponse": "Il fixe définitivement le sommet de plus petite distance provisoire ; un arc négatif pourrait encore raccourcir un chemin vers un sommet déjà fixé.",
+      "exemple": "Avec un tas binaire : O((n + m) log n)."
+    },
+    {
+      "id": "tg-05",
+      "chapitre": 2,
+      "question": "Que détecte Bellman-Ford après n − 1 passes ?",
+      "reponse": "Si une n-ième passe de relaxation améliore encore une distance, le graphe contient un circuit de poids négatif accessible depuis la source.",
+      "exemple": "Complexité : O(n·m)."
+    },
+    {
+      "id": "tg-06",
+      "chapitre": 2,
+      "question": "Que calcule Floyd-Warshall ?",
+      "reponse": "Les plus courts chemins entre tous les couples de sommets, par programmation dynamique sur les sommets intermédiaires autorisés, en O(n³).",
+      "exemple": "d(i, j) = min(d(i, j), d(i, k) + d(k, j)) pour k de 1 à n."
+    },
+    {
+      "id": "tg-07",
+      "chapitre": 3,
+      "question": "Quel est le principe de l'algorithme de Kruskal ?",
+      "reponse": "Trier les arêtes par poids croissant et garder chacune si elle ne crée pas de cycle (structure union-find) : on obtient un arbre couvrant de poids minimal.",
+      "exemple": "O(m log m), dominé par le tri."
+    },
+    {
+      "id": "tg-08",
+      "chapitre": 3,
+      "question": "Que dit le théorème flot maximum, coupe minimum ?",
+      "reponse": "La valeur d'un flot maximal de s à t est égale à la capacité minimale d'une coupe qui sépare s de t.",
+      "exemple": "Ford-Fulkerson s'arrête quand le graphe résiduel n'a plus de chemin augmentant."
+    },
+    {
+      "id": "tg-09",
+      "chapitre": 4,
+      "question": "Quand un graphe est-il biparti ?",
+      "reponse": "Si et seulement s'il ne contient aucun cycle de longueur impaire, c'est-à-dire s'il se colorie avec deux couleurs.",
+      "exemple": "Un BFS qui colorie par parité de niveau le vérifie en O(n + m)."
+    },
+    {
+      "id": "tg-10",
+      "chapitre": 4,
+      "question": "Que dit le théorème de König ?",
+      "reponse": "Dans un graphe biparti, la taille d'un couplage maximum est égale à celle d'une couverture minimale par sommets.",
+      "exemple": "Faux en général : le triangle a un couplage maximum de 1 et une couverture minimale de 2."
+    }
+  ]
+}

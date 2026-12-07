@@ -6,7 +6,7 @@ import { CatalogueActivites, EtapeAssistant } from '../../modele';
 import { ajouterSecondes } from '../annales/annales';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
-import { Annulation, EtatReessai, activitesEcran, libelleCommencer, pucesContexte } from '../presentation';
+import { Annulation, EtatReessai, MatieresEcran, activitesEcran, examenDe, libelleCommencer, pucesContexte } from '../presentation';
 import { SuiviRevision } from '../suivi/suivi-revision';
 
 @Component({
@@ -28,6 +28,13 @@ export class EcranStandard {
   readonly avecProfil = input(false);
   /** /app : « Réessayer » sous la note hors ligne (null : pas de bouton, réseau simulé). */
   readonly reessai = input<EtatReessai | null>(null);
+  /** Matière en cours et pourquoi (/app) ; null dans /demo (Informatique pervasive). */
+  readonly matieres = input<MatieresEcran | null>(null);
+  /** « de réseaux » dans « Examen de réseaux dans » ; null : le titre d'Informatique pervasive. */
+  protected readonly titreMatiere = computed(() => {
+    const m = this.matieres();
+    return m && m.courante !== 'pervasive' ? examenDe(m.nom) : null;
+  });
 
   readonly pourquoi = output<void>();
   readonly annuler = output<string>();

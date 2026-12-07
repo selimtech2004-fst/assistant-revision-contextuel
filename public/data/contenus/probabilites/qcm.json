@@ -1,0 +1,136 @@
+{
+  "activite": "qcm-probabilites",
+  "versionCourte": 5,
+  "questions": [
+    {
+      "id": "mp-q01",
+      "chapitre": 1,
+      "question": "La matrice P = [[0,5 ; 0,5] ; [0,2 ; 0,8]] est-elle une matrice de transition ?",
+      "choix": [
+        "Non : les colonnes ne somment pas à 1",
+        "Oui : chaque ligne est une loi de probabilité",
+        "Non : elle n'est pas symétrique",
+        "Oui : ses valeurs propres sont réelles"
+      ],
+      "bonne": 1,
+      "explication": "Une matrice stochastique a des coefficients positifs et des lignes de somme 1 : 0,5 + 0,5 et 0,2 + 0,8."
+    },
+    {
+      "id": "mp-q02",
+      "chapitre": 1,
+      "question": "Avec P = [[0,5 ; 0,5] ; [0,2 ; 0,8]] sur les états 1 et 2, et X₀ = 1, que vaut P(X₂ = 1) ?",
+      "choix": [
+        "0,25",
+        "0,35",
+        "0,5",
+        "0,65"
+      ],
+      "bonne": 1,
+      "explication": "Chapman-Kolmogorov : (P²)₁₁ = 0,5 × 0,5 + 0,5 × 0,2 = 0,35."
+    },
+    {
+      "id": "mp-q03",
+      "chapitre": 2,
+      "question": "Quelle est la loi stationnaire de P = [[0,5 ; 0,5] ; [0,2 ; 0,8]] ?",
+      "choix": [
+        "(1/2, 1/2)",
+        "(2/7, 5/7)",
+        "(5/7, 2/7)",
+        "(0,2 ; 0,8)"
+      ],
+      "bonne": 1,
+      "explication": "π P = π donne 0,5 π₁ = 0,2 π₂, soit π₂ = 2,5 π₁ ; avec π₁ + π₂ = 1, π = (2/7, 5/7)."
+    },
+    {
+      "id": "mp-q04",
+      "chapitre": 2,
+      "question": "Une chaîne à deux états qui passe toujours de 1 à 2 et de 2 à 1 est :",
+      "choix": [
+        "Apériodique",
+        "De période 2",
+        "Transitoire",
+        "Absorbante"
+      ],
+      "bonne": 1,
+      "explication": "On ne revient en 1 qu'en un nombre pair de pas. Sa loi stationnaire (1/2, 1/2) existe, mais la loi de Xₙ ne converge pas."
+    },
+    {
+      "id": "mp-q05",
+      "chapitre": 2,
+      "question": "Un état absorbant i vérifie :",
+      "choix": [
+        "p(i, i) = 0",
+        "p(i, i) = 1",
+        "p(i, j) = 1 pour tout j",
+        "πᵢ = 0"
+      ],
+      "bonne": 1,
+      "explication": "Une fois en i, on y reste : p(i, i) = 1."
+    },
+    {
+      "id": "mp-q06",
+      "chapitre": 3,
+      "question": "Des clients arrivent selon un processus de Poisson de 3 clients par heure. Probabilité qu'aucun n'arrive en 20 min ?",
+      "choix": [
+        "e^(−3) ≈ 0,05",
+        "e^(−1) ≈ 0,37",
+        "1/3",
+        "2/3"
+      ],
+      "bonne": 1,
+      "explication": "Sur 1/3 d'heure, le nombre d'arrivées suit une loi de Poisson de paramètre 3 × 1/3 = 1 : P(N = 0) = e^(−1) ≈ 0,37."
+    },
+    {
+      "id": "mp-q07",
+      "chapitre": 3,
+      "question": "On superpose deux processus de Poisson indépendants d'intensités 2 et 5. On obtient :",
+      "choix": [
+        "Un processus de Poisson d'intensité 7",
+        "Un processus de Poisson d'intensité 10",
+        "Un processus de Poisson d'intensité 3,5",
+        "Un processus qui n'est plus de Poisson"
+      ],
+      "bonne": 0,
+      "explication": "La superposition de processus de Poisson indépendants est un processus de Poisson dont l'intensité est la somme : 2 + 5 = 7."
+    },
+    {
+      "id": "mp-q08",
+      "chapitre": 3,
+      "question": "Chaque événement d'un processus de Poisson d'intensité λ est gardé avec la probabilité p, indépendamment. Le processus gardé est :",
+      "choix": [
+        "De Poisson d'intensité λ/p",
+        "De Poisson d'intensité pλ",
+        "Binomial de paramètres λ et p",
+        "Déterministe"
+      ],
+      "bonne": 1,
+      "explication": "Amincissement : on obtient un processus de Poisson d'intensité pλ, indépendant de celui des événements écartés."
+    },
+    {
+      "id": "mp-q09",
+      "chapitre": 4,
+      "question": "File M/M/1 avec λ = 4 clients par heure et μ = 5 clients par heure. Temps moyen de séjour W ?",
+      "choix": [
+        "12 min",
+        "48 min",
+        "1 h",
+        "4 h"
+      ],
+      "bonne": 2,
+      "explication": "W = 1 / (μ − λ) = 1 / (5 − 4) = 1 h ; on retrouve L = λW = 4 clients."
+    },
+    {
+      "id": "mp-q10",
+      "chapitre": 4,
+      "question": "Dans un processus de naissance et de mort, l'équilibre en régime stationnaire s'écrit :",
+      "choix": [
+        "πₙ λₙ = πₙ₊₁ μₙ₊₁",
+        "πₙ μₙ = πₙ₊₁ λₙ₊₁",
+        "πₙ = λₙ / μₙ",
+        "Σ πₙ λₙ = 0"
+      ],
+      "bonne": 0,
+      "explication": "Équilibre de la coupe entre n et n + 1 : le flux montant πₙ λₙ égale le flux descendant πₙ₊₁ μₙ₊₁."
+    }
+  ]
+}

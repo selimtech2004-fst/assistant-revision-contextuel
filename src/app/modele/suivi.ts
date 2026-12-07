@@ -42,6 +42,8 @@ export interface ReponseQcmEnregistree {
 }
 
 export interface ResultatQcm extends Enregistrement {
+  /** Matière du QCM ; absente : Informatique pervasive (résultats d'avant les matières). */
+  matiere?: string;
   le: string;
   titre: string;
   /** QCM rapide (version courte). */
@@ -50,6 +52,8 @@ export interface ResultatQcm extends Enregistrement {
 }
 
 export interface ResultatAnnales extends Enregistrement {
+  /** Matière du sujet ; absente : Informatique pervasive. */
+  matiere?: string;
   le: string;
   titre: string;
   /** Partie 1 seulement (version courte). */
@@ -62,6 +66,8 @@ export interface ResultatAnnales extends Enregistrement {
 
 /** Une séance de révision terminée (flashcards, QCM, annales, lecture ou écoute d'un résumé) et son contexte. */
 export interface SessionRevision extends Enregistrement {
+  /** Matière révisée ; absente : Informatique pervasive. */
+  matiere?: string;
   debut: string;
   fin: string;
   activite: TypeActivite;

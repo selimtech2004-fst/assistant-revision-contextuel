@@ -1,0 +1,136 @@
+{
+  "activite": "qcm-reseaux",
+  "versionCourte": 5,
+  "questions": [
+    {
+      "id": "rx-q01",
+      "chapitre": 1,
+      "question": "À quelle couche du modèle TCP/IP appartient IP ?",
+      "choix": [
+        "Liaison",
+        "Réseau (Internet)",
+        "Transport",
+        "Application"
+      ],
+      "bonne": 1,
+      "explication": "IP achemine les paquets de bout en bout entre réseaux : couche réseau. TCP et UDP sont au-dessus, Ethernet en dessous."
+    },
+    {
+      "id": "rx-q02",
+      "chapitre": 1,
+      "question": "Un fichier de 10 Mo part sur un lien de 80 Mb/s. Durée de transmission, sans les en-têtes ?",
+      "choix": [
+        "0,125 s",
+        "1 s",
+        "8 s",
+        "10 s"
+      ],
+      "bonne": 1,
+      "explication": "10 Mo = 80 Mb ; 80 Mb / 80 Mb/s = 1 s. Attention aux octets (o) et aux bits (b)."
+    },
+    {
+      "id": "rx-q03",
+      "chapitre": 2,
+      "question": "Quel est le masque d'un réseau /20 ?",
+      "choix": [
+        "255.255.240.0",
+        "255.255.248.0",
+        "255.255.255.240",
+        "255.240.0.0"
+      ],
+      "bonne": 0,
+      "explication": "20 bits à 1 : 8 + 8 + 4 ; le troisième octet vaut 11110000, soit 240."
+    },
+    {
+      "id": "rx-q04",
+      "chapitre": 2,
+      "question": "L'adresse 172.16.5.200/24 appartient au réseau :",
+      "choix": [
+        "172.16.0.0",
+        "172.16.5.0",
+        "172.16.5.128",
+        "172.16.5.255"
+      ],
+      "bonne": 1,
+      "explication": "Un /24 garde les trois premiers octets : réseau 172.16.5.0, diffusion 172.16.5.255."
+    },
+    {
+      "id": "rx-q05",
+      "chapitre": 2,
+      "question": "Table de routage : 0.0.0.0/0, 10.0.0.0/8 et 10.20.0.0/16. Quelle route pour 10.20.3.4 ?",
+      "choix": [
+        "0.0.0.0/0",
+        "10.0.0.0/8",
+        "10.20.0.0/16",
+        "Aucune : l'adresse est ambiguë"
+      ],
+      "bonne": 2,
+      "explication": "Les trois routes contiennent l'adresse ; le plus long préfixe, /16, l'emporte."
+    },
+    {
+      "id": "rx-q06",
+      "chapitre": 3,
+      "question": "Quel mécanisme TCP empêche un émetteur rapide de noyer un récepteur lent ?",
+      "choix": [
+        "Le contrôle de congestion",
+        "Le contrôle de flux (fenêtre annoncée)",
+        "La somme de contrôle",
+        "Le slow start"
+      ],
+      "bonne": 1,
+      "explication": "Le récepteur annonce la place libre dans son tampon (rwnd). Le contrôle de congestion, lui, protège le réseau."
+    },
+    {
+      "id": "rx-q07",
+      "chapitre": 3,
+      "question": "Qu'est-ce qui identifie une connexion TCP ?",
+      "choix": [
+        "L'adresse IP du serveur",
+        "Le port du serveur",
+        "Le quadruplet IP source, port source, IP destination, port destination",
+        "Le numéro de séquence initial"
+      ],
+      "bonne": 2,
+      "explication": "Un serveur web reçoit de nombreuses connexions sur le port 443 : seul le quadruplet complet les distingue."
+    },
+    {
+      "id": "rx-q08",
+      "chapitre": 3,
+      "question": "Trois ACK dupliqués reçus par l'émetteur TCP signalent :",
+      "choix": [
+        "La fin de la connexion",
+        "Un segment probablement perdu : retransmission rapide",
+        "Un récepteur saturé",
+        "Un temporisateur expiré"
+      ],
+      "bonne": 1,
+      "explication": "Les segments suivants arrivent, mais pas celui attendu ; TCP le renvoie sans attendre l'expiration du temporisateur."
+    },
+    {
+      "id": "rx-q09",
+      "chapitre": 4,
+      "question": "En évitement de congestion (TCP Reno), après une perte signalée par trois ACK dupliqués, la fenêtre :",
+      "choix": [
+        "Repart à 1 MSS",
+        "Est divisée par deux",
+        "Double",
+        "Ne change pas"
+      ],
+      "bonne": 1,
+      "explication": "AIMD : augmentation additive, +1 MSS par RTT, diminution multiplicative, ÷ 2. L'expiration du temporisateur, elle, ramène la fenêtre à 1 MSS."
+    },
+    {
+      "id": "rx-q10",
+      "chapitre": 4,
+      "question": "Lien à 1 Gb/s, RTT de 20 ms, fenêtre limitée à 64 ko. Débit maximal de la connexion ?",
+      "choix": [
+        "≈ 26 Mb/s",
+        "≈ 320 Mb/s",
+        "1 Gb/s",
+        "≈ 3,2 Mb/s"
+      ],
+      "bonne": 0,
+      "explication": "Débit ≤ fenêtre / RTT = 512 kb / 0,02 s ≈ 26 Mb/s. Remplir le lien demanderait une fenêtre de 2,5 Mo (option window scale)."
+    }
+  ]
+}

@@ -4,9 +4,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import indexJson from '../../../../public/data/scenarios/index.json';
 
-import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
+import { donneesRegles } from '../../../testing/fabriques';
 import { FauxNavigateur, POSITION_MAISON } from '../../../testing/faux-navigateur';
-import { fournirDepot, servirSuivi } from '../../../testing/depot';
+import { fournirDepot, servirContenus } from '../../../testing/depot';
 import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { ProfilEtudiant } from '../../context/sources/profil-etudiant';
 import { SourceNavigateur } from '../../context/sources/source-navigateur';
@@ -56,15 +56,16 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
     Object.defineProperty(champ, 'files', { value: [fichier], configurable: true });
     champ.dispatchEvent(new Event('change'));
     await vi.waitFor(async () => {
+      // Un import relit la base, et les cartes du cours de la matière en cours.
+      servir();
       await stable();
       expect(page.querySelector('[disabled]')).toBeNull();
     });
   };
   /** Répond aux lectures de public/data, dans l'ordre où l'application les fait. */
   const servir = () => {
-    servirSuivi(http);
+    servirContenus(http);
     for (const r of http.match('data/rules.json')) r.flush(donneesRegles());
-    for (const r of http.match('data/contenus/activites.json')) r.flush(donneesCatalogue());
     for (const r of http.match('data/scenarios/index.json')) r.flush(indexJson);
   };
   const phase = () =>

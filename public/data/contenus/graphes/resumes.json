@@ -1,0 +1,62 @@
+[
+  {
+    "activite": "audio-graphes",
+    "titre": "Graphes, parcours et connexité",
+    "chapitre": 1,
+    "idees": [
+      "Un graphe G = (V, E) : des sommets et des arêtes, ou des arcs s'il est orienté.",
+      "Somme des degrés = 2|E| : le nombre de sommets de degré impair est pair.",
+      "BFS (file) et DFS (pile ou récursion) parcourent tout en O(n + m)."
+    ],
+    "paragraphes": [
+      "Un graphe G = (V, E) est formé de n sommets et de m arêtes ; orienté, ses arêtes deviennent des arcs. Le degré d'un sommet compte ses arêtes incidentes, et le lemme des poignées de main donne Σ d(v) = 2m. On le représente par une matrice d'adjacence, n² cases et un test d'arête en temps constant, ou par des listes d'adjacence, n + m cases, mieux adaptées aux graphes creux.",
+      "Le parcours en largeur part d'une source et visite les sommets par niveaux grâce à une file : il donne les plus courts chemins en nombre d'arêtes. Le parcours en profondeur s'enfonce le plus loin possible avant de revenir en arrière ; ses dates de fin servent au tri topologique d'un graphe sans circuit et à la recherche des composantes fortement connexes. Les deux coûtent O(n + m) avec des listes d'adjacence.",
+      "Un graphe non orienté est connexe si une chaîne relie toute paire de sommets. Un arbre est un graphe connexe sans cycle, et il a exactement n − 1 arêtes. Théorème d'Euler : un graphe connexe a un cycle eulérien si et seulement si tous ses sommets sont de degré pair, et une chaîne eulérienne non fermée s'il en a exactement deux de degré impair."
+    ]
+  },
+  {
+    "activite": "resume-graphes",
+    "titre": "Plus courts chemins",
+    "chapitre": 2,
+    "idees": [
+      "Dijkstra : poids positifs ou nuls, O((n + m) log n) avec un tas.",
+      "Bellman-Ford : poids négatifs permis, O(n·m), détecte les circuits négatifs.",
+      "Floyd-Warshall : toutes les paires de sommets en O(n³)."
+    ],
+    "paragraphes": [
+      "Les algorithmes de plus court chemin reposent tous sur la relaxation : pour un arc (u, v) de poids w, si d(u) + w < d(v), on pose d(v) = d(u) + w et on retient u comme prédécesseur de v. Ils diffèrent par l'ordre dans lequel ils relâchent les arcs.",
+      "Dijkstra fixe à chaque étape le sommet non traité de plus petite distance provisoire, puis relâche ses arcs sortants. Avec des poids positifs ou nuls, cette distance est définitive ; avec un tas binaire, l'algorithme coûte O((n + m) log n). Un seul arc négatif suffit à le rendre faux.",
+      "Bellman-Ford relâche tous les arcs n − 1 fois, en O(n·m) : il accepte des poids négatifs, et si une n-ième passe améliore encore une distance, un circuit de poids négatif est accessible depuis la source. Floyd-Warshall calcule toutes les paires par programmation dynamique, en O(n³). Dans un graphe sans circuit, un tri topologique suivi d'une seule passe de relaxation suffit, en O(n + m)."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Arbres couvrants et flots",
+    "chapitre": 3,
+    "idees": [
+      "Kruskal (arêtes triées, union-find) et Prim (un arbre qui grandit) sont gloutons.",
+      "Un flot respecte la capacité de chaque arc et se conserve en chaque sommet intermédiaire.",
+      "Flot maximal = coupe minimale (Ford-Fulkerson, Edmonds-Karp)."
+    ],
+    "paragraphes": [
+      "Un arbre couvrant relie tous les sommets d'un graphe connexe avec n − 1 arêtes ; on cherche celui de poids total minimal. Kruskal trie les arêtes par poids croissant et garde chacune si elle relie deux composantes différentes, ce que teste une structure union-find, en O(m log m). Prim part d'un sommet et ajoute à chaque étape l'arête la plus légère qui sort de l'arbre, en O(m log n) avec un tas. Les deux reposent sur la propriété de coupe : l'arête la plus légère qui traverse une coupe appartient à un arbre couvrant minimal.",
+      "Un réseau de transport a une source s, un puits t et une capacité c(u, v) sur chaque arc. Un flot vérifie 0 ≤ f(u, v) ≤ c(u, v) et, en tout sommet autre que s et t, il en sort autant qu'il en entre. Sa valeur est le flot net qui quitte s.",
+      "Ford-Fulkerson cherche dans le graphe résiduel un chemin augmentant de s à t et y pousse le plus de flot possible, jusqu'à ce qu'il n'en existe plus. Le théorème flot maximum, coupe minimum dit alors que la valeur obtenue égale la capacité minimale d'une coupe (S, T) avec s dans S et t dans T. En choisissant à chaque fois le plus court chemin augmentant (Edmonds-Karp), on garantit O(n·m²)."
+    ]
+  },
+  {
+    "activite": null,
+    "titre": "Coloration, couplages et planarité",
+    "chapitre": 4,
+    "idees": [
+      "Biparti ⇔ aucun cycle impair ⇔ deux couleurs suffisent.",
+      "König : dans un graphe biparti, couplage maximum = couverture minimale par sommets.",
+      "Planaire : n − m + f = 2, donc m ≤ 3n − 6 ; K5 et K3,3 ne le sont pas."
+    ],
+    "paragraphes": [
+      "Colorier un graphe, c'est donner une couleur à chaque sommet sans que deux voisins partagent la même ; le nombre chromatique χ(G) est le plus petit nombre de couleurs possible. Décider si 3 couleurs suffisent est NP-complet, mais l'algorithme glouton en utilise au plus Δ + 1, où Δ est le degré maximal, et le théorème de Brooks ramène cette borne à Δ pour un graphe connexe qui n'est ni complet ni un cycle impair.",
+      "Un graphe est biparti si ses sommets se séparent en deux ensembles sans arête interne, ce qui revient à n'avoir aucun cycle de longueur impaire ; un parcours en largeur le vérifie en O(n + m). Un couplage est un ensemble d'arêtes sans sommet commun. Dans un graphe biparti, le théorème de König égale la taille d'un couplage maximum et celle d'une couverture minimale par sommets, et le théorème de Hall dit quand un côté peut être entièrement couplé : chaque sous-ensemble S de ce côté doit avoir au moins |S| voisins.",
+      "Un graphe est planaire s'il se dessine sans croisement d'arêtes. Pour un graphe planaire connexe, la formule d'Euler donne n − m + f = 2, où f compte les faces, face extérieure comprise ; on en déduit m ≤ 3n − 6 dès que n ≥ 3. K5 viole cette borne ; K3,3, sans triangle, viole la borne m ≤ 2n − 4. Le théorème de Kuratowski caractérise les graphes planaires par l'absence de subdivision de K5 et de K3,3, et le théorème des quatre couleurs garantit χ ≤ 4."
+    ]
+  }
+]

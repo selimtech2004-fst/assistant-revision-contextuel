@@ -11,6 +11,8 @@
         <app-ecran-etudiant
           [autonome]="true"
           [reessai]="reessai()"
+          [matieres]="matieresEcran()"
+          (choisirMatiere)="choisirMatiere($event)"
           (reessayer)="reessayer()"
           (profilEnregistre)="profilEnregistre()"
         />

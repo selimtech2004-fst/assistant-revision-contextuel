@@ -1,0 +1,136 @@
+{
+  "activite": "qcm-graphes",
+  "versionCourte": 5,
+  "questions": [
+    {
+      "id": "tg-q01",
+      "chapitre": 1,
+      "question": "Un graphe non orienté a 7 sommets de degrés 3, 3, 2, 2, 2, 1 et 1. Combien a-t-il d'arêtes ?",
+      "choix": [
+        "14",
+        "7",
+        "8",
+        "Aucun : la somme des degrés est impaire"
+      ],
+      "bonne": 1,
+      "explication": "Lemme des poignées de main : la somme des degrés vaut 14 = 2|E|, donc |E| = 7."
+    },
+    {
+      "id": "tg-q02",
+      "chapitre": 1,
+      "question": "Quelle est la complexité d'un parcours en profondeur avec des listes d'adjacence ?",
+      "choix": [
+        "O(n²)",
+        "O(n + m)",
+        "O(m log n)",
+        "O(n·m)"
+      ],
+      "bonne": 1,
+      "explication": "Chaque sommet est visité une fois et chaque liste d'adjacence parcourue une fois : O(n + m)."
+    },
+    {
+      "id": "tg-q03",
+      "chapitre": 1,
+      "question": "Un arbre à n sommets possède :",
+      "choix": [
+        "n arêtes",
+        "n − 1 arêtes",
+        "n + 1 arêtes",
+        "un nombre d'arêtes qui dépend de sa forme"
+      ],
+      "bonne": 1,
+      "explication": "Un arbre est connexe et sans cycle : n − 1 arêtes exactement. Une de plus crée un cycle, une de moins le déconnecte."
+    },
+    {
+      "id": "tg-q04",
+      "chapitre": 2,
+      "question": "Dans quel cas Dijkstra peut-il donner un résultat faux ?",
+      "choix": [
+        "Graphe orienté",
+        "Graphe avec des cycles",
+        "Arcs de poids négatif",
+        "Graphe non connexe"
+      ],
+      "bonne": 2,
+      "explication": "L'orientation et les cycles ne le gênent pas ; un arc négatif peut raccourcir un chemin vers un sommet déjà fixé."
+    },
+    {
+      "id": "tg-q05",
+      "chapitre": 2,
+      "question": "Bellman-Ford, sur un graphe à n sommets et m arcs, a une complexité de :",
+      "choix": [
+        "O(n + m)",
+        "O(m log n)",
+        "O(n·m)",
+        "O(n³)"
+      ],
+      "bonne": 2,
+      "explication": "n − 1 passes, chacune relâche les m arcs : O(n·m)."
+    },
+    {
+      "id": "tg-q06",
+      "chapitre": 2,
+      "question": "Que signifie relâcher l'arc (u, v) de poids w ?",
+      "choix": [
+        "Supprimer l'arc s'il est trop long",
+        "Poser d(v) = min(d(v), d(u) + w)",
+        "Remplacer w par |w|",
+        "Ajouter v à la file de priorité"
+      ],
+      "bonne": 1,
+      "explication": "La relaxation améliore la distance provisoire de v si passer par u est plus court ; Dijkstra, Bellman-Ford et Floyd-Warshall la répètent."
+    },
+    {
+      "id": "tg-q07",
+      "chapitre": 3,
+      "question": "Kruskal et Prim calculent :",
+      "choix": [
+        "Un plus court chemin entre deux sommets",
+        "Un arbre couvrant de poids minimal",
+        "Un flot maximal",
+        "Une coloration optimale"
+      ],
+      "bonne": 1,
+      "explication": "Les deux sont gloutons : Kruskal ajoute des arêtes triées, Prim fait grandir un arbre à partir d'un sommet."
+    },
+    {
+      "id": "tg-q08",
+      "chapitre": 3,
+      "question": "Un réseau a une coupe s–t de capacité 12 et un flot de valeur 12. Que peut-on conclure ?",
+      "choix": [
+        "Rien sans exécuter Ford-Fulkerson",
+        "Le flot est maximal et la coupe minimale",
+        "Il reste un chemin augmentant",
+        "La coupe est mal définie"
+      ],
+      "bonne": 1,
+      "explication": "Tout flot vaut au plus la capacité de toute coupe : s'ils sont égaux, les deux sont optimaux."
+    },
+    {
+      "id": "tg-q09",
+      "chapitre": 4,
+      "question": "Quel est le nombre chromatique d'un cycle à 7 sommets ?",
+      "choix": [
+        "2",
+        "3",
+        "4",
+        "7"
+      ],
+      "bonne": 1,
+      "explication": "Un cycle impair n'est pas biparti : il faut 3 couleurs. Un cycle pair se colorie avec 2."
+    },
+    {
+      "id": "tg-q10",
+      "chapitre": 4,
+      "question": "Pour un graphe planaire connexe à n sommets, m arêtes et f faces, la formule d'Euler donne :",
+      "choix": [
+        "n − m + f = 2",
+        "n + m − f = 2",
+        "n − m − f = 0",
+        "m = 3n − 6"
+      ],
+      "bonne": 0,
+      "explication": "n − m + f = 2 ; on en déduit m ≤ 3n − 6 pour n ≥ 3, donc K5 (10 arêtes pour 5 sommets) n'est pas planaire."
+    }
+  ]
+}

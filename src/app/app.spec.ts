@@ -6,8 +6,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import indexJson from '../../public/data/scenarios/index.json';
 
-import { donneesCatalogue, donneesRegles } from '../testing/fabriques';
-import { servirSuivi } from '../testing/depot';
+import { donneesRegles } from '../testing/fabriques';
+import { servirContenus } from '../testing/depot';
 import { App } from './app';
 import { routes } from './app.routes';
 import { ConsoleDemo } from './demo/console-demo/console-demo';
@@ -35,10 +35,9 @@ describe('routes de l’application', () => {
     expect(composant).toBeInstanceOf(AppEtudiant);
     const http = TestBed.inject(HttpTestingController);
     (await vi.waitFor(() => http.expectOne('data/rules.json'))).flush(donneesRegles());
-    (await vi.waitFor(() => http.expectOne('data/contenus/activites.json'))).flush(donneesCatalogue());
     (await vi.waitFor(() => http.expectOne('data/scenarios/index.json'))).flush(indexJson);
     await vi.waitFor(() => {
-      servirSuivi(http);
+      servirContenus(http);
       harness.detectChanges();
       expect(harness.routeNativeElement?.querySelector('app-ecran-ouverture')).not.toBeNull();
     });

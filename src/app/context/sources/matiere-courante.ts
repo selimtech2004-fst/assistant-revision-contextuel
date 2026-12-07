@@ -7,16 +7,14 @@
 
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { MATIERE_PAR_DEFAUT, Matiere } from '../../modele';
+import { MATIERE_PERVASIVE, Matiere } from '../../modele';
 import { HorlogeApplication } from '../horloge-application';
 import { ChargeurDonnees } from './chargeur-donnees';
 import { MatiereEnCours, matiereEnCours } from './matieres';
 import { ProfilEtudiant } from './profil-etudiant';
 
 /** Liste de secours si matieres.json est injoignable : la matière des contenus à la racine. */
-const SECOURS: Matiere[] = [
-  { id: MATIERE_PAR_DEFAUT, nom: 'Informatique pervasive', code: 'IP', description: 'Contexte, IHM adaptative, règles ECA.' },
-];
+const SECOURS: Matiere[] = [MATIERE_PERVASIVE];
 
 @Injectable({ providedIn: 'root' })
 export class MatiereCourante {
@@ -56,8 +54,19 @@ export class MatiereCourante {
     this._choisie.set(id);
   }
 
-  /** Nom et code d'une matière ; un identifiant inconnu de matieres.json garde son identifiant comme nom. */
+  /**
+   * Nom, code et fichiers d'une matière. Un identifiant absent de matieres.json (liste injoignable, matière retirée)
+   * garde son identifiant comme nom et les contenus d'Informatique pervasive.
+   */
   matiere(id: string): Matiere {
-    return this._liste().find((m) => m.id === id) ?? { id, nom: id, code: id.slice(0, 2).toUpperCase(), description: '' };
+    return (
+      this._liste().find((m) => m.id === id) ?? {
+        id,
+        nom: id,
+        code: id.slice(0, 2).toUpperCase(),
+        description: '',
+        fichiers: MATIERE_PERVASIVE.fichiers,
+      }
+    );
   }
 }

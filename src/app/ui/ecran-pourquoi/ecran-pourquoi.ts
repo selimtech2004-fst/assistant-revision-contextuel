@@ -10,7 +10,7 @@ import {
   LIBELLES_SOURCES,
   LIBELLES_TYPES_ADAPTATION,
 } from '../../modele';
-import { Annulation, QUESTIONS_POURQUOI, activitesEcran, confiance, majuscule } from '../presentation';
+import { Annulation, activitesEcran, confiance, majuscule, questionPourquoi } from '../presentation';
 
 @Component({
   selector: 'app-ecran-pourquoi',
@@ -36,7 +36,7 @@ export class EcranPourquoi {
 
   protected readonly titre = computed(() => {
     const a = this.action();
-    if (a && this.explication().regle) return QUESTIONS_POURQUOI[a];
+    if (a && this.explication().regle) return questionPourquoi(a, this.catalogue());
     return this.configuration().affichageSur ? 'Pourquoi cet affichage sûr ?' : 'Pourquoi ce classement ?';
   });
   /** « Règle R1 · 08:42 · décidé par le système » */

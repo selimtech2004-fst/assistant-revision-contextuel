@@ -1,6 +1,8 @@
 /**
  * Suivi de l'étudiant au-dessus du dépôt : flashcards (cours et « Mes flashcards »), réponses aux cartes, résultats
  * de QCM et d'annales, historique des séances, et les progrès qui en découlent (progres.ts).
+ * Tout est rangé par matière : les signaux publics ne montrent que la matière en cours (ContenusRevision.matiere) ;
+ * ce qui est enregistré porte sa matière. Les cartes du cours d'une matière entrent dans la base à sa première ouverture.
  * Les signaux sont à jour aussitôt ; l'écriture dans la base suit (une base refusée n'empêche pas de réviser).
  * Une séance enregistrée garde son contexte : mode de l'écran, lieu, terminal.
  */
@@ -10,16 +12,20 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import {
   CarteEnregistree,
   EtatCarte,
+  Matiere,
   ReponseQcmEnregistree,
   ResultatAnnales,
   ResultatQcm,
   SessionRevision,
   TypeActivite,
+  matiereDe,
 } from '../../modele';
+import { ChargeurDonnees } from '../../context/sources/chargeur-donnees';
 import { HorlogeApplication } from '../../context/horloge-application';
 import { NAVIGATEUR } from '../../context/sources/navigateur';
 import { Depot } from '../../donnees/depot';
 import { horodatage } from '../../donnees/depot-stockage';
+import { cartesDuCours } from '../../donnees/initialisation';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { ContenusRevision } from '../contenus-revision';
 import { calculerProgres, cartesARevoir } from './progres';
@@ -71,7 +77,9 @@ export class SuiviRevision {
   /** Dates des réponses et des séances : l'heure de l'application (scénario, heure réglée et accélérée). */
   private readonly horloge = inject(HorlogeApplication);
   private readonly contenus = inject(ContenusRevision);
+  private readonly chargeur = inject(ChargeurDonnees);
 
+  /** Toutes les cartes de la base, toutes matières. */
   private readonly _cartes = signal<CarteEnregistree[]>([]);
   private readonly _etats = signal<Record<string, EtatCarte>>({});
   private readonly _qcm = signal<ResultatQcm[]>([]);
@@ -82,11 +90,18 @@ export class SuiviRevision {
   private chargement: Promise<void> | null = null;
 
   readonly espace = this.depot.espace;
-  readonly cartes = this._cartes.asReadonly();
+  /** Matière en cours : celle des contenus servis. */
+  readonly matiere = computed(() => this.contenus.matiere().id);
+  /** Cartes de la matière en cours : celles du cours (ordre du fichier), puis celles de l'étudiant. */
+  readonly cartes = computed(() => {
+    const m = this.matiere();
+    const deLaMatiere = this._cartes().filter((c) => matiereDe(c) === m);
+    return [...deLaMatiere.filter((c) => c.origine === 'cours'), ...deLaMatiere.filter((c) => c.origine !== 'cours')];
+  });
   readonly etats = this._etats.asReadonly();
-  readonly resultatsQcm = this._qcm.asReadonly();
-  readonly resultatsAnnales = this._annales.asReadonly();
-  readonly sessions = this._sessions.asReadonly();
+  readonly resultatsQcm = computed(() => this._qcm().filter((r) => matiereDe(r) === this.matiere()));
+  readonly resultatsAnnales = computed(() => this._annales().filter((r) => matiereDe(r) === this.matiere()));
+  readonly sessions = computed(() => this._sessions().filter((s) => matiereDe(s) === this.matiere()));
   /** Les données sont lues (sinon : chargement en cours). */
   readonly charge = this._charge.asReadonly();
   /** Dernière erreur de la base (lecture ou écriture) ; null : tout va bien. */
@@ -94,19 +109,19 @@ export class SuiviRevision {
 
   /** Cartes de l'étudiant, la plus récente d'abord. */
   readonly mesCartes = computed(() =>
-    this._cartes()
+    this.cartes()
       .filter((c) => c.origine === 'etudiant')
       .sort((a, b) => (b.modifieeLe ?? '').localeCompare(a.modifieeLe ?? '')),
   );
-  readonly cartesARevoir = computed(() => cartesARevoir(this._cartes(), this._etats()));
+  readonly cartesARevoir = computed(() => cartesARevoir(this.cartes(), this._etats()));
   readonly progres = computed(() =>
     calculerProgres({
       espace: this.espace,
       chapitres: this.assistant.catalogue()?.chapitres ?? [],
-      cartes: this._cartes(),
+      cartes: this.cartes(),
       etats: this._etats(),
       questionsQcm: this.contenus.qcm()?.questions ?? [],
-      resultatsQcm: this._qcm(),
+      resultatsQcm: this.resultatsQcm(),
     }),
   );
 
@@ -125,10 +140,28 @@ export class SuiviRevision {
     return this.chargement;
   }
 
-  /** Après un import ou un effacement. */
-  recharger(): Promise<void> {
+  /**
+   * Cartes du cours d'une matière : ajoutées à la base à sa première ouverture (et celles qu'une nouvelle version du
+   * fichier apporte). Une carte déjà présente garde ses réponses ; rien n'est retiré.
+   */
+  async ajouterCartesDuCours(matiere: Matiere): Promise<void> {
+    const paquet = await this.chargeur.flashcards(matiere.fichiers.flashcards);
+    await this.charger();
+    const presentes = new Set(this._cartes().map((c) => c.id));
+    const nouvelles = cartesDuCours(paquet, matiere.id).filter((c) => !presentes.has(c.id));
+    if (!nouvelles.length) return;
+    this._cartes.update((c) => [...c, ...nouvelles]);
+    await this.ecrire(Promise.all(nouvelles.map((c) => this.depot.flashcards.enregistrer(c))));
+  }
+
+  /**
+   * Après un import ou un effacement. Une sauvegarde sans les cartes du cours de la matière en cours les retrouve ;
+   * si leur fichier est injoignable, elles reviendront à la prochaine ouverture de la matière.
+   */
+  async recharger(): Promise<void> {
     this.chargement = null;
-    return this.charger();
+    await this.charger();
+    await this.ajouterCartesDuCours(this.contenus.matiere()).catch(() => undefined);
   }
 
   /** « Je sais » ou « À revoir » pour une carte. */
@@ -140,7 +173,13 @@ export class SuiviRevision {
   }
 
   async ajouterCarte(b: BrouillonCarte): Promise<CarteEnregistree> {
-    const carte: CarteEnregistree = { id: nouvelIdentifiant('perso', this.navigateur.maintenant()), ...propre(b), origine: 'etudiant', modifieeLe: this.maintenant() };
+    const carte: CarteEnregistree = {
+      id: nouvelIdentifiant('perso', this.navigateur.maintenant()),
+      matiere: this.matiere(),
+      ...propre(b),
+      origine: 'etudiant',
+      modifieeLe: this.maintenant(),
+    };
     await this.depot.flashcards.ajouter(carte);
     this._cartes.update((c) => [...c, carte]);
     return carte;
@@ -170,7 +209,14 @@ export class SuiviRevision {
   }
 
   async terminerQcm(titre: string, courte: boolean, reponses: ReponseQcmEnregistree[], debut: Date): Promise<void> {
-    const resultat: ResultatQcm = { id: nouvelIdentifiant('qcm', this.navigateur.maintenant()), le: this.maintenant(), titre, courte, reponses };
+    const resultat: ResultatQcm = {
+      id: nouvelIdentifiant('qcm', this.navigateur.maintenant()),
+      matiere: this.matiere(),
+      le: this.maintenant(),
+      titre,
+      courte,
+      reponses,
+    };
     this._qcm.update((r) => [...r, resultat]);
     await this.ecrire(this.depot.resultatsQcm.ajouter(resultat));
     const bonnes = reponses.filter((r) => r.juste).length;
@@ -191,7 +237,16 @@ export class SuiviRevision {
     ids?: IdsEnregistrement,
   ): Promise<IdsEnregistrement> {
     const id = ids?.resultat ?? nouvelIdentifiant('annales', this.navigateur.maintenant());
-    const resultat: ResultatAnnales = { id, le: this.maintenant(), titre, courte, questions, repondues, dureeS: Math.round(dureeS) };
+    const resultat: ResultatAnnales = {
+      id,
+      matiere: this.matiere(),
+      le: this.maintenant(),
+      titre,
+      courte,
+      questions,
+      repondues,
+      dureeS: Math.round(dureeS),
+    };
     this._annales.update((r) => [...r.filter((x) => x.id !== id), resultat]);
     await this.ecrire(this.depot.resultatsAnnales.enregistrer(resultat));
     const session = await this.enregistrerSession('annales', titre, `${repondues}/${questions} questions traitées`, debut, ids?.session);
@@ -210,6 +265,7 @@ export class SuiviRevision {
     const lieu = etape?.contexte.valeurs.lieu;
     const session: SessionRevision = {
       id: id ?? nouvelIdentifiant('session', this.navigateur.maintenant()),
+      matiere: this.matiere(),
       debut: horodatage(debut),
       fin: this.maintenant(),
       activite,

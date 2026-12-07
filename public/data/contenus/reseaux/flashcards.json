@@ -1,0 +1,75 @@
+{
+  "activite": "flashcards-reseaux",
+  "cartes": [
+    {
+      "id": "rx-01",
+      "chapitre": 1,
+      "question": "Qu'est-ce que l'encapsulation ?",
+      "reponse": "Chaque couche ajoute son en-tête aux données de la couche du dessus : un segment TCP entre dans un paquet IP, lui-même dans une trame Ethernet.",
+      "exemple": "À la réception, chaque couche retire l'en-tête de son homologue."
+    },
+    {
+      "id": "rx-02",
+      "chapitre": 1,
+      "question": "Délai de transmission ou délai de propagation ?",
+      "reponse": "Transmission : taille / débit, le temps d'émettre tous les bits. Propagation : distance / vitesse du signal, le temps de parcours d'un bit.",
+      "exemple": "1 500 octets à 100 Mb/s : 120 µs de transmission ; 2 000 km de fibre : 10 ms de propagation."
+    },
+    {
+      "id": "rx-03",
+      "chapitre": 2,
+      "question": "Combien d'adresses d'hôtes utilisables dans un /26 ?",
+      "reponse": "2⁶ − 2 = 62 : 64 adresses, moins celle du réseau et celle de diffusion.",
+      "exemple": "192.168.1.64/26 : hôtes de .65 à .126, diffusion en .127."
+    },
+    {
+      "id": "rx-04",
+      "chapitre": 2,
+      "question": "Que fait ARP ?",
+      "reponse": "Il trouve l'adresse MAC qui correspond à une adresse IPv4 du réseau local, par une requête diffusée et une réponse individuelle, gardée en cache.",
+      "exemple": "IPv6 le remplace par la découverte de voisins (NDP, sur ICMPv6)."
+    },
+    {
+      "id": "rx-05",
+      "chapitre": 2,
+      "question": "Vecteur de distance ou état de liens ?",
+      "reponse": "Vecteur de distance (RIP) : chaque routeur échange ses distances avec ses voisins (Bellman-Ford distribué). État de liens (OSPF) : chaque routeur connaît toute la topologie et calcule Dijkstra.",
+      "exemple": "Le comptage à l'infini touche le vecteur de distance."
+    },
+    {
+      "id": "rx-06",
+      "chapitre": 2,
+      "question": "Comment un routeur choisit-il la route d'un paquet ?",
+      "reponse": "Par le plus long préfixe correspondant : parmi les entrées qui contiennent l'adresse de destination, la plus spécifique l'emporte.",
+      "exemple": "Pour 10.1.2.3, 10.1.0.0/16 l'emporte sur 10.0.0.0/8."
+    },
+    {
+      "id": "rx-07",
+      "chapitre": 3,
+      "question": "Comment s'ouvre une connexion TCP ?",
+      "reponse": "Par une poignée de main en trois temps : SYN, SYN-ACK, ACK ; chaque côté annonce son numéro de séquence initial.",
+      "exemple": "La fermeture utilise FIN et ACK dans chaque sens."
+    },
+    {
+      "id": "rx-08",
+      "chapitre": 3,
+      "question": "UDP ou TCP pour de la voix sur IP ?",
+      "reponse": "UDP : sans connexion ni retransmission. Un paquet en retard ne sert plus ; mieux vaut le perdre que l'attendre.",
+      "exemple": "RTP s'appuie sur UDP ; QUIC aussi, avec sa propre fiabilité."
+    },
+    {
+      "id": "rx-09",
+      "chapitre": 4,
+      "question": "Que fait TCP en slow start ?",
+      "reponse": "La fenêtre de congestion part de quelques segments et augmente d'un MSS par ACK reçu : elle double à chaque RTT, jusqu'au seuil ssthresh.",
+      "exemple": "Au-delà du seuil : évitement de congestion, +1 MSS par RTT."
+    },
+    {
+      "id": "rx-10",
+      "chapitre": 4,
+      "question": "Qu'est-ce que le produit débit × délai ?",
+      "reponse": "Le volume de données en vol sur le chemin : débit × RTT. La fenêtre doit l'atteindre pour utiliser tout le débit.",
+      "exemple": "100 Mb/s × 40 ms = 4 Mb, soit 500 ko."
+    }
+  ]
+}

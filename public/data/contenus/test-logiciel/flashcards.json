@@ -1,0 +1,75 @@
+{
+  "activite": "flashcards-test-logiciel",
+  "cartes": [
+    {
+      "id": "tl-01",
+      "chapitre": 1,
+      "question": "Erreur, défaut, défaillance : quelle différence ?",
+      "reponse": "L'erreur est humaine ; elle introduit un défaut dans le code ; exécuté, ce défaut peut provoquer une défaillance, un écart visible au comportement attendu.",
+      "exemple": "Un < au lieu de ≤ (défaut) ne se voit qu'à la valeur limite (défaillance)."
+    },
+    {
+      "id": "tl-02",
+      "chapitre": 1,
+      "question": "Qu'est-ce qu'un oracle de test ?",
+      "reponse": "Le moyen de décider si le résultat obtenu est correct : valeur attendue, spécification, propriété ou version de référence.",
+      "exemple": "Propriété : trier deux fois donne le même résultat que trier une fois."
+    },
+    {
+      "id": "tl-03",
+      "chapitre": 1,
+      "question": "À quoi sert un test de non-régression ?",
+      "reponse": "À vérifier qu'une modification n'a rien cassé de ce qui marchait : on rejoue les tests existants après chaque changement.",
+      "exemple": "L'intégration continue rejoue toute la suite à chaque push."
+    },
+    {
+      "id": "tl-04",
+      "chapitre": 2,
+      "question": "Qu'est-ce qu'une classe d'équivalence ?",
+      "reponse": "Un ensemble d'entrées que le programme devrait traiter de la même façon : un représentant par classe, valide ou invalide, suffit en principe.",
+      "exemple": "Âge : 0–17, 18–64, 65–120, et les invalides < 0 et > 120."
+    },
+    {
+      "id": "tl-05",
+      "chapitre": 2,
+      "question": "Quelles valeurs teste-t-on pour une plage valide [1, 100] ?",
+      "reponse": "Les bornes et leurs voisines : 0, 1, 2 et 99, 100, 101 (analyse des valeurs limites).",
+      "exemple": "Les défauts se concentrent aux frontières : < au lieu de ≤."
+    },
+    {
+      "id": "tl-06",
+      "chapitre": 2,
+      "question": "Quand utiliser une table de décision ?",
+      "reponse": "Quand le résultat dépend de combinaisons de conditions : une colonne par combinaison, avec l'action attendue, et un test par colonne.",
+      "exemple": "Trois conditions booléennes : au plus 8 colonnes, moins après simplification."
+    },
+    {
+      "id": "tl-07",
+      "chapitre": 3,
+      "question": "Couverture des instructions ou des branches ?",
+      "reponse": "Instructions : chacune exécutée au moins une fois. Branches : chaque décision prend les valeurs vrai et faux ; la couverture des branches implique celle des instructions, pas l'inverse.",
+      "exemple": "if (x > 0) y = 1; avec x = 5 couvre les instructions, pas la branche fausse."
+    },
+    {
+      "id": "tl-08",
+      "chapitre": 3,
+      "question": "Comment calcule-t-on la complexité cyclomatique de McCabe ?",
+      "reponse": "V(G) = E − N + 2 sur le graphe de flot (E arcs, N nœuds), ou le nombre de décisions binaires + 1 : c'est le nombre de chemins indépendants à tester.",
+      "exemple": "Deux if successifs : V(G) = 3."
+    },
+    {
+      "id": "tl-09",
+      "chapitre": 3,
+      "question": "Qu'est-ce que le score de mutation ?",
+      "reponse": "La part des mutants (copies du programme avec une petite faute injectée) que la suite de tests tue, c'est-à-dire détecte : il mesure la qualité des tests.",
+      "exemple": "Mutant : > remplacé par ≥ ; s'il survit, aucun test n'examine la limite."
+    },
+    {
+      "id": "tl-10",
+      "chapitre": 4,
+      "question": "Stub ou mock ?",
+      "reponse": "Le stub renvoie des réponses préparées pour que le test avance (vérification d'état). Le mock vérifie en plus les appels reçus : lesquels, combien, avec quels arguments (vérification de comportement).",
+      "exemple": "Stub : un faux GPS qui renvoie toujours la même position. Mock : vérifier que l'e-mail a été envoyé une fois."
+    }
+  ]
+}
