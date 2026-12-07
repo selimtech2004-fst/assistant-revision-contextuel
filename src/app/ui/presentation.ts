@@ -10,11 +10,13 @@ import {
   LIBELLES_RESEAUX,
   Lieu,
   Matiere,
+  ModeVisuel,
   Reseau,
   ScoreActivite,
   TypeActivite,
   nombre,
 } from '../modele';
+import { enSecondes, versHeure } from '../context/horloge';
 import { MatiereEnCours } from '../context/sources/matieres';
 import { ecartJours } from '../context/sources/releve-navigateur';
 import { estRaisonAudio } from '../engine/rules-engine/moteur-regles';
@@ -351,4 +353,29 @@ export function texteVerrou(ctx: ContexteInterprete): string | null {
   if (v.variables.includes('bruitDb')) parties.push(ctx.etiquettes.includes('Bruyant') ? 'bruyant' : 'calme');
   parties.push(v.jusqua ? `jusqu’à ${v.jusqua}` : 'jusqu’à ce que vous changiez');
   return majuscule(parties.join(' · '));
+}
+
+/** Heure (« HH:MM:SS ») depuis laquelle l'écran est dans ce mode sans interruption ; null s'il n'y est pas. */
+export function debutDuMode(deroulement: readonly { etape: EtapeAssistant }[], mode: ModeVisuel): string | null {
+  let debut: string | null = null;
+  for (let i = deroulement.length - 1; i >= 0 && deroulement[i].etape.configuration.mode === mode; i--) {
+    debut = deroulement[i].etape.contexte.heure;
+  }
+  return debut;
+}
+
+/** Une pause toutes les 25 minutes de travail. */
+export const PERIODE_PAUSE_MIN = 25;
+
+/**
+ * Prochaine pause, toutes les 25 min depuis le début de la séance (horloge simulée), passage de minuit compris :
+ * mode soir depuis 22:00, il est 22:10 → « 22:25 » ; il est 22:30 → « 22:50 ».
+ */
+export function pauseConseillee(debut: string, maintenant: string): string {
+  const d = enSecondes(debut);
+  let m = enSecondes(maintenant);
+  if (m < d) m += 86_400;
+  const periode = PERIODE_PAUSE_MIN * 60;
+  const n = Math.max(1, Math.ceil((m - d) / periode));
+  return versHeure(d + n * periode).slice(0, 5);
 }

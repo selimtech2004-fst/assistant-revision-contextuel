@@ -4,13 +4,16 @@ import s4Json from '../../../public/data/scenarios/scenario_s4_erreurs.json';
 import matieresJson from '../../../public/data/contenus/matieres.json';
 import catalogueReseaux from '../../../public/data/contenus/reseaux/activites.json';
 
-import { donneesCatalogue, donneesRegles } from '../../testing/fabriques';
+import { donneesCatalogue, donneesRegles, etat, scenarioDe } from '../../testing/fabriques';
 import { matiereEnCours } from '../context/sources/matieres';
 import { rejouerScenario } from '../engine/verification';
 import { CatalogueActivites, EtapeAssistant, ListeMatieres, Scenario } from '../modele';
 import {
   activitesEcran,
   confiance,
+  debutDuMode,
+  pauseConseillee,
+  texteVerrou,
   echeanceExamen,
   examenDe,
   interdictionAudio,
@@ -146,5 +149,42 @@ describe('matières de /app : accueil et Activités', () => {
     expect(questionPourquoi('annales-en-tete', donneesCatalogue())).toBe('Pourquoi les annales en tête ?');
     expect(questionPourquoi('annales-en-tete', reseaux)).toBe('Pourquoi le QCM en tête ?');
     expect(libelleAnnuler('mode-transport', reseaux)).toBe('Affichage standard');
+  });
+});
+
+describe('mode soir et contexte fixé : textes calculés', () => {
+  it('pause conseillée toutes les 25 min depuis le début du mode soir, passage de minuit compris', () => {
+    expect(pauseConseillee('22:00:00', '22:00:00')).toBe('22:25');
+    expect(pauseConseillee('22:00:00', '22:10:00')).toBe('22:25');
+    expect(pauseConseillee('22:00:00', '22:25:00')).toBe('22:25');
+    expect(pauseConseillee('22:00:00', '22:30:00')).toBe('22:50');
+    expect(pauseConseillee('23:50:00', '00:20:00')).toBe('00:40');
+  });
+
+  it('début du mode : la plus ancienne étape d’une suite ininterrompue dans ce mode', () => {
+    const pas = rejouerScenario(
+      scenarioDe([
+        etat('21:50:00', { lieu: 'maison', prochainCours: null }),
+        etat('22:01:00', { lieu: 'maison', prochainCours: null }),
+        etat('22:40:00', { lieu: 'maison', prochainCours: null }),
+      ]),
+      donneesRegles(),
+      donneesCatalogue(),
+    );
+    expect(debutDuMode(pas, 'soir')).toBe('22:01:00');
+    expect(debutDuMode(pas, 'standard')).toBeNull();
+    expect(debutDuMode(pas.slice(0, 1), 'standard')).toBe('21:50:00');
+  });
+
+  it('puce « Contexte fixé par vous » : valeurs fixées et fin du verrouillage', () => {
+    const ctx = (verrou: object | undefined, valeurs: object, etiquettes: string[] = []) =>
+      ({ verrou, valeurs, etiquettes }) as never;
+    expect(texteVerrou(ctx(undefined, {}))).toBeNull();
+    expect(texteVerrou(ctx({ variables: ['lieu', 'bruitDb'], depuis: '08:42:00', jusqua: '08:52' }, { lieu: 'campus', bruitDb: 45 }))).toBe(
+      'Campus · calme · jusqu’à 08:52',
+    );
+    expect(texteVerrou(ctx({ variables: ['bruitDb'], depuis: '08:42:00', jusqua: null }, { bruitDb: 70 }, ['Bruyant']))).toBe(
+      'Bruyant · jusqu’à ce que vous changiez',
+    );
   });
 });

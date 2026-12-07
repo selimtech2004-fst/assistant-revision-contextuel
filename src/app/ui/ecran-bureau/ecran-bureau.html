@@ -66,6 +66,7 @@
 
   <div class="colonnes">
     <main class="principale">
+      <app-carte-prevu [etape]="etape()" [catalogue]="catalogue()" (commencer)="commencerCourte.emit($event)" />
       @if (enAnnales() && travail(); as t) {
         <app-epreuve-annales
           disposition="bureau"

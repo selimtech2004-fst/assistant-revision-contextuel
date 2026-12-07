@@ -9,7 +9,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 
 import { CatalogueActivites, EtapeAssistant, LIBELLES_LIEUX, LIBELLES_RESEAUX, Lieu, Reseau } from '../../modele';
-import { DUREE_PARTIE_MIN, dureeCourte, dureeLongue, planDuTemps } from '../annales/annales';
+import { CartePrevu } from '../prevu-matin/carte-prevu';
+import { DUREE_PARTIE_MIN, PLAN_MAX_MIN, dureeCourte, dureeLongue, planDuTemps } from '../annales/annales';
 import { EpreuveAnnales } from '../annales/epreuve-annales/epreuve-annales';
 import { Icone } from '../icone/icone';
 import { Annulation, EtatReessai, MatieresEcran, activitesEcran, libelleCommencer, majuscule } from '../presentation';
@@ -19,7 +20,7 @@ export { DELAI_BROUILLON_MS } from '../annales/epreuve-annales/epreuve-annales';
 
 @Component({
   selector: 'app-ecran-bureau',
-  imports: [Icone, EpreuveAnnales],
+  imports: [Icone, EpreuveAnnales, CartePrevu],
   templateUrl: './ecran-bureau.html',
   styleUrl: './ecran-bureau.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +45,8 @@ export class EcranBureau {
   readonly pourquoi = output<void>();
   readonly annuler = output<string>();
   readonly commencer = output<string>();
+  /** « Prévu hier soir » : ouvre la version courte de l'activité. */
+  readonly commencerCourte = output<string>();
   /** Ouvre « Combien de temps avez-vous ? ». */
   readonly demanderTemps = output<void>({ alias: 'temps' });
   readonly contexte = output<void>();
@@ -119,6 +122,7 @@ export class EcranBureau {
   protected readonly titrePlan = computed(() => {
     const t = this.temps();
     if (t === null) return 'Plan de la séance';
+    if (t > PLAN_MAX_MIN) return `Plan des ${dureeLongue(PLAN_MAX_MIN)} à venir`;
     return t % 60 === 0 && t >= 60 ? `Plan des ${dureeLongue(t)}` : `Plan de ${dureeCourte(t)}`;
   });
   protected readonly plan = computed(() => {

@@ -19,7 +19,9 @@
     <div class="titre-texte">
       @if (soir()) {
         <span class="mono date">MODE SOIR · ÉCRAN CHAUD</span>
-        @if (configuration().badgeExamen) {
+        @if (nuit()) {
+          <h1>Il est<br />tard.</h1>
+        } @else if (configuration().badgeExamen) {
           <h1>Dernière<br />ligne droite.</h1>
         } @else {
           <h1>Révision<br />du soir.</h1>
@@ -62,6 +64,9 @@
 
 <div class="corps">
   <div class="principale">
+  @if (!soir()) {
+    <app-carte-prevu [etape]="etape()" [catalogue]="catalogue()" (commencer)="commencerCourte.emit($event)" />
+  }
   @for (n of notes(); track n.texte) {
     @if (n.icone === 'hors-ligne' && reessai(); as r) {
       <div class="note note--action">
@@ -79,7 +84,7 @@
   @if (activites().recommandee; as r) {
     <article class="carte recommandee" [class.bristol]="papier()">
       <div class="carte-haut">
-        <span class="recommande">{{ soir() ? 'Recommandé ce soir' : 'Recommandé maintenant' }}</span>
+        <span class="recommande">{{ nuit() ? 'Recommandé cette nuit' : soir() ? 'Recommandé ce soir' : 'Recommandé maintenant' }}</span>
         <span class="mono duree">{{ r.dureeMin }} min</span>
       </div>
       <div class="carte-corps">
@@ -147,7 +152,7 @@
     <div class="autres-titre">
       <h2 id="autres-titre">Autres activités</h2>
       @if (temps() !== null) {
-        <span class="mono">classées pour {{ temps() }} min</span>
+        <span class="mono">classées pour {{ dureeCourte(temps()!) }}</span>
       }
     </div>
     @for (x of liste(); track x.id) {

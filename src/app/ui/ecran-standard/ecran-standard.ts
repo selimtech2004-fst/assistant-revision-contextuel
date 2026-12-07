@@ -1,17 +1,33 @@
-/** Accueil standard (maquette EcranStandard) : en-tête cahier Seyès, carte recommandée sur bristol, autres activités. Sert aussi au mode soir. */
+/**
+ * Accueil standard (maquette EcranStandard) : en-tête cahier Seyès, carte recommandée sur bristol, autres activités.
+ * Sert aussi au mode soir, dont les textes suivent l'heure simulée : « Dernière ligne droite » avant minuit,
+ * « Il est tard » de 00:00 à 06:00 (« ce matin » au lieu de « demain matin ») ; pause toutes les 25 min depuis le
+ * début du mode soir ; la version courte proposée pour le matin est gardée (« Prévu hier soir » à l'accueil de jour).
+ */
 
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, untracked } from '@angular/core';
 
 import { CatalogueActivites, EtapeAssistant } from '../../modele';
-import { ajouterSecondes } from '../annales/annales';
+import { dureeCourte } from '../annales/annales';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
-import { Annulation, EtatReessai, MatieresEcran, activitesEcran, examenDe, libelleCommencer, pucesContexte } from '../presentation';
+import {
+  Annulation,
+  EtatReessai,
+  MatieresEcran,
+  activitesEcran,
+  examenDe,
+  libelleCommencer,
+  pauseConseillee,
+  pucesContexte,
+} from '../presentation';
+import { CartePrevu } from '../prevu-matin/carte-prevu';
+import { PrevuMatin, apresMinuit } from '../prevu-matin/prevu-matin';
 import { SuiviRevision } from '../suivi/suivi-revision';
 
 @Component({
   selector: 'app-ecran-standard',
-  imports: [Icone],
+  imports: [Icone, CartePrevu],
   templateUrl: './ecran-standard.html',
   styleUrl: './ecran-standard.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,6 +35,7 @@ import { SuiviRevision } from '../suivi/suivi-revision';
 export class EcranStandard {
   private readonly contenus = inject(ContenusRevision);
   private readonly suivi = inject(SuiviRevision);
+  private readonly prevuMatin = inject(PrevuMatin);
   private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly etape = input.required<EtapeAssistant>();
@@ -28,6 +45,8 @@ export class EcranStandard {
   readonly avecProfil = input(false);
   /** /app : « Réessayer » sous la note hors ligne (null : pas de bouton, réseau simulé). */
   readonly reessai = input<EtatReessai | null>(null);
+  /** Heure depuis laquelle le mode soir est affiché (pause toutes les 25 min) ; null : l'heure du relevé. */
+  readonly debutSoir = input<string | null>(null);
   /** Matière en cours et pourquoi (/app) ; null dans /demo (Informatique pervasive). */
   readonly matieres = input<MatieresEcran | null>(null);
   /** « de réseaux » dans « Examen de réseaux dans » ; null : le titre d'Informatique pervasive. */
@@ -39,6 +58,8 @@ export class EcranStandard {
   readonly pourquoi = output<void>();
   readonly annuler = output<string>();
   readonly commencer = output<string>();
+  /** « Prévu hier soir » : ouvre la version courte de l'activité. */
+  readonly commencerCourte = output<string>();
   /** Ouvre « Combien de temps avez-vous ? ». */
   readonly demanderTemps = output<void>({ alias: 'temps' });
   readonly contexte = output<void>();
@@ -59,6 +80,9 @@ export class EcranStandard {
     return this.soir() ? [...puces, { texte: this.heure(), icone: 'aucune' as const }] : puces;
   });
   protected readonly heure = computed(() => this.etape().contexte.heure.slice(0, 5));
+  /** De 00:00 à 06:00 : « Il est tard », « ce matin ». */
+  protected readonly nuit = computed(() => this.soir() && apresMinuit(this.heure()));
+  protected readonly dureeCourte = dureeCourte;
   protected readonly activites = computed(() => activitesEcran(this.etape(), this.catalogue()));
   /** L'alternative et les autres activités, dans l'ordre du classement. */
   protected readonly liste = computed(() => {
@@ -83,11 +107,11 @@ export class EcranStandard {
     if (typeof v.tempsDisponibleMin === 'number' && v.prochainCours) morceaux.push(`${v.tempsDisponibleMin} min avant le cours`);
     return morceaux.join(' · ');
   });
-  /** « Il est tard et l'examen est demain : on relit l'essentiel, sans nouvel exercice. » */
+  /** « Il est tard et l'examen est demain : … » ; après minuit, l'heure : « Il est 01:20 et l'examen est demain : … ». */
   protected readonly phraseSoir = computed(() => {
     const j = this.etape().contexte.valeurs.examenJours;
     const examen = j === 0 ? " et l'examen est aujourd'hui" : j === 1 ? " et l'examen est demain" : '';
-    return `Il est tard${examen} : on relit l'essentiel, sans nouvel exercice.`;
+    return `Il est ${this.nuit() ? this.heure() : 'tard'}${examen} : on relit l'essentiel, sans nouvel exercice.`;
   });
   /** Idées du résumé recommandé (resumes.json). */
   protected readonly idees = computed(() => {
@@ -95,14 +119,22 @@ export class EcranStandard {
     if (!this.soir() || r?.type !== 'resume') return [];
     return this.contenus.resumes()?.find((x) => x.activite === r.id)?.idees ?? [];
   });
-  /** Une pause toutes les 25 minutes de travail. */
-  protected readonly pause = computed(() => ajouterSecondes(this.etape().contexte.heure, 25 * 60));
-  /** « Demain matin : QCM rapide de 5 min » (la version courte la plus brève du catalogue). */
-  protected readonly demain = computed(() => {
+  /** Une pause toutes les 25 minutes de travail, comptées depuis le début du mode soir (horloge simulée). */
+  protected readonly pause = computed(() => {
+    const heure = this.etape().contexte.heure;
+    return pauseConseillee(this.debutSoir() ?? heure, heure);
+  });
+  /** Version courte la plus brève du catalogue, proposée pour le matin (« QCM rapide de 5 min »). */
+  private readonly pourLeMatin = computed(() => {
     const courtes = (this.catalogue()?.activites ?? [])
-      .flatMap((a) => (a.versionCourte && !a.enLigne ? [a.versionCourte] : []))
+      .flatMap((a) => (a.versionCourte && !a.enLigne ? [{ activite: a.id, ...a.versionCourte }] : []))
       .sort((a, b) => a.dureeMin - b.dureeMin);
-    return courtes[0] ? `Demain matin : ${courtes[0].titre} de ${courtes[0].dureeMin} min` : null;
+    return courtes[0] ?? null;
+  });
+  /** « Demain matin : QCM rapide de 5 min » ; « Ce matin : … » après minuit. */
+  protected readonly demain = computed(() => {
+    const c = this.pourLeMatin();
+    return c ? `${this.nuit() ? 'Ce matin' : 'Demain matin'} : ${c.titre} de ${c.dureeMin} min, gardé pour l’accueil` : null;
   });
   /** États signalés sous l'en-tête. */
   protected readonly notes = computed(() => {
@@ -122,6 +154,11 @@ export class EcranStandard {
   constructor() {
     effect(() => {
       if (this.soir() && this.activites().recommandee?.type === 'resume') this.contenus.chargerResumes();
+    });
+    // Le soir, la proposition pour le matin est enregistrée : elle reviendra en tête de l'accueil de jour.
+    effect(() => {
+      const c = this.soir() ? this.pourLeMatin() : null;
+      if (c) untracked(() => void this.prevuMatin.prevoir(c.activite, c.titre, c.dureeMin));
     });
   }
 }

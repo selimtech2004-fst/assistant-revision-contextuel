@@ -261,11 +261,16 @@ export interface EtapePlan {
   dureeMin: number;
 }
 
+/** Le plan couvre au plus une séance de 2 h : aucune étape de plus de 120 min, même avec 16 h devant soi. */
+export const PLAN_MAX_MIN = 120;
+
 /**
  * Plan du temps disponible : l'activité, une pause de 10 min, puis la correction et les points faibles.
  * 120 min d'annales de 90 min à 14:00 → 14:00 annales (90), 15:30 pause (10), 15:40 correction (20).
+ * Au-delà de 2 h (979 min avant minuit), le plan s'arrête aux 2 prochaines heures.
  */
-export function planDuTemps(debut: string, tempsMin: number, activite: { libelle: string; dureeMin: number }, suite: string): EtapePlan[] {
+export function planDuTemps(debut: string, disponibleMin: number, activite: { libelle: string; dureeMin: number }, suite: string): EtapePlan[] {
+  const tempsMin = Math.min(disponibleMin, PLAN_MAX_MIN);
   const plan: EtapePlan[] = [];
   let ecoule = 0;
   const ajouter = (libelle: string, dureeMin: number) => {

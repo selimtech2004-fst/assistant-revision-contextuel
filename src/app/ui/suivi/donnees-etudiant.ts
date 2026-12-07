@@ -15,6 +15,7 @@ import { TAILLE_MAX_SAUVEGARDE, RefusSauvegarde, lireSauvegarde } from '../../do
 import { SessionAnnales } from '../annales/session-annales';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
 import { PositionsVideo } from '../video/positions-video';
+import { PrevuMatin } from '../prevu-matin/prevu-matin';
 import { SuiviRevision } from './suivi-revision';
 
 /** « revision-contexte-2026-12-06.json » */
@@ -47,6 +48,7 @@ export class DonneesEtudiant {
   private readonly seance = inject(SeanceFlashcards);
   private readonly annales = inject(SessionAnnales);
   private readonly positionsVideo = inject(PositionsVideo);
+  private readonly prevuMatin = inject(PrevuMatin);
 
   get persistant(): boolean {
     return this.depot.persistant;
@@ -82,6 +84,7 @@ export class DonneesEtudiant {
       this.suivi.recharger(),
       this.annales.recharger(),
       this.positionsVideo.recharger(),
+      this.prevuMatin.recharger(),
       this.regles.recharger(),
     ]);
     this.seance.actualiser();

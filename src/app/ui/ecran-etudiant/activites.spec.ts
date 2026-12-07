@@ -6,8 +6,9 @@ import annalesJson from '../../../../public/data/contenus/annales.json';
 import qcmJson from '../../../../public/data/contenus/qcm.json';
 import resumesJson from '../../../../public/data/contenus/resumes.json';
 import s1Json from '../../../../public/data/scenarios/scenario_s1_trajet.json';
+import s3Json from '../../../../public/data/scenarios/scenario_s3_soir.json';
 
-import { donneesCatalogue, donneesRegles } from '../../../testing/fabriques';
+import { donneesCatalogue, donneesRegles, etat, scenarioDe } from '../../../testing/fabriques';
 import { FausseSynthese } from '../../../testing/fausse-synthese';
 import { FauxNavigateur } from '../../../testing/faux-navigateur';
 import { LecteurScenario } from '../../context/sources/lecteur-scenario';
@@ -83,6 +84,60 @@ describe('activités jouables : QCM, résumé, écoute, annales sur téléphone'
   afterEach(() => {
     servirSuivi(http);
     http.verify();
+  });
+
+  it('mode soir puis matin : « QCM rapide de 5 min » gardé le soir, carte « Prévu hier soir » à l’accueil, Commencer ouvre le QCM rapide', async () => {
+    lecteur.charger(s3Json as unknown as Scenario);
+    lecteur.allerA(1);
+    await fixture.whenStable();
+    http.expectOne('data/contenus/resumes.json').flush(resumesJson);
+    await fixture.whenStable();
+    expect(racine().dataset['mode']).toBe('soir');
+    expect(texte('.pause-titre')).toBe('Pause conseillée à 22:55');
+    expect(texte('.pause-detail')).toBe('Demain matin : QCM rapide de 5 min, gardé pour l’accueil');
+    expect(ecran.querySelector('app-carte-prevu .prevu')).toBeNull();
+
+    // Le matin (S1, 08:30) : la carte est en tête de l'accueil.
+    await ouvrir(0);
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(texte('.prevu .etiquette')).toBe('Prévu hier soir');
+    });
+    expect(texte('.prevu h2')).toBe('QCM rapide 5 min');
+    expect(textes('.prevu button')).toEqual(['Commencer', 'Ignorer']);
+    expect(ecran.querySelector('.principale')!.firstElementChild!.tagName.toLowerCase()).toBe('app-carte-prevu');
+    await cliquer('Commencer');
+    expect(vue()).toBe('app-ecran-qcm');
+    await servir('qcm.json', qcm);
+    expect(texte('.compteur')).toBe('QUESTION 1 / 5');
+    await cliquer('Quitter le QCM');
+    expect(vue()).toBe('app-ecran-standard');
+    expect(ecran.querySelector('.prevu')).toBeNull();
+  });
+
+  it('après minuit : « Il est tard », « ce matin », recommandé cette nuit ; Ignorer retire la carte du matin', async () => {
+    const nuit = { lieu: 'maison', prochainCours: null, examenJours: 1 } as const;
+    lecteur.charger(scenarioDe([etat('00:50:00', nuit), etat('01:20:00', nuit)]));
+    lecteur.allerA(1);
+    await fixture.whenStable();
+    expect(racine().dataset['mode']).toBe('soir');
+    const lignesTitre = [...ecran.querySelector('.titre h1')!.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE);
+    expect(lignesTitre.map((n) => n.textContent!.trim()).filter(Boolean)).toEqual(['Il est', 'tard.']);
+    expect(texte('.recommande')).toBe('Recommandé cette nuit');
+    expect(texte('.phrase-soir')).toBe("Il est 01:20 et l'examen est demain : on relit l'essentiel, sans nouvel exercice.");
+    // Mode soir depuis 00:50 : pauses à 01:15, 01:40…
+    expect(texte('.pause-titre')).toBe('Pause conseillée à 01:40');
+    expect(texte('.pause-detail')).toBe('Ce matin : QCM rapide de 5 min, gardé pour l’accueil');
+
+    lecteur.charger(scenarioDe([etat('07:30:00', { lieu: 'maison' })]));
+    lecteur.allerA(0);
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(texte('.prevu .etiquette')).toBe('Prévu cette nuit');
+    });
+    await cliquer('Ignorer');
+    expect(ecran.querySelector('.prevu')).toBeNull();
+    expect(vue()).toBe('app-ecran-standard');
   });
 
   it('QCM : correction immédiate avec l’explication, puis le score et les questions à revoir', async () => {

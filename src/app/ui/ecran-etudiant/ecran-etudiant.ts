@@ -56,6 +56,7 @@ import {
   EtatReessai,
   MatieresEcran,
   affichageBureau,
+  debutDuMode,
   interdictionAudio,
   libelleAnnuler,
   retourTemps,
@@ -176,6 +177,8 @@ export class EcranEtudiant {
   });
   /** Frise de la fin de session : les adaptations vécues depuis le début (calculée seulement si l'écran s'affiche). */
   protected readonly trajet = computed(() => adaptationsDuTrajet(this.assistant.deroulement()));
+  /** Début du mode soir en cours (pause conseillée toutes les 25 min). */
+  protected readonly debutSoir = computed(() => debutDuMode(this.assistant.deroulement(), 'soir'));
   /** Activité ouverte hors flashcards : QCM, résumé, écoute, annales sur téléphone. */
   protected readonly activiteOuverte = signal<ActiviteOuverte | null>(null);
   /** Vidéo ouverte depuis Activités. */
@@ -306,7 +309,8 @@ export class EcranEtudiant {
     this.activiteOuverte.set(null);
   }
 
-  protected commencer(id: string): void {
+  /** `courte` : version courte demandée (« Prévu hier soir : QCM rapide »), quel que soit le classement. */
+  protected commencer(id: string, courte = false): void {
     const activite = this.catalogue()?.activites.find((a) => a.id === id);
     if (!activite) return;
     if (activite.type === 'flashcards') {
@@ -319,10 +323,10 @@ export class EcranEtudiant {
     this.activiteOuverte.set({
       id,
       type: activite.type,
-      titre: score?.titre ?? activite.titre,
+      titre: courte && activite.versionCourte ? activite.versionCourte.titre : (score?.titre ?? activite.titre),
       chapitre: activite.chapitre,
-      courte: score?.version === 'courte',
-      dureeMin: score?.dureeMin ?? activite.dureeMin,
+      courte: courte || score?.version === 'courte',
+      dureeMin: courte && activite.versionCourte ? activite.versionCourte.dureeMin : (score?.dureeMin ?? activite.dureeMin),
     });
     this.vue.set('activite');
   }

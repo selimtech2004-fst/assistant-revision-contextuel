@@ -193,6 +193,16 @@ describe('annales : chronomètre et plan du temps', () => {
     ]);
   });
 
+  it('plan d’une journée libre (979 min avant minuit) : les 2 prochaines heures, aucune étape de plus de 120 min', () => {
+    const plan = planDuTemps('07:41:00', 979, { libelle: 'Annales chronométrées', dureeMin: 90 }, 'Correction et points faibles');
+    expect(plan).toEqual([
+      { heure: '07:41', libelle: 'Annales chronométrées', dureeMin: 90 },
+      { heure: '09:11', libelle: 'Pause', dureeMin: 10 },
+      { heure: '09:21', libelle: 'Correction et points faibles', dureeMin: 20 },
+    ]);
+    expect(Math.max(...planDuTemps('08:00', 979, { libelle: 'Résumé', dureeMin: 600 }, 'Points faibles').map((e) => e.dureeMin))).toBe(120);
+  });
+
   it('plan court : pas de pause sous 20 min restantes, activité bornée au temps disponible', () => {
     expect(planDuTemps('10:00', 30, { libelle: 'QCM', dureeMin: 15 }, 'Points faibles')).toEqual([
       { heure: '10:00', libelle: 'QCM', dureeMin: 15 },
