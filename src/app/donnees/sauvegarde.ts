@@ -126,7 +126,7 @@ export function validerSauvegarde(brut: unknown): Sauvegarde {
   if (typeof brut !== 'object' || brut === null) throw new RefusSauvegarde('Le fichier ne contient pas une sauvegarde.');
   const s = brut as Record<string, unknown>;
   if (s['format'] !== FORMAT_SAUVEGARDE) {
-    throw new RefusSauvegarde(`Ce n’est pas une sauvegarde de Révision·Contexte (format attendu : « ${FORMAT_SAUVEGARDE} »).`);
+    throw new RefusSauvegarde(`Ce n’est pas une sauvegarde de SYNEL (format attendu : « ${FORMAT_SAUVEGARDE} »).`);
   }
   if (s['version'] !== VERSION_SAUVEGARDE) {
     throw new RefusSauvegarde(`Version de sauvegarde ${String(s['version'])} inconnue (attendue : ${VERSION_SAUVEGARDE}).`);

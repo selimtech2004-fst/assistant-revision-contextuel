@@ -43,35 +43,6 @@ kbd {
   gap: 12px;
 }
 
-.logo-fiche {
-  fill: var(--papier);
-  stroke: var(--encre);
-  stroke-width: 1.5;
-}
-
-.logo-marge {
-  stroke: var(--marge-rouge);
-  stroke-width: 1.6;
-}
-
-.logo-ligne {
-  stroke: var(--ligne-seyes);
-  stroke-width: 1.3;
-}
-
-.logo-signal {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
-.nom {
-  font-size: 19px;
-  font-weight: 800;
-  font-stretch: 85%;
-}
-
 .droite {
   display: flex;
   flex-wrap: wrap;

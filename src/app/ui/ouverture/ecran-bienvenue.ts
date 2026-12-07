@@ -11,6 +11,7 @@ import { HorlogeApplication } from '../../context/horloge-application';
 import { MatiereCourante } from '../../context/sources/matiere-courante';
 import { examensAVenir } from '../../context/sources/matieres';
 import { Avatar } from '../avatar/avatar';
+import { Logo } from '../logo/logo';
 
 /** Durée de l'écran d'accueil ; 0 : pas d'écran d'accueil (tests). */
 export const DUREE_BIENVENUE_MS = new InjectionToken<number>('durée de l’écran d’accueil', {
@@ -32,9 +33,10 @@ export function rappelProfil(profil: Profil, maintenant: Date, nom: (matiere: st
 
 @Component({
   selector: 'app-ecran-bienvenue',
-  imports: [Avatar],
+  imports: [Avatar, Logo],
   template: `
     <div class="bienvenue seyes" role="status">
+      <app-logo [taille]="30" [mot]="true" />
       <app-avatar [nom]="profil().nom" [photo]="profil().photo" [taille]="96" />
       <h1>{{ profil().nom ? 'Bonjour, ' + profil().nom : 'Bonjour' }}</h1>
       @if (rappel()) {

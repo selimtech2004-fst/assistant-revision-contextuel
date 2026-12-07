@@ -1,5 +1,6 @@
 <header class="entete" [class.seyes]="papier()" [class.sans-papier]="!papier()">
   <div class="ligne">
+    <app-logo class="marque" [taille]="28" [mot]="true" />
     <div class="puces mono">
       @for (p of puces(); track $index) {
         <span class="puce">

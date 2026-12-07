@@ -1,7 +1,7 @@
 {
-  "name": "Révision·Contexte",
-  "short_name": "Révision",
-  "description": "Assistant de révision qui s'adapte au lieu, au bruit, au temps libre et à l'échéance de l'examen. Fonctionne hors ligne.",
+  "name": "SYNEL",
+  "short_name": "SYNEL",
+  "description": "SYNEL · votre partenaire de révision qui s’adapte à votre journée : le lieu, le bruit, le temps libre et l’échéance de l’examen. Fonctionne hors ligne.",
   "lang": "fr",
   "dir": "ltr",
   "id": "./app",

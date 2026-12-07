@@ -1,0 +1,45 @@
+/* Couleurs par rôle, tirées du mode (styles/modes.css : --logo-*). */
+:host {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--taille-logo) / 6);
+  line-height: 1;
+}
+
+svg {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.page {
+  fill: var(--logo-page);
+  stroke: var(--logo-trait);
+}
+
+.marge {
+  stroke: var(--logo-marge);
+}
+
+.lignes {
+  stroke: var(--logo-lignes);
+}
+
+.ecran {
+  fill: var(--logo-ecran);
+}
+
+.texte-ecran {
+  stroke: var(--logo-texte-ecran);
+}
+
+/* Le mot : Archivo très grasse, un peu étroite ; hauteur des capitales = moitié du symbole. */
+.mot {
+  color: var(--logo-mot);
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-size: calc(var(--taille-logo) * 0.73);
+  font-weight: 800;
+  font-stretch: 92%;
+  letter-spacing: 0.03em;
+}

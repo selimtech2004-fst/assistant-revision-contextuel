@@ -41,8 +41,8 @@ describe('sauvegarde : lecture et validation d’un fichier importé', () => {
 
   it.each([
     ['pas du json', 'Le fichier n’est pas du JSON valide.'],
-    ['[1, 2]', 'Ce n’est pas une sauvegarde de Révision·Contexte (format attendu : « revision-contexte.sauvegarde »).'],
-    [JSON.stringify(donneesRegles()), 'Ce n’est pas une sauvegarde de Révision·Contexte'],
+    ['[1, 2]', 'Ce n’est pas une sauvegarde de SYNEL (format attendu : « revision-contexte.sauvegarde »).'],
+    [JSON.stringify(donneesRegles()), 'Ce n’est pas une sauvegarde de SYNEL'],
     [JSON.stringify({ ...vide(), version: 2 }), 'Version de sauvegarde 2 inconnue (attendue : 1).'],
     [JSON.stringify({ ...vide(), collections: null }), '« collections » manquant.'],
     [JSON.stringify({ ...vide(), collections: { flashcards: {} } }), '« flashcards » doit être une liste.'],

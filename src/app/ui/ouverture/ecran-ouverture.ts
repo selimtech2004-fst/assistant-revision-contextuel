@@ -17,6 +17,7 @@ import { Avatar } from '../avatar/avatar';
 import { ChoixMatieres } from '../choix-matieres/choix-matieres';
 import { ERREURS_POSITION, messageEnregistrement } from '../ecran-profil/ecran-profil';
 import { Icone, NomIcone } from '../icone/icone';
+import { ACCROCHE_APPLICATION, Logo, NOM_APPLICATION } from '../logo/logo';
 import { MESSAGES_PHOTO, REDUCTEUR_PHOTO, preparerPhoto } from '../photo/photo';
 
 export const DIAPOSITIVES: readonly { icone: NomIcone; titre: string; texte: string }[] = [
@@ -52,7 +53,7 @@ const MESSAGES_MICRO: Record<ErreurMicro, string> = {
 
 @Component({
   selector: 'app-ecran-ouverture',
-  imports: [Icone, Avatar, ChoixMatieres],
+  imports: [Icone, Logo, Avatar, ChoixMatieres],
   templateUrl: './ecran-ouverture.html',
   styleUrls: ['../feuille-commune.css', './ouverture.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,6 +69,9 @@ export class EcranOuverture {
 
   /** Profil créé, permissions passées : l'application démarre. */
   readonly termine = output<void>();
+
+  protected readonly nomApplication = NOM_APPLICATION;
+  protected readonly accroche = ACCROCHE_APPLICATION;
 
   private readonly titre = viewChild<ElementRef<HTMLElement>>('titre');
 

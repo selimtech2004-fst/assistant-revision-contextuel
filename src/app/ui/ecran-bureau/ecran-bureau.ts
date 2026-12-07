@@ -13,6 +13,7 @@ import { CartePrevu } from '../prevu-matin/carte-prevu';
 import { DUREE_PARTIE_MIN, PLAN_MAX_MIN, dureeCourte, dureeLongue, planDuTemps } from '../annales/annales';
 import { EpreuveAnnales } from '../annales/epreuve-annales/epreuve-annales';
 import { Icone } from '../icone/icone';
+import { Logo } from '../logo/logo';
 import { Annulation, EtatReessai, MatieresEcran, activitesEcran, libelleCommencer, majuscule } from '../presentation';
 import { SuiviRevision } from '../suivi/suivi-revision';
 import { saisieEnCours } from '../clavier';
@@ -21,7 +22,7 @@ export { DELAI_BROUILLON_MS } from '../annales/epreuve-annales/epreuve-annales';
 
 @Component({
   selector: 'app-ecran-bureau',
-  imports: [Icone, EpreuveAnnales, CartePrevu],
+  imports: [Icone, Logo, EpreuveAnnales, CartePrevu],
   templateUrl: './ecran-bureau.html',
   styleUrl: './ecran-bureau.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

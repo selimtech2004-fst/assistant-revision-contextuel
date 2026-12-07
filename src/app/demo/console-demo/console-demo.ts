@@ -20,6 +20,7 @@ import { ReglesLocales } from '../../context/sources/regles-locales';
 import { AdaptationService } from '../../engine/adaptation/adaptation.service';
 import { rejouerScenario } from '../../engine/verification';
 import { EcranEtudiant } from '../../ui/ecran-etudiant/ecran-etudiant';
+import { Logo } from '../../ui/logo/logo';
 import { regleMaintenueEnSortie, resumerDecision } from '../decision-resumee';
 import { construireJournal } from '../journal-eca';
 import { deuxDecimales } from '../textes-console';
@@ -36,7 +37,7 @@ export interface NoeudFrise {
 
 @Component({
   selector: 'app-console-demo',
-  imports: [EcranEtudiant],
+  imports: [EcranEtudiant, Logo],
   templateUrl: './console-demo.html',
   styleUrl: './console-demo.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,5 +1,9 @@
 <header class="entete">
-  <span class="titre"><app-icone nom="bus" [taille]="24" [trait]="2.4" />MODE TRANSPORT</span>
+  <span class="titre">
+    <!-- Sur la bande jaune, la version du logo pour fond clair (contour noir, écran bleu). -->
+    <app-logo class="logo-sur-clair marque" [taille]="26" />
+    <app-icone nom="bus" [taille]="24" [trait]="2.4" />MODE TRANSPORT
+  </span>
   <span class="droite">
     @if (configuration().economie) {
       <span class="mono eco">ÉCO</span>

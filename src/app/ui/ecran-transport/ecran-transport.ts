@@ -5,11 +5,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { CatalogueActivites, EtapeAssistant, LIEUX_ARTICLE, Lieu } from '../../modele';
 import { SeanceFlashcards } from '../flashcards/seance-flashcards';
 import { Icone, NomIcone } from '../icone/icone';
+import { Logo } from '../logo/logo';
 import { Annulation, EtatReessai, activitesEcran, confiance, libelleType, ligneTransport, sousTitre } from '../presentation';
 
 @Component({
   selector: 'app-ecran-transport',
-  imports: [Icone],
+  imports: [Icone, Logo],
   templateUrl: './ecran-transport.html',
   styleUrl: './ecran-transport.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

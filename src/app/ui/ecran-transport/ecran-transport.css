@@ -29,6 +29,12 @@
   letter-spacing: 0.04em;
 }
 
+/* Filet entre le logo et le mode. */
+.marque {
+  padding-right: 10px;
+  border-right: 1.5px solid currentColor;
+}
+
 .droite {
   display: flex;
   align-items: center;

@@ -236,7 +236,7 @@ describe('SuiviRevision : cartes, résultats et séances dans la base locale', (
       await suivi.ajouterCarte(brouillon);
       await suivi.repondreCarte('fc-02', false);
       const sauvegarde = await attendre(donnees.exporter(navigateur.maintenant()));
-      expect(sauvegarde.nom).toBe('revision-contexte-2026-12-07.json');
+      expect(sauvegarde.nom).toBe('synel-2026-12-07.json');
       expect(sauvegarde.resume).toBe("1 profil, 11 cartes (1 à vous), 0 QCM, 0 épreuve d'annales, 0 séance, 0 lieu");
 
       await creer();
@@ -272,7 +272,7 @@ describe('SuiviRevision : cartes, résultats et séances dans la base locale', (
     });
 
     it('nom du fichier', () => {
-      expect(nomSauvegarde(new Date(2026, 0, 5, 23, 59))).toBe('revision-contexte-2026-01-05.json');
+      expect(nomSauvegarde(new Date(2026, 0, 5, 23, 59))).toBe('synel-2026-01-05.json');
     });
   });
 });

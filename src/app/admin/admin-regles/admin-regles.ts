@@ -54,6 +54,7 @@ import { AnalyseRegle, analyserRegle, plageIds, prochainId, texteConditions, tex
 import { BilanScenario, Ecart, verifierScenario } from '../../engine/verification';
 import { deuxDecimales, effetVisible } from '../../demo/textes-console';
 import { Icone } from '../../ui/icone/icone';
+import { Logo } from '../../ui/logo/logo';
 import {
   BrouillonRegle,
   ConditionSaisie,
@@ -137,7 +138,7 @@ interface Message {
 
 @Component({
   selector: 'app-admin-regles',
-  imports: [Icone],
+  imports: [Icone, Logo],
   templateUrl: './admin-regles.html',
   styleUrl: './admin-regles.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

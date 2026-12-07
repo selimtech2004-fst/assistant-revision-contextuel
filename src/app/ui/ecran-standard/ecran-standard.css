@@ -21,14 +21,23 @@
   padding-left: 20px;
 }
 
+/* Le logo SYNEL et le bouton du contexte en haut, les puces du contexte dessous (sur une ligne sur ordinateur). */
 .ligne {
-  display: flex;
+  display: grid;
+  grid-template-areas:
+    'marque carre'
+    'puces puces';
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px 8px;
+}
+
+.marque {
+  grid-area: marque;
 }
 
 .puces {
+  grid-area: puces;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -49,6 +58,7 @@
 }
 
 .carre {
+  grid-area: carre;
   display: flex;
   flex: none;
   align-items: center;
@@ -560,6 +570,12 @@ h2 {
 @container accueil (min-width: 1000px) {
   .entete {
     padding: 28px 56px 22px 88px;
+  }
+
+  .ligne {
+    grid-template-areas: 'marque puces carre';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 24px;
   }
 
   h1 {

@@ -16,18 +16,18 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'demo' },
   {
     path: 'demo',
-    title: 'Console de démonstration · Révision·Contexte',
+    title: 'Console de démonstration · SYNEL',
     providers: FOURNISSEURS_DEMONSTRATION,
     loadComponent: () => import('./demo/console-demo/console-demo').then((m) => m.ConsoleDemo),
   },
   {
     path: 'app',
-    title: 'Révision·Contexte',
+    title: 'SYNEL',
     loadComponent: () => import('./ui/app-etudiant/app-etudiant').then((m) => m.AppEtudiant),
   },
   {
     path: 'admin',
-    title: 'Administration des règles · Révision·Contexte',
+    title: 'Administration des règles · SYNEL',
     loadComponent: () => import('./admin/admin-regles/admin-regles').then((m) => m.AdminRegles),
   },
   { path: '**', redirectTo: 'demo' },

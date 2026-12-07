@@ -19,9 +19,9 @@ import { PrevuMatin } from '../prevu-matin/prevu-matin';
 import { Rappels } from '../rappels/rappels.service';
 import { SuiviRevision } from './suivi-revision';
 
-/** « revision-contexte-2026-12-06.json » */
+/** « synel-2026-12-06.json » (le format interne reste « revision-contexte.sauvegarde ») */
 export function nomSauvegarde(d: Date): string {
-  return `revision-contexte-${horodatage(d).slice(0, 10)}.json`;
+  return `synel-${horodatage(d).slice(0, 10)}.json`;
 }
 
 /** « 1 profil, 12 cartes (2 à vous), 3 QCM, 1 épreuve d'annales, 9 séances, 2 lieux » */

@@ -11,6 +11,7 @@ import { CatalogueActivites, EtapeAssistant } from '../../modele';
 import { dureeCourte } from '../annales/annales';
 import { ContenusRevision } from '../contenus-revision';
 import { Icone } from '../icone/icone';
+import { Logo } from '../logo/logo';
 import {
   Annulation,
   EtatReessai,
@@ -27,7 +28,7 @@ import { SuiviRevision } from '../suivi/suivi-revision';
 
 @Component({
   selector: 'app-ecran-standard',
-  imports: [Icone, CartePrevu],
+  imports: [Icone, Logo, CartePrevu],
   templateUrl: './ecran-standard.html',
   styleUrl: './ecran-standard.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

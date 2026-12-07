@@ -174,6 +174,36 @@
   --pastille-soir-texte: #17130f;
 }
 
+/*
+ * Logo SYNEL (ui/logo, public/marque) : version pour fond clair sur le papier, version claire pour fond sombre
+ * (soir, console, transport). `.logo-sur-clair` et `.logo-sur-sombre` imposent une version à un en-tête
+ * (bande jaune du transport, en-tête sombre de l'administration).
+ */
+:root,
+[data-mode='standard'],
+.logo-sur-clair {
+  --logo-trait: #16181d;
+  --logo-page: #fbfbf8;
+  --logo-marge: #e5484d;
+  --logo-lignes: var(--bleu-bic);
+  --logo-ecran: var(--bleu-bic);
+  --logo-texte-ecran: #fbfbf8;
+  --logo-mot: #16181d;
+}
+
+[data-mode='transport'],
+[data-mode='soir'],
+[data-mode='console'],
+.logo-sur-sombre {
+  --logo-trait: #fbfbf8;
+  --logo-page: transparent;
+  --logo-marge: #e5484d;
+  --logo-lignes: #8fb0ff;
+  --logo-ecran: #8fb0ff;
+  --logo-texte-ecran: #16181d;
+  --logo-mot: #fbfbf8;
+}
+
 /* Hors ligne : ce qui demande le réseau est hachuré et désactivé. */
 [data-hors-ligne] {
   --indisponible-fond: #111113;

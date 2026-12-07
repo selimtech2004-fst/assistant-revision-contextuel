@@ -128,10 +128,14 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
     expect(phase()).toBe('presentation');
     expect(page.querySelector('app-panneau-contexte')).toBeNull();
     expect(texte('.date')).toBe('BIENVENUE · ÉTAPE 1 SUR 5');
+    // Première diapositive : le logo SYNEL et la phrase de présentation.
+    expect(page.querySelector('.diapositive app-logo')).not.toBeNull();
+    expect(texte('.phrase')).toBe('SYNEL · votre partenaire de révision qui s’adapte à votre journée.');
     const titres = [texte('h1')];
     expect(bouton('Précédent')).toBeUndefined();
     await cliquer('Suivant');
     titres.push(texte('h1'));
+    expect(page.querySelector('.diapositive app-logo')).toBeNull();
     await cliquer('Précédent');
     expect(texte('h1')).toBe(titres[0]);
     await cliquer('Suivant');
@@ -348,11 +352,11 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
     await vi.waitFor(async () => {
       servir();
       await stable();
-      expect(noms).toEqual(['revision-contexte-2026-12-07.json']);
+      expect(noms).toEqual(['synel-2026-12-07.json']);
     });
     clic.mockRestore();
     expect(texte('.donnees-boutons + .message')).toBe(
-      "revision-contexte-2026-12-07.json : 1 profil, 11 cartes (1 à vous), 0 QCM, 0 épreuve d'annales, 0 séance, 0 lieu.",
+      "synel-2026-12-07.json : 1 profil, 11 cartes (1 à vous), 0 QCM, 0 épreuve d'annales, 0 séance, 0 lieu.",
     );
     const sauvegarde = await fichiers[0].text();
     fixture.destroy();
@@ -366,15 +370,15 @@ describe('/app : ouverture (premier lancement, puis accueil court)', () => {
     await cliquer('Profil');
     await choisirFichier('input[type="file"][accept="application/json,.json"]', new File(['{"format":"autre"}'], 'mauvais.json'));
     expect(texte('.donnees-boutons + .message')).toBe(
-      'Sauvegarde refusée, données inchangées : Ce n’est pas une sauvegarde de Révision·Contexte (format attendu : « revision-contexte.sauvegarde »).',
+      'Sauvegarde refusée, données inchangées : Ce n’est pas une sauvegarde de SYNEL (format attendu : « revision-contexte.sauvegarde »).',
     );
     expect(TestBed.inject(ProfilEtudiant).profil().nom).toBe('Autre');
 
-    await choisirFichier('input[type="file"][accept="application/json,.json"]', new File([sauvegarde], 'revision-contexte-2026-12-07.json'));
+    await choisirFichier('input[type="file"][accept="application/json,.json"]', new File([sauvegarde], 'synel-2026-12-07.json'));
     await vi.waitFor(async () => {
       servir();
       await stable();
-      expect(texte('.donnees-boutons + .message')).toContain('revision-contexte-2026-12-07.json importé');
+      expect(texte('.donnees-boutons + .message')).toContain('synel-2026-12-07.json importé');
     });
     expect(page.querySelector<HTMLInputElement>('input[name="nom"]')!.value).toBe('Selim');
     expect(TestBed.inject(ProfilEtudiant).profil()).toMatchObject({ nom: 'Selim', style: 'texte' });

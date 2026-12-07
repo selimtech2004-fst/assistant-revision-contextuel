@@ -1,8 +1,17 @@
-# Assistant de révision contextuel
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/marque/synel-logo-clair.svg">
+    <img src="public/marque/synel-logo.svg" alt="SYNEL" width="300">
+  </picture>
+</p>
+
+# SYNEL
+
+**SYNEL · votre partenaire de révision qui s’adapte à votre journée.**
 
 [![Déploiement GitHub Pages](https://github.com/selimtech2004-fst/assistant-revision-contextuel/actions/workflows/deploiement-pages.yml/badge.svg)](https://github.com/selimtech2004-fst/assistant-revision-contextuel/actions/workflows/deploiement-pages.yml)
 
-Une interface de révision qui **s'adapte au contexte** de l'étudiant : où il est, ce qu'il entend, le temps qu'il a, l'état de son téléphone. Projet du module IHM et informatique pervasive (M1, FST), sujet 27, par Mohamed Selim Louati et Nyhel Jdey.
+SYNEL est un assistant de révision contextuel : une interface qui **s'adapte au contexte** de l'étudiant : où il est, ce qu'il entend, le temps qu'il a, l'état de son téléphone. Projet du module IHM et informatique pervasive (M1, FST), sujet 27, par Mohamed Selim Louati et Nyhel Jdey.
 
 | Adresse | Ce qu'on y voit |
 |---|---|
@@ -45,6 +54,17 @@ Chaque adaptation forte a son **Pourquoi ?** (règle, valeurs mesurées, détail
 ![Écran d'ordinateur à la bibliothèque (S2) : annales chronométrées en deux colonnes, plan des deux heures, progression par chapitre, raccourcis clavier](docs/captures/app-bureau.png)
 
 *S2 à la bibliothèque, sur ordinateur : annales chronométrées, plan du temps disponible, progression par chapitre et raccourcis clavier (Alt+→, Ctrl+S, F).*
+
+## Identité : le nom et le logo
+
+![Les trois versions du logo SYNEL : logo complet, symbole seul, version claire sur fond sombre](docs/logo/synel-versions.png)
+
+- **Le symbole** (piste B « L'appui ») : une page de cahier, l'étudiant, et un écran, l'application, posés l'un contre l'autre comme deux cartes qui se tiennent : sans l'autre, aucune ne tient debout. Le petit jour entre les deux est un masque, juste sur n'importe quel fond.
+- **Couleurs** : encre #16181D, papier #FBFBF8, bleu Bic #1F4FD1, la marge rouge #E5484D ; ni dégradé, ni ombre. Le mot « SYNEL » est en Archivo très grasse.
+- **Trois versions** : logo complet, symbole seul, version claire pour fond sombre (soir, console, administration), plus un symbole simplifié pour 16–24 px (favicon : une ligne par fiche). Fichiers dans [`public/marque/`](public/marque).
+- **Dans l'application** : composant `<app-logo>` (couleurs prises du mode) dans l'en-tête de l'accueil (téléphone, tablette, ordinateur), du transport (sur la bande jaune, version pour fond clair) et de l'écran PC, sur la première diapositive de l'ouverture avec la phrase, l'accueil court, la console /demo et /admin ; onglet, favicon, icônes de l'application installée (192, 512, masquable, Apple).
+- **Fabrication** : `py -3.13 scripts/logo/fabriquer.py` (fontTools, Pillow et Chrome sans interface) refait les SVG, les icônes, le favicon, le gabarit de `<app-logo>` et cette planche à partir d'une seule géométrie. Les trois pistes proposées : [`docs/logo/pistes.html`](docs/logo/pistes.html).
+- Les identifiants techniques gardent l'ancien nom (base IndexedDB « revision-contexte », clés `revision-contexte.*`, format de sauvegarde) : les données déjà enregistrées restent lisibles.
 
 ## Fonctionnalités
 
@@ -142,5 +162,6 @@ Chaque push sur `main` lance [`.github/workflows/deploiement-pages.yml`](.github
 ## Documents
 
 - [`docs/maquettes/`](docs/maquettes) : maquettes des écrans (cahier Seyès, fiche bristol, signalétique de transport).
+- [`docs/logo/`](docs/logo) : les trois pistes de logo proposées et les versions retenues.
 - [`docs/videos.md`](docs/videos.md) : ajouter ou refaire une vidéo de cours (formats, sous-titres, catalogue, scripts de fabrication).
 - [`CLAUDE.md`](CLAUDE.md) : brief détaillé du projet (modèle de contexte, règles, décisions, écrans).

@@ -10,7 +10,15 @@
 <div class="corps">
   @if (diapositive(); as d) {
     <section class="diapositive" aria-labelledby="titre-etape">
-      <span class="illustration"><app-icone [nom]="d.icone" [taille]="44" [trait]="1.6" /></span>
+      @if (etape() === 0) {
+        <!-- Première diapositive : le logo et la phrase de présentation. -->
+        <div class="marque">
+          <app-logo [taille]="76" [decoratif]="true" />
+          <p class="phrase"><span class="mot">{{ nomApplication }}</span> · {{ accroche }}</p>
+        </div>
+      } @else {
+        <span class="illustration"><app-icone [nom]="d.icone" [taille]="44" [trait]="1.6" /></span>
+      }
       <h1 id="titre-etape" #titre tabindex="-1">{{ d.titre }}</h1>
       <p class="chapeau">{{ d.texte }}</p>
     </section>
