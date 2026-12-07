@@ -50,10 +50,15 @@ export class EcranProgres {
   protected readonly demonstration = this.suivi.espace === 'demonstration';
   protected readonly persistant = this.suivi.persistant;
 
-  protected readonly qcm = computed(() => scoresQcm(this.suivi.resultatsQcm()));
+  /** Le détail en morceaux (« 07/12 16:44 », « 1/2 », « 50 % ») : la ligne ne se coupe qu'entre deux morceaux. */
+  protected readonly qcm = computed(() =>
+    scoresQcm(this.suivi.resultatsQcm()).map((s) => ({ ...s, detail: [`${jour(s.le)} ${heure(s.le)}`, `${s.bonnes}/${s.total}`, `${s.pourcentage} %`] })),
+  );
   protected readonly meilleurQcm = computed(() => this.qcm().reduce<number | null>((m, s) => Math.max(m ?? 0, s.pourcentage), null));
   protected readonly annales = computed(() =>
-    [...this.suivi.resultatsAnnales()].sort((a, b) => b.le.localeCompare(a.le)).map((r) => ({ ...r, texte: texteAnnales(r) })),
+    [...this.suivi.resultatsAnnales()]
+      .sort((a, b) => b.le.localeCompare(a.le))
+      .map((r) => ({ ...r, detail: [`${jour(r.le)} ${heure(r.le)}`, ...texteAnnales(r).split(' · ')] })),
   );
   protected readonly aRevoir = computed(() =>
     this.suivi.cartesARevoir().map((c) => ({ ...c, titreChapitre: this.titreChapitre(c.chapitre) })),

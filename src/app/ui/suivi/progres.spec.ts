@@ -166,5 +166,7 @@ describe('séance, scores et historique', () => {
     const r = { id: 'x', le: '', titre: 'Annales', courte: false, questions: 6, repondues: 4, dureeS: 1090 };
     expect(texteAnnales(r)).toBe('4/6 questions traitées · 18 min');
     expect(texteAnnales({ ...r, questions: 1, repondues: 1, dureeS: 10 })).toBe('1/1 question traitée · 1 min');
+    // « traitées » s'accorde avec « questions » (le total), même quand aucune n'est traitée.
+    expect(texteAnnales({ ...r, repondues: 0, dureeS: 40, points: 0, total: 7, note20: 0 })).toBe('0/20 (0/7 pts) · 0/6 questions traitées · 1 min');
   });
 });

@@ -85,6 +85,32 @@ h2.rouge {
   line-height: 1.35;
 }
 
+/*
+ * Cartes à revoir, QCM et annales : le titre, puis le détail (chapitre, date, score) dessous, qui passe à la ligne
+ * s'il le faut. Sur ordinateur, la colonne de droite est étroite : côte à côte, le détail (qui ne rétrécissait pas)
+ * débordait de la carte et écrasait le titre à un mot par ligne.
+ */
+.ligne.empilee {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+}
+
+.ligne.empilee .ligne-texte {
+  font-weight: 600;
+}
+
+.ligne.empilee .ligne-detail {
+  flex: initial;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* « 07/12 16:44 · 3/20 · 3/12 questions traitées · 1 min » : passage à la ligne entre deux morceaux seulement. */
+.morceau {
+  white-space: nowrap;
+}
+
 .jour {
   margin: 4px 0 0;
   color: var(--texte-doux);

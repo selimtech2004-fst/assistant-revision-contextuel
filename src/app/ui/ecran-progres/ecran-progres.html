@@ -60,7 +60,7 @@
         @if (aRevoir().length) {
           <ul class="liste serree">
             @for (c of aRevoir(); track c.id) {
-              <li class="ligne">
+              <li class="ligne empilee">
                 <span class="ligne-texte">{{ c.question }}</span>
                 <span class="mono ligne-detail">ch. {{ c.chapitre }}{{ c.titreChapitre ? ' · ' + c.titreChapitre : '' }}{{ c.origine === 'etudiant' ? ' · à vous' : '' }}</span>
               </li>
@@ -89,9 +89,9 @@
         @if (qcm().length) {
           <ul class="liste serree">
             @for (s of qcm(); track s.id) {
-              <li class="ligne">
+              <li class="ligne empilee">
                 <span class="ligne-texte">{{ s.titre }}</span>
-                <span class="mono ligne-detail">{{ jour(s.le) }} {{ heure(s.le) }} · {{ s.bonnes }}/{{ s.total }} · {{ s.pourcentage }} %</span>
+                <span class="mono ligne-detail">@for (m of s.detail; track $index) {@if (!$first) {&nbsp;· }<span class="morceau">{{ m }}</span>}</span>
               </li>
             }
           </ul>
@@ -109,9 +109,9 @@
         @if (annales().length) {
           <ul class="liste serree">
             @for (a of annales(); track a.id) {
-              <li class="ligne">
+              <li class="ligne empilee">
                 <span class="ligne-texte">{{ a.titre }}</span>
-                <span class="mono ligne-detail">{{ jour(a.le) }} {{ heure(a.le) }} · {{ a.texte }}</span>
+                <span class="mono ligne-detail">@for (m of a.detail; track $index) {@if (!$first) {&nbsp;· }<span class="morceau">{{ m }}</span>}</span>
               </li>
             }
           </ul>
