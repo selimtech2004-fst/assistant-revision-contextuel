@@ -4,114 +4,122 @@
   <p class="chapeau">Dans l'ordre du cours. L'accueil, lui, les classe selon votre contexte.</p>
 </header>
 
-<div class="corps">
-  @if (matieres(); as m) {
-    <section class="carte" [class.bristol]="papier()" aria-labelledby="matiere-titre">
-      <div class="carte-haut">
-        <span class="rouge" id="matiere-titre">Matière</span>
-        <span class="mono">{{ m.suivies.length }} suivie{{ m.suivies.length > 1 ? 's' : '' }}</span>
-      </div>
-      <div class="carte-corps choix-matiere">
-        @for (s of m.suivies; track s.id) {
-          <button
-            type="button"
-            class="matiere"
-            [attr.aria-pressed]="s.id === m.courante"
-            [attr.aria-label]="s.nom + ' · ' + s.echeance"
-            (click)="choisirMatiere.emit(s.id)"
-          >
-            <span class="mono code" aria-hidden="true">{{ s.code }}</span>
-            <span class="nom">{{ s.nom }}</span>
-            <span class="mono echeance">{{ s.echeance }}</span>
-          </button>
-        }
-        @if (m.motif) {
-          <p class="motif"><strong>{{ m.nom }}</strong> · {{ m.motif }}</p>
-        }
-        @if (m.masquees.length) {
-          <p class="motif">
-            Hors ligne : {{ m.masquees.join(', ') }} {{ m.masquees.length > 1 ? 'ne sont pas téléchargées' : 'n’est pas téléchargée' }}.
-          </p>
-        }
-        @if (m.choisie) {
-          <button type="button" class="lien" (click)="choisirMatiere.emit(null)">Revenir à l'examen le plus proche</button>
-        }
-      </div>
-    </section>
-  }
+<div class="corps deux-colonnes">
+  <!-- Ordinateur : matière, cartes et téléchargements à droite, le catalogue à gauche. -->
+  <div class="col-laterale">
+    @if (matieres(); as m) {
+      <section class="carte" [class.bristol]="papier()" aria-labelledby="matiere-titre">
+        <div class="carte-haut">
+          <span class="rouge" id="matiere-titre">Matière</span>
+          <span class="mono">{{ m.suivies.length }} suivie{{ m.suivies.length > 1 ? 's' : '' }}</span>
+        </div>
+        <div class="carte-corps choix-matiere">
+          @for (s of m.suivies; track s.id) {
+            <button
+              type="button"
+              class="matiere"
+              [attr.aria-pressed]="s.id === m.courante"
+              [attr.aria-label]="s.nom + ' · ' + s.echeance"
+              (click)="choisirMatiere.emit(s.id)"
+            >
+              <span class="mono code" aria-hidden="true">{{ s.code }}</span>
+              <span class="nom">{{ s.nom }}</span>
+              <span class="mono echeance">{{ s.echeance }}</span>
+            </button>
+          }
+          @if (m.motif) {
+            <p class="motif"><strong>{{ m.nom }}</strong> · {{ m.motif }}</p>
+          }
+          @if (m.masquees.length) {
+            <p class="motif">
+              Hors ligne : {{ m.masquees.join(', ') }} {{ m.masquees.length > 1 ? 'ne sont pas téléchargées' : 'n’est pas téléchargée' }}.
+            </p>
+          }
+          @if (m.choisie) {
+            <button type="button" class="lien" (click)="choisirMatiere.emit(null)">Revenir à l'examen le plus proche</button>
+          }
+        </div>
+      </section>
+    }
 
-  <button type="button" class="carte mes-cartes" [class.bristol]="papier()" (click)="mesCartes.emit()">
-    <span class="icone-boite"><app-icone nom="flashcards" [taille]="22" [trait]="1.8" /></span>
-    <span class="texte">
-      <span class="titre">Mes flashcards</span>
-      <span class="detail">
-        {{ nombreCartes() ? nombreCartes() + ' carte' + (nombreCartes() > 1 ? 's' : '') + ' à vous' : 'Créez vos propres cartes' }} · ajouter, modifier, supprimer
-      </span>
-    </span>
-    <app-icone nom="fleche" [taille]="18" />
-  </button>
-
-  @if (matieres()) {
-    <button type="button" class="carte mes-cartes" [class.bristol]="papier()" (click)="telechargements.emit()">
-      <span class="icone-boite"><app-icone nom="telecharger" [taille]="22" [trait]="1.8" /></span>
+    <button type="button" class="carte mes-cartes" [class.bristol]="papier()" (click)="mesCartes.emit()">
+      <span class="icone-boite"><app-icone nom="flashcards" [taille]="22" [trait]="1.8" /></span>
       <span class="texte">
-        <span class="titre">Téléchargements</span>
-        <span class="detail">Réviser sans réseau : matières et vidéos, à télécharger ou supprimer</span>
+        <span class="titre">Mes flashcards</span>
+        <span class="detail">
+          {{ nombreCartes() ? nombreCartes() + ' carte' + (nombreCartes() > 1 ? 's' : '') + ' à vous' : 'Créez vos propres cartes' }} · ajouter, modifier, supprimer
+        </span>
       </span>
       <app-icone nom="fleche" [taille]="18" />
     </button>
-  }
 
-  @if (videos().length) {
-    <section aria-labelledby="videos-titre" class="catalogue">
-      <h2 id="videos-titre" class="titre-section">Vidéos</h2>
-      @for (l of videos(); track l.video.id) {
-        @if (l.indisponible) {
-          <div class="activite indisponible" aria-disabled="true">
-            <span class="icone-boite"><app-icone nom="video" [taille]="22" [trait]="1.8" /></span>
+    @if (matieres()) {
+      <button type="button" class="carte mes-cartes" [class.bristol]="papier()" (click)="telechargements.emit()">
+        <span class="icone-boite"><app-icone nom="telecharger" [taille]="22" [trait]="1.8" /></span>
+        <span class="texte">
+          <span class="titre">Téléchargements</span>
+          <span class="detail">Réviser sans réseau : matières et vidéos, à télécharger ou supprimer</span>
+        </span>
+        <app-icone nom="fleche" [taille]="18" />
+      </button>
+    }
+    <div class="seulement-large panneau-contexte">
+      <app-contexte-lateral [etape]="etape()" />
+    </div>
+  </div>
+
+  <div class="col-contenu">
+    @if (videos().length) {
+      <section aria-labelledby="videos-titre" class="catalogue">
+        <h2 id="videos-titre" class="titre-section">Vidéos</h2>
+        @for (l of videos(); track l.video.id) {
+          @if (l.indisponible) {
+            <div class="activite indisponible" aria-disabled="true">
+              <span class="icone-boite"><app-icone nom="video" [taille]="22" [trait]="1.8" /></span>
+              <span class="texte">
+                <span class="titre">{{ l.video.titre }}</span>
+                <span class="mono raison">{{ l.detail }}</span>
+              </span>
+            </div>
+          } @else {
+            <button type="button" class="activite" (click)="video.emit(l.video)">
+              <span class="icone-boite"><app-icone nom="video" [taille]="22" [trait]="1.8" /></span>
+              <span class="texte">
+                <span class="titre">{{ l.video.titre }}</span>
+                <span class="detail">{{ l.detail }}</span>
+              </span>
+              <app-icone nom="fleche" [taille]="18" />
+            </button>
+          }
+        }
+      </section>
+    }
+
+    <section aria-labelledby="catalogue-titre" class="catalogue">
+      <h2 id="catalogue-titre" class="titre-section">Activités du cours</h2>
+      @for (a of activites(); track a.id) {
+        @if (a.exclue) {
+          <div class="activite" [class.indisponible]="a.horsLigne" [class.exclue]="!a.horsLigne" aria-disabled="true">
+            <span class="icone-boite"><app-icone [nom]="a.type" [taille]="22" [trait]="1.8" /></span>
             <span class="texte">
-              <span class="titre">{{ l.video.titre }}</span>
-              <span class="mono raison">{{ l.detail }}</span>
+              <span class="titre">{{ a.titre }}</span>
+              <span class="mono raison">exclue maintenant : {{ a.raisons }}</span>
             </span>
+            <span class="mono duree">{{ a.dureeMin }} min</span>
           </div>
         } @else {
-          <button type="button" class="activite" (click)="video.emit(l.video)">
-            <span class="icone-boite"><app-icone nom="video" [taille]="22" [trait]="1.8" /></span>
+          <button type="button" class="activite" (click)="commencer.emit(a.id)">
+            <span class="icone-boite"><app-icone [nom]="a.type" [taille]="22" [trait]="1.8" /></span>
             <span class="texte">
-              <span class="titre">{{ l.video.titre }}</span>
-              <span class="detail">{{ l.detail }}</span>
+              <span class="titre">{{ a.titre }}</span>
+              <span class="detail">{{ a.detail }}{{ a.recommandee ? ' · recommandée maintenant' : '' }}</span>
             </span>
-            <app-icone nom="fleche" [taille]="18" />
+            <span class="mono duree">{{ a.dureeMin }} min</span>
           </button>
         }
       }
     </section>
-  }
-
-  <section aria-labelledby="catalogue-titre" class="catalogue">
-    <h2 id="catalogue-titre" class="titre-section">Activités du cours</h2>
-    @for (a of activites(); track a.id) {
-      @if (a.exclue) {
-        <div class="activite" [class.indisponible]="a.horsLigne" [class.exclue]="!a.horsLigne" aria-disabled="true">
-          <span class="icone-boite"><app-icone [nom]="a.type" [taille]="22" [trait]="1.8" /></span>
-          <span class="texte">
-            <span class="titre">{{ a.titre }}</span>
-            <span class="mono raison">exclue maintenant : {{ a.raisons }}</span>
-          </span>
-          <span class="mono duree">{{ a.dureeMin }} min</span>
-        </div>
-      } @else {
-        <button type="button" class="activite" (click)="commencer.emit(a.id)">
-          <span class="icone-boite"><app-icone [nom]="a.type" [taille]="22" [trait]="1.8" /></span>
-          <span class="texte">
-            <span class="titre">{{ a.titre }}</span>
-            <span class="detail">{{ a.detail }}{{ a.recommandee ? ' · recommandée maintenant' : '' }}</span>
-          </span>
-          <span class="mono duree">{{ a.dureeMin }} min</span>
-        </button>
-      }
-    }
-  </section>
+  </div>
 
   <div class="boutons">
     <button type="button" class="contour" (click)="fermer.emit()">Retour à l'accueil</button>

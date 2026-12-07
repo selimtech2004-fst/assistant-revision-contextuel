@@ -1,0 +1,40 @@
+/*
+ * Deux colonnes sur ordinateur (QCM, flashcards, résumé express, résumé audio) : la colonne de l'activité et un
+ * panneau latéral (progression, contexte, raccourcis : voir panneau-lateral.css). Sur téléphone, `.colonne`
+ * s'efface (display: contents) et le panneau est masqué : l'écran reste celui d'une colonne.
+ */
+.colonne {
+  display: contents;
+}
+
+.panneau {
+  display: none;
+}
+
+@container coque (min-width: 1024px) {
+  :host {
+    flex-direction: row;
+    gap: 28px;
+    padding: 20px 28px 24px;
+  }
+
+  .colonne {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .panneau {
+    display: flex;
+    flex: 0 0 300px;
+    flex-direction: column;
+    gap: 22px;
+    min-height: 0;
+    padding: 4px 0 4px 26px;
+    overflow-y: auto;
+    border-left: 1px solid var(--bordure-douce);
+  }
+}

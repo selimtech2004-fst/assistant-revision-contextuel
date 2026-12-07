@@ -121,3 +121,19 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Ordinateur : la fiche prend la hauteur de la question (le bouton suit juste dessous), texte plus grand. */
+@container coque (min-width: 1024px) {
+  .fiche {
+    flex: 0 1 auto;
+  }
+
+  .enonce {
+    font-size: 26px;
+  }
+
+  .choix-bouton {
+    min-height: 56px;
+    font-size: 17px;
+  }
+}

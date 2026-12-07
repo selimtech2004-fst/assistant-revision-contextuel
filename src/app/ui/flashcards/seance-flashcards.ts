@@ -33,6 +33,8 @@ export class SeanceFlashcards {
   readonly index = this._index.asReadonly();
   /** La réponse est visible. */
   readonly retournee = this._retournee.asReadonly();
+  /** Réponse donnée à chaque carte déjà jouée (true : je sais). */
+  readonly reponses = this._reponses.asReadonly();
   readonly carte = computed(() => this.cartes()[this._index()] ?? null);
   readonly su = computed(() => this._reponses().filter((x) => x).length);
   readonly aRevoir = computed(() => this._reponses().filter((x) => !x).length);

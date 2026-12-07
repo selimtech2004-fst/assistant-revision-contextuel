@@ -15,6 +15,7 @@ import { EpreuveAnnales } from '../annales/epreuve-annales/epreuve-annales';
 import { Icone } from '../icone/icone';
 import { Annulation, EtatReessai, MatieresEcran, activitesEcran, libelleCommencer, majuscule } from '../presentation';
 import { SuiviRevision } from '../suivi/suivi-revision';
+import { saisieEnCours } from '../clavier';
 
 export { DELAI_BROUILLON_MS } from '../annales/epreuve-annales/epreuve-annales';
 
@@ -157,9 +158,4 @@ export class EcranBureau {
       this.basculerConcentration();
     }
   }
-}
-
-function saisieEnCours(cible: EventTarget | null): boolean {
-  if (!(cible instanceof HTMLElement)) return false;
-  return cible.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(cible.tagName);
 }

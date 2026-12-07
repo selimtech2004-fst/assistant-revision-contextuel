@@ -18,9 +18,11 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { CatalogueActivites } from '../../modele';
+import { CatalogueActivites, EtapeAssistant } from '../../modele';
 import { HorlogeApplication } from '../../context/horloge-application';
+import { espaceSurCommande, toucheIgnoree } from '../clavier';
 import { ContenusRevision } from '../contenus-revision';
+import { ContexteLateral, Raccourci } from '../contexte-lateral/contexte-lateral';
 import { Icone } from '../icone/icone';
 import { SuiviRevision } from '../suivi/suivi-revision';
 
@@ -28,15 +30,16 @@ export const LETTRES = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 @Component({
   selector: 'app-ecran-qcm',
-  imports: [Icone],
+  imports: [Icone, ContexteLateral],
   templateUrl: './ecran-qcm.html',
-  styleUrls: ['../activite-commune.css', './ecran-qcm.css'],
+  styleUrls: ['../activite-commune.css', '../deux-colonnes.css', '../panneau-lateral.css', './ecran-qcm.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(keydown)': 'clavier($event)' },
+  host: { '(document:keydown)': 'clavier($event)' },
 })
 export class EcranQcm {
   private readonly contenus = inject(ContenusRevision);
   private readonly injector = inject(Injector);
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly suivi = inject(SuiviRevision);
   /** L'horloge de l'application (simulée et accélérée dans /demo et dans le panneau Contexte). */
   private readonly horlogeApp = inject(HorlogeApplication);
@@ -46,12 +49,19 @@ export class EcranQcm {
   /** QCM rapide : les premières questions seulement. */
   readonly courte = input(false);
   readonly catalogue = input<CatalogueActivites | null>(null);
+  /** Contexte affiché dans le panneau latéral (ordinateur) ; null : pas de bloc Contexte. */
+  readonly etape = input<EtapeAssistant | null>(null);
   readonly fermer = output<void>();
 
   private readonly enonce = viewChild<ElementRef<HTMLElement>>('enonce');
   private readonly bilan = viewChild<ElementRef<HTMLElement>>('bilan');
 
   protected readonly lettres = LETTRES;
+  protected readonly raccourcis: Raccourci[] = [
+    { touches: ['1', '2', '3', '4'], action: 'Répondre (ou A à D)' },
+    { touches: ['→', 'Entrée'], action: 'Question suivante' },
+  ];
+  protected readonly etatsTexte: Record<string, string> = { faite: 'juste', fausse: 'fausse', courante: 'en cours', 'a-venir': 'à faire' };
   protected readonly questions = computed(() => {
     const p = this.contenus.qcm();
     if (!p) return [];
@@ -62,6 +72,7 @@ export class EcranQcm {
   protected readonly reponses = signal<number[]>([]);
   protected readonly question = computed(() => this.questions()[this.index()] ?? null);
   protected readonly choisie = computed(() => this.reponses()[this.index()] ?? null);
+  protected readonly repondues = computed(() => this.reponses().filter((r) => r !== undefined).length);
   protected readonly bonnes = computed(() => this.reponses().filter((r, i) => r === this.questions()[i]?.bonne).length);
   protected readonly terminee = computed(() => this.questions().length > 0 && this.index() >= this.questions().length);
   protected readonly derniere = computed(() => this.index() === this.questions().length - 1);
@@ -127,15 +138,18 @@ export class EcranQcm {
     void this.suivi.terminerQcm(this.titre(), this.courte(), reponses, this.debut);
   }
 
-  /** 1 à 4 ou A à D choisissent ; flèche droite passe à la suite une fois la réponse donnée. */
+  /**
+   * Sur tout le document : 1 à 4 (ou A à D) choisissent, flèche droite passe à la suite une fois la réponse
+   * donnée ; Entrée aussi, sauf sur un bouton (il s'active déjà lui-même).
+   */
   protected clavier(e: KeyboardEvent): void {
-    if (e.ctrlKey || e.metaKey || e.altKey || !this.question()) return;
+    if (toucheIgnoree(e, this.hote.nativeElement) || !this.question()) return;
     const touche = e.key.toUpperCase();
-    const choix = /^[1-6]$/.test(touche) ? Number(touche) - 1 : LETTRES.indexOf(touche);
-    if (choix >= 0 && this.choisie() === null) {
+    const choix = /^[1-6]$/.test(touche) ? Number(touche) - 1 : touche.length === 1 ? LETTRES.indexOf(touche) : -1;
+    if (choix >= 0 && choix < (this.question()?.choix.length ?? 0) && this.choisie() === null) {
       e.preventDefault();
       this.choisir(choix);
-    } else if (e.key === 'ArrowRight' && this.choisie() !== null) {
+    } else if ((e.key === 'ArrowRight' || (e.key === 'Enter' && !espaceSurCommande(e))) && this.choisie() !== null) {
       e.preventDefault();
       this.suivante();
     }

@@ -1,84 +1,104 @@
-<div class="haut">
-  <button type="button" class="fermer" [attr.aria-label]="ecoute() ? 'Fermer l’écoute' : 'Fermer le résumé'" (click)="fermer.emit()">
-    <app-icone nom="fermer" [taille]="22" />
-  </button>
-  <span class="mono compteur">{{ ecoute() ? 'ÉCOUTE' : 'RÉSUMÉ' }}@if (page(); as p) { · CH. <span class="accent">{{ p.chapitre }}</span>}</span>
-  <span class="mono droite">
-    @if (pages().length) {
-      {{ index() + 1 }} / {{ pages().length }}
-    }
-  </span>
+<div class="colonne">
+  <div class="haut">
+    <button type="button" class="fermer" [attr.aria-label]="ecoute() ? 'Fermer l’écoute' : 'Fermer le résumé'" (click)="fermer.emit()">
+      <app-icone nom="fermer" [taille]="22" />
+    </button>
+    <span class="mono compteur">{{ ecoute() ? 'ÉCOUTE' : 'RÉSUMÉ' }}@if (page(); as p) { · CH. <span class="accent">{{ p.chapitre }}</span>}</span>
+    <span class="mono droite">
+      @if (pages().length) {
+        {{ index() + 1 }} / {{ pages().length }}
+      }
+    </span>
+  </div>
+
+  @if (ecoute()) {
+    <section class="lecteur" aria-label="Lecture à voix haute">
+      <button
+        type="button"
+        class="plein lire"
+        [disabled]="!lecteur.disponible || (interdiction() !== null && !lecteur.enLecture())"
+        (click)="basculerLecture()"
+      >
+        @if (lecteur.enLecture()) {
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+        } @else {
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg>
+        }
+        {{ libelleLecture() }}
+      </button>
+      <div class="vitesses" role="group" aria-label="Vitesse de lecture">
+        @for (v of lecteur.vitesses; track v) {
+          <button
+            type="button"
+            class="mono"
+            [attr.aria-pressed]="lecteur.vitesse() === v"
+            [attr.aria-label]="'Vitesse ' + texteVitesse(v)"
+            (click)="lecteur.changerVitesse(v)"
+          >
+            {{ texteVitesse(v) }}
+          </button>
+        }
+      </div>
+      <p class="mono etat-lecture" [class.alerte]="interdiction() !== null || lecteur.message() !== null" role="status">
+        @if (interdiction() !== null) {
+          <app-icone nom="son-coupe" [taille]="16" />
+        }
+        {{ etatLecture() }}
+      </p>
+    </section>
+  }
+
+  @if (page(); as p) {
+    <article class="page" tabindex="-1" #article [attr.aria-labelledby]="'resume-titre-' + p.chapitre">
+      <span class="mono surtitre">{{ surtitre() }}</span>
+      <h1 [id]="'resume-titre-' + p.chapitre">{{ p.titre }}</h1>
+      <section class="essentiel" [attr.aria-labelledby]="'essentiel-' + p.chapitre">
+        <h2 [id]="'essentiel-' + p.chapitre" class="mono">L'ESSENTIEL</h2>
+        <ol>
+          @for (idee of p.idees; track $index) {
+            <li>{{ idee }}</li>
+          }
+        </ol>
+      </section>
+      @for (para of p.paragraphes; track $index) {
+        <p class="paragraphe" [class.lu]="lecteur.paragraphe() === $index">{{ para }}</p>
+      }
+    </article>
+    <nav class="paire" aria-label="Chapitres">
+      <button type="button" class="contour" [disabled]="!precedente()" (click)="aller(-1)">
+        @if (precedente(); as x) {
+          ← CH. {{ x.chapitre }}
+        } @else {
+          DÉBUT
+        }
+      </button>
+      <button type="button" class="contour" [disabled]="!suivante()" (click)="aller(1)">
+        @if (suivante(); as x) {
+          CH. {{ x.chapitre }} →
+        } @else {
+          FIN
+        }
+      </button>
+    </nav>
+  } @else {
+    <p class="chargement">Chargement du résumé…</p>
+  }
 </div>
 
-@if (ecoute()) {
-  <section class="lecteur" aria-label="Lecture à voix haute">
-    <button
-      type="button"
-      class="plein lire"
-      [disabled]="!lecteur.disponible || (interdiction() !== null && !lecteur.enLecture())"
-      (click)="basculerLecture()"
-    >
-      @if (lecteur.enLecture()) {
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
-      } @else {
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg>
+<!-- Ordinateur (≥ 1024 px) : sommaire des chapitres, contexte et raccourcis à côté de la page. -->
+<aside class="panneau" aria-label="Chapitres et contexte">
+  <nav class="bloc-panneau" aria-labelledby="resume-sommaire">
+    <h2 class="titre-panneau" id="resume-sommaire">Chapitres</h2>
+    <ol class="sommaire">
+      @for (p of pages(); track p.chapitre) {
+        <li>
+          <button type="button" [attr.aria-current]="$index === index() ? 'page' : null" (click)="allerA($index)">
+            <span class="mono">CH. {{ p.chapitre }}</span>&ngsp;<span>{{ p.titre }}</span>
+          </button>
+        </li>
       }
-      {{ libelleLecture() }}
-    </button>
-    <div class="vitesses" role="group" aria-label="Vitesse de lecture">
-      @for (v of lecteur.vitesses; track v) {
-        <button
-          type="button"
-          class="mono"
-          [attr.aria-pressed]="lecteur.vitesse() === v"
-          [attr.aria-label]="'Vitesse ' + texteVitesse(v)"
-          (click)="lecteur.changerVitesse(v)"
-        >
-          {{ texteVitesse(v) }}
-        </button>
-      }
-    </div>
-    <p class="mono etat-lecture" [class.alerte]="interdiction() !== null || lecteur.message() !== null" role="status">
-      @if (interdiction() !== null) {
-        <app-icone nom="son-coupe" [taille]="16" />
-      }
-      {{ etatLecture() }}
-    </p>
-  </section>
-}
-
-@if (page(); as p) {
-  <article class="page" tabindex="-1" #article [attr.aria-labelledby]="'resume-titre-' + p.chapitre">
-    <span class="mono surtitre">{{ surtitre() }}</span>
-    <h1 [id]="'resume-titre-' + p.chapitre">{{ p.titre }}</h1>
-    <section class="essentiel" [attr.aria-labelledby]="'essentiel-' + p.chapitre">
-      <h2 [id]="'essentiel-' + p.chapitre" class="mono">L'ESSENTIEL</h2>
-      <ol>
-        @for (idee of p.idees; track $index) {
-          <li>{{ idee }}</li>
-        }
-      </ol>
-    </section>
-    @for (para of p.paragraphes; track $index) {
-      <p class="paragraphe" [class.lu]="lecteur.paragraphe() === $index">{{ para }}</p>
-    }
-  </article>
-  <nav class="paire" aria-label="Chapitres">
-    <button type="button" class="contour" [disabled]="!precedente()" (click)="aller(-1)">
-      @if (precedente(); as x) {
-        ← CH. {{ x.chapitre }}
-      } @else {
-        DÉBUT
-      }
-    </button>
-    <button type="button" class="contour" [disabled]="!suivante()" (click)="aller(1)">
-      @if (suivante(); as x) {
-        CH. {{ x.chapitre }} →
-      } @else {
-        FIN
-      }
-    </button>
+    </ol>
+    <p class="note-panneau mono">{{ pagesLues() }}</p>
   </nav>
-} @else {
-  <p class="chargement">Chargement du résumé…</p>
-}
+  <app-contexte-lateral [etape]="etape()" [raccourcis]="raccourcis()" />
+</aside>

@@ -4,143 +4,148 @@
   <p class="chapeau">{{ bilan() }}</p>
 </header>
 
-<div class="corps">
-  @if (suivi.erreur(); as e) {
-    <p class="erreurs" role="alert">{{ e }}</p>
-  }
-  @if (demonstration) {
-    <p class="note"><app-icone nom="info" [taille]="16" />Démonstration : séances et résultats en mémoire, effacés à la fermeture.</p>
-  } @else if (!persistant) {
-    <p class="note"><app-icone nom="info" [taille]="16" />Base locale refusée : ces données ne durent que le temps de la visite.</p>
-  }
+<div class="corps deux-colonnes">
+  <!-- Ordinateur : chapitres et cartes à revoir à gauche ; QCM, annales et historique à droite. -->
+  <div class="col-contenu">
+    @if (suivi.erreur(); as e) {
+      <p class="erreurs" role="alert">{{ e }}</p>
+    }
+    @if (demonstration) {
+      <p class="note"><app-icone nom="info" [taille]="16" />Démonstration : séances et résultats en mémoire, effacés à la fermeture.</p>
+    } @else if (!persistant) {
+      <p class="note"><app-icone nom="info" [taille]="16" />Base locale refusée : ces données ne durent que le temps de la visite.</p>
+    }
 
-  <section class="carte" [class.bristol]="papier()" aria-labelledby="chapitres-titre">
-    <div class="carte-haut">
-      <h2 class="rouge" id="chapitres-titre">Par chapitre</h2>
-      <span class="mono">{{ progres().source === 'reel' ? 'cartes sues + QCM justes' : 'activites.json' }}</span>
-    </div>
-    <ul class="liste">
-      @for (c of progres().chapitres; track c.numero) {
-        <li class="chapitre">
-          <div class="chapitre-tete">
-            <span class="chapitre-titre"><span class="mono">Ch. {{ c.numero }}</span>&ngsp;{{ c.titre }}</span>
-            <span class="mono">
-              @if (c.total === 0) {
-                aucun élément
-              } @else if (c.total !== null) {
-                {{ c.maitrises }}/{{ c.total }} · {{ c.pourcentage }} %
-              } @else {
-                {{ c.pourcentage }} %
-              }
-            </span>
-          </div>
-          <div
-            class="barre"
-            role="progressbar"
-            [attr.aria-label]="'Chapitre ' + c.numero"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            [attr.aria-valuenow]="c.pourcentage"
-          >
-            <span [class.faible]="c.pourcentage < 50" [style.width.%]="c.pourcentage"></span>
-          </div>
-        </li>
-      }
-    </ul>
-  </section>
-
-  <section class="carte" [class.bristol]="papier()" aria-labelledby="revoir-titre">
-    <div class="carte-haut">
-      <h2 class="rouge" id="revoir-titre">Cartes à revoir</h2>
-      <span class="mono">{{ aRevoir().length }}</span>
-    </div>
-    <div class="carte-corps">
-      @if (aRevoir().length) {
-        <ul class="liste serree">
-          @for (c of aRevoir(); track c.id) {
-            <li class="ligne">
-              <span class="ligne-texte">{{ c.question }}</span>
-              <span class="mono ligne-detail">ch. {{ c.chapitre }}{{ c.titreChapitre ? ' · ' + c.titreChapitre : '' }}{{ c.origine === 'etudiant' ? ' · à vous' : '' }}</span>
-            </li>
-          }
-        </ul>
-        <button type="button" class="principal" (click)="reviser.emit()">
-          Revoir {{ aRevoir().length > 1 ? 'ces ' + aRevoir().length + ' cartes' : 'cette carte' }}
-        </button>
-      } @else {
-        <p class="vide">Aucune carte à revoir : les cartes marquées « À revoir » pendant une séance arrivent ici.</p>
-      }
-      <button type="button" class="contour" (click)="mesCartes.emit()">Mes flashcards</button>
-    </div>
-  </section>
-
-  <section class="carte" [class.bristol]="papier()" aria-labelledby="qcm-titre">
-    <div class="carte-haut">
-      <h2 class="rouge" id="qcm-titre">QCM</h2>
-      @if (meilleurQcm() !== null) {
-        <span class="mono">meilleur score {{ meilleurQcm() }} %</span>
-      }
-    </div>
-    <div class="carte-corps">
-      @if (qcm().length) {
-        <ul class="liste serree">
-          @for (s of qcm(); track s.id) {
-            <li class="ligne">
-              <span class="ligne-texte">{{ s.titre }}</span>
-              <span class="mono ligne-detail">{{ jour(s.le) }} {{ heure(s.le) }} · {{ s.bonnes }}/{{ s.total }} · {{ s.pourcentage }} %</span>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="vide">Aucun QCM terminé pour l'instant.</p>
-      }
-    </div>
-  </section>
-
-  <section class="carte" [class.bristol]="papier()" aria-labelledby="annales-titre">
-    <div class="carte-haut">
-      <h2 class="rouge" id="annales-titre">Annales</h2>
-    </div>
-    <div class="carte-corps">
-      @if (annales().length) {
-        <ul class="liste serree">
-          @for (a of annales(); track a.id) {
-            <li class="ligne">
-              <span class="ligne-texte">{{ a.titre }}</span>
-              <span class="mono ligne-detail">{{ jour(a.le) }} {{ heure(a.le) }} · {{ a.texte }}</span>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="vide">Aucune épreuve rendue : terminez des annales pour les voir ici.</p>
-      }
-    </div>
-  </section>
-
-  <section class="carte" [class.bristol]="papier()" aria-labelledby="historique-titre">
-    <div class="carte-haut">
-      <h2 class="rouge" id="historique-titre">Historique des séances</h2>
-      <span class="mono">{{ suivi.sessions().length }}</span>
-    </div>
-    <div class="carte-corps">
-      @for (j of historique(); track j.titre) {
-        <h3 class="jour">{{ j.titre }}</h3>
-        <ul class="liste serree">
-          @for (s of j.sessions; track s.id) {
-            <li class="ligne seance">
-              <span class="mono seance-heure">{{ heure(s.debut) }}</span>
-              <span class="seance-texte">
-                <span class="ligne-texte">{{ s.titre }} · {{ s.resultat }}</span>
-                <span class="mono ligne-detail">{{ contexte(s.mode, s.lieu, s.terminal) }}</span>
+    <section class="carte" [class.bristol]="papier()" aria-labelledby="chapitres-titre">
+      <div class="carte-haut">
+        <h2 class="rouge" id="chapitres-titre">Par chapitre</h2>
+        <span class="mono">{{ progres().source === 'reel' ? 'cartes sues + QCM justes' : 'activites.json' }}</span>
+      </div>
+      <ul class="liste">
+        @for (c of progres().chapitres; track c.numero) {
+          <li class="chapitre">
+            <div class="chapitre-tete">
+              <span class="chapitre-titre"><span class="mono">Ch. {{ c.numero }}</span>&ngsp;{{ c.titre }}</span>
+              <span class="mono">
+                @if (c.total === 0) {
+                  aucun élément
+                } @else if (c.total !== null) {
+                  {{ c.maitrises }}/{{ c.total }} · {{ c.pourcentage }} %
+                } @else {
+                  {{ c.pourcentage }} %
+                }
               </span>
-            </li>
-          }
-        </ul>
-      } @empty {
-        <p class="vide">Pas encore de séance : chaque séance terminée (cartes, QCM, annales, lecture) s'ajoute ici avec son contexte.</p>
-      }
-    </div>
-  </section>
+            </div>
+            <div
+              class="barre"
+              role="progressbar"
+              [attr.aria-label]="'Chapitre ' + c.numero"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="c.pourcentage"
+            >
+              <span [class.faible]="c.pourcentage < 50" [style.width.%]="c.pourcentage"></span>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="carte" [class.bristol]="papier()" aria-labelledby="revoir-titre">
+      <div class="carte-haut">
+        <h2 class="rouge" id="revoir-titre">Cartes à revoir</h2>
+        <span class="mono">{{ aRevoir().length }}</span>
+      </div>
+      <div class="carte-corps">
+        @if (aRevoir().length) {
+          <ul class="liste serree">
+            @for (c of aRevoir(); track c.id) {
+              <li class="ligne">
+                <span class="ligne-texte">{{ c.question }}</span>
+                <span class="mono ligne-detail">ch. {{ c.chapitre }}{{ c.titreChapitre ? ' · ' + c.titreChapitre : '' }}{{ c.origine === 'etudiant' ? ' · à vous' : '' }}</span>
+              </li>
+            }
+          </ul>
+          <button type="button" class="principal" (click)="reviser.emit()">
+            Revoir {{ aRevoir().length > 1 ? 'ces ' + aRevoir().length + ' cartes' : 'cette carte' }}
+          </button>
+        } @else {
+          <p class="vide">Aucune carte à revoir : les cartes marquées « À revoir » pendant une séance arrivent ici.</p>
+        }
+        <button type="button" class="contour" (click)="mesCartes.emit()">Mes flashcards</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-laterale">
+    <section class="carte" [class.bristol]="papier()" aria-labelledby="qcm-titre">
+      <div class="carte-haut">
+        <h2 class="rouge" id="qcm-titre">QCM</h2>
+        @if (meilleurQcm() !== null) {
+          <span class="mono">meilleur score {{ meilleurQcm() }} %</span>
+        }
+      </div>
+      <div class="carte-corps">
+        @if (qcm().length) {
+          <ul class="liste serree">
+            @for (s of qcm(); track s.id) {
+              <li class="ligne">
+                <span class="ligne-texte">{{ s.titre }}</span>
+                <span class="mono ligne-detail">{{ jour(s.le) }} {{ heure(s.le) }} · {{ s.bonnes }}/{{ s.total }} · {{ s.pourcentage }} %</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="vide">Aucun QCM terminé pour l'instant.</p>
+        }
+      </div>
+    </section>
+
+    <section class="carte" [class.bristol]="papier()" aria-labelledby="annales-titre">
+      <div class="carte-haut">
+        <h2 class="rouge" id="annales-titre">Annales</h2>
+      </div>
+      <div class="carte-corps">
+        @if (annales().length) {
+          <ul class="liste serree">
+            @for (a of annales(); track a.id) {
+              <li class="ligne">
+                <span class="ligne-texte">{{ a.titre }}</span>
+                <span class="mono ligne-detail">{{ jour(a.le) }} {{ heure(a.le) }} · {{ a.texte }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="vide">Aucune épreuve rendue : terminez des annales pour les voir ici.</p>
+        }
+      </div>
+    </section>
+
+    <section class="carte" [class.bristol]="papier()" aria-labelledby="historique-titre">
+      <div class="carte-haut">
+        <h2 class="rouge" id="historique-titre">Historique des séances</h2>
+        <span class="mono">{{ suivi.sessions().length }}</span>
+      </div>
+      <div class="carte-corps">
+        @for (j of historique(); track j.titre) {
+          <h3 class="jour">{{ j.titre }}</h3>
+          <ul class="liste serree">
+            @for (s of j.sessions; track s.id) {
+              <li class="ligne seance">
+                <span class="mono seance-heure">{{ heure(s.debut) }}</span>
+                <span class="seance-texte">
+                  <span class="ligne-texte">{{ s.titre }} · {{ s.resultat }}</span>
+                  <span class="mono ligne-detail">{{ contexte(s.mode, s.lieu, s.terminal) }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        } @empty {
+          <p class="vide">Pas encore de séance : chaque séance terminée (cartes, QCM, annales, lecture) s'ajoute ici avec son contexte.</p>
+        }
+      </div>
+    </section>
+  </div>
 
   <div class="boutons">
     <button type="button" class="contour" (click)="fermer.emit()">Retour à l'accueil</button>

@@ -1,0 +1,194 @@
+/*
+ * Blocs du panneau latéral des écrans d'activité sur ordinateur (titre, chiffres, cases de progression, puces de
+ * contexte, raccourcis clavier, sommaire des chapitres). Couleurs du mode courant, uniquement des variables.
+ */
+.bloc-panneau {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.titre-panneau {
+  margin: 0;
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.chiffres div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+}
+
+.chiffres dt {
+  color: var(--texte-doux);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.chiffres dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.etats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etats li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 6px;
+  color: var(--texte-doux);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.etats .juste,
+.etats .faite {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.etats .fausse {
+  border-width: 2px;
+  border-color: var(--encre-rouge);
+  color: var(--texte);
+  text-decoration: line-through;
+}
+
+.etats .revoir {
+  border-width: 2px;
+  border-style: dashed;
+  border-color: var(--texte-doux);
+  color: var(--texte);
+}
+
+.etats .courante {
+  border-color: var(--texte);
+  color: var(--texte);
+}
+
+.puces-contexte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.puces-contexte li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--bordure);
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.note-panneau {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.raccourcis {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 0;
+  font-size: 13px;
+}
+
+.raccourcis dt {
+  display: flex;
+  gap: 4px;
+}
+
+.raccourcis dd {
+  margin: 0;
+  color: var(--texte-secondaire);
+}
+
+kbd {
+  min-width: 22px;
+  padding: 2px 6px;
+  border: 1px solid var(--bordure);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font-family: var(--police-mesure);
+  font-size: 12px;
+  text-align: center;
+}
+
+.sommaire {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sommaire button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--cible-min);
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texte);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.sommaire button[aria-current='page'] {
+  border-color: var(--accent);
+  background: var(--surface-accent);
+  color: var(--accent);
+}
+
+.sommaire .mono {
+  flex: none;
+  color: var(--texte-doux);
+  font-size: 12px;
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

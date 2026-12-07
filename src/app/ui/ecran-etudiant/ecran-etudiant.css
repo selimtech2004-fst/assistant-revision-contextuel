@@ -325,8 +325,11 @@
   font-weight: 700;
 }
 
-/* Ordinateur : les écrans pensés pour une colonne (lecture, activités, réglages) restent une colonne centrée. */
-@container coque (min-width: 1000px) {
+/*
+ * Écran large : les écrans d'une colonne (réglages, annales sur téléphone) restent une colonne centrée de 760 px ;
+ * QCM, flashcards, résumés, Activités et Progrès passent à deux colonnes dès 1024 px (contenu + panneau latéral).
+ */
+@container coque (min-width: 800px) {
   app-ecran-pourquoi,
   app-ecran-profil,
   app-ecran-progres,
@@ -341,5 +344,22 @@
     max-width: 760px;
     margin-inline: auto;
     border-inline: 1px solid var(--bordure-douce);
+  }
+}
+
+@container coque (min-width: 1024px) {
+  app-ecran-progres,
+  app-ecran-activites,
+  app-ecran-flashcard,
+  app-ecran-qcm,
+  app-ecran-resume {
+    max-width: 1240px;
+  }
+
+  /* Contenu et panneau latéral côte à côte (`.vue` les met en colonne). */
+  app-ecran-flashcard.vue,
+  app-ecran-qcm.vue,
+  app-ecran-resume.vue {
+    flex-direction: row;
   }
 }

@@ -1,90 +1,120 @@
-<div class="haut">
-  <button type="button" class="fermer" aria-label="Quitter la séance" (click)="fermer.emit()">
-    <app-icone nom="fermer" [taille]="22" />
-  </button>
-  @if (seance.terminee()) {
-    <span class="mono compteur">SÉANCE TERMINÉE</span>
-  } @else {
-    <span class="mono compteur">CARTE <span class="accent">{{ seance.index() + 1 }}</span> / {{ seance.total() }}</span>
-  }
-  <span class="son">
-    @if (!configuration().son) {
-      <app-icone nom="son-coupe" [taille]="16" />Son coupé
+<div class="colonne">
+  <div class="haut">
+    <button type="button" class="fermer" aria-label="Quitter la séance" (click)="fermer.emit()">
+      <app-icone nom="fermer" [taille]="22" />
+    </button>
+    @if (seance.terminee()) {
+      <span class="mono compteur">SÉANCE TERMINÉE</span>
+    } @else {
+      <span class="mono compteur">CARTE <span class="accent">{{ seance.index() + 1 }}</span> / {{ seance.total() }}</span>
     }
-  </span>
-</div>
-
-<div class="segments" aria-hidden="true">
-  @for (s of segments(); track $index) {
-    <span [class]="s"></span>
-  }
-</div>
-
-@if (seance.terminee()) {
-  <article class="fiche fin">
-    <span class="fiche-haut"><span class="chapitre">FLASHCARDS · FIN DE SÉANCE</span></span>
-    <div class="fin-corps">
-      <p class="score"><span class="mono">{{ seance.su() }}/{{ seance.total() }}</span> cartes retenues</p>
-      @if (seance.cartesARevoir().length) {
-        <span class="fin-titre">À revoir</span>
-        <ul>
-          @for (c of seance.cartesARevoir(); track c.id) {
-            <li>{{ c.question }}<span class="mono">ch. {{ c.chapitre }}</span></li>
-          }
-        </ul>
-      } @else {
-        <p class="fin-texte">Aucune carte à revoir.</p>
+    <span class="son">
+      @if (!configuration().son) {
+        <app-icone nom="son-coupe" [taille]="16" />Son coupé
       }
-    </div>
-  </article>
-  <div class="paire">
-    <button type="button" class="revoir" (click)="seance.recommencer()">RECOMMENCER</button>
-    <button type="button" class="sais" (click)="fermer.emit()">TERMINER</button>
+    </span>
   </div>
-} @else if (seance.carte(); as carte) {
-  <!-- Une fiche neuve par carte : la suivante arrive côté question, sans se retourner à l'envers. -->
-  @for (c of [carte]; track c.id) {
-    <div class="scene">
-      <button
-        type="button"
-        class="fiche-bouton"
-        [class.retournee]="seance.retournee()"
-        [attr.aria-label]="seance.retournee() ? phrase('Réponse : ' + c.reponse) + ' Toucher pour revoir la question' : phrase('Question : ' + c.question) + ' Toucher pour voir la réponse'"
-        (click)="seance.retourner()"
-      >
-        <span class="interieur">
-          <span class="fiche face recto" [attr.aria-hidden]="seance.retournee()">
-            <span class="fiche-haut">
-              <span class="chapitre">{{ chapitre() }}</span><span class="mono cote">QUESTION</span>
-            </span>
-            <span class="fiche-corps">
-              <span class="question">{{ c.question }}</span>
-              <span class="indice"><app-icone nom="retourner" [taille]="18" />Toucher pour voir la réponse</span>
-            </span>
-          </span>
-          <span class="fiche face verso" [attr.aria-hidden]="!seance.retournee()">
-            <span class="fiche-haut">
-              <span class="chapitre">{{ chapitre() }}</span><span class="mono cote">RÉPONSE</span>
-            </span>
-            <span class="fiche-corps">
-              <span class="reponse">{{ c.reponse }}</span>
-              <span class="mono exemple">{{ c.exemple }}</span>
-            </span>
-          </span>
-        </span>
-      </button>
-    </div>
-  }
-  <div class="paire">
-    <button type="button" class="revoir" (click)="seance.repondre(false)">À REVOIR</button>
-    <button type="button" class="sais" (click)="seance.repondre(true)">JE SAIS</button>
-  </div>
-} @else {
-  <p class="chargement">Chargement des cartes…</p>
-}
 
-<div class="mono pied">
-  <span>Su : <strong>{{ seance.su() }}</strong></span>
-  <span>À revoir : <strong>{{ seance.aRevoir() }}</strong></span>
-  <span>≈ {{ seance.minutesRestantes() }} min restantes</span>
+  <div class="segments" aria-hidden="true">
+    @for (s of segments(); track $index) {
+      <span [class]="s"></span>
+    }
+  </div>
+
+  @if (seance.terminee()) {
+    <article class="fiche fin">
+      <span class="fiche-haut"><span class="chapitre">FLASHCARDS · FIN DE SÉANCE</span></span>
+      <div class="fin-corps">
+        <p class="score"><span class="mono">{{ seance.su() }}/{{ seance.total() }}</span> cartes retenues</p>
+        @if (seance.cartesARevoir().length) {
+          <span class="fin-titre">À revoir</span>
+          <ul>
+            @for (c of seance.cartesARevoir(); track c.id) {
+              <li>{{ c.question }}<span class="mono">ch. {{ c.chapitre }}</span></li>
+            }
+          </ul>
+        } @else {
+          <p class="fin-texte">Aucune carte à revoir.</p>
+        }
+      </div>
+    </article>
+    <div class="paire">
+      <button type="button" class="revoir" (click)="seance.recommencer()">RECOMMENCER</button>
+      <button type="button" class="sais" (click)="fermer.emit()">TERMINER</button>
+    </div>
+  } @else if (seance.carte(); as carte) {
+    <!-- Une fiche neuve par carte : la suivante arrive côté question, sans se retourner à l'envers. -->
+    @for (c of [carte]; track c.id) {
+      <div class="scene">
+        <button
+          type="button"
+          class="fiche-bouton"
+          [class.retournee]="seance.retournee()"
+          [attr.aria-label]="seance.retournee() ? phrase('Réponse : ' + c.reponse) + ' Toucher pour revoir la question' : phrase('Question : ' + c.question) + ' Toucher pour voir la réponse'"
+          (click)="seance.retourner()"
+        >
+          <span class="interieur">
+            <span class="fiche face recto" [attr.aria-hidden]="seance.retournee()">
+              <span class="fiche-haut">
+                <span class="chapitre">{{ chapitre() }}</span><span class="mono cote">QUESTION</span>
+              </span>
+              <span class="fiche-corps">
+                <span class="question">{{ c.question }}</span>
+                <span class="indice"><app-icone nom="retourner" [taille]="18" />Toucher pour voir la réponse</span>
+              </span>
+            </span>
+            <span class="fiche face verso" [attr.aria-hidden]="!seance.retournee()">
+              <span class="fiche-haut">
+                <span class="chapitre">{{ chapitre() }}</span><span class="mono cote">RÉPONSE</span>
+              </span>
+              <span class="fiche-corps">
+                <span class="reponse">{{ c.reponse }}</span>
+                <span class="mono exemple">{{ c.exemple }}</span>
+              </span>
+            </span>
+          </span>
+        </button>
+      </div>
+    }
+    <div class="paire">
+      <button type="button" class="revoir" (click)="seance.repondre(false)">À REVOIR</button>
+      <button type="button" class="sais" (click)="seance.repondre(true)">JE SAIS</button>
+    </div>
+  } @else {
+    <p class="chargement">Chargement des cartes…</p>
+  }
+
+  <div class="mono pied">
+    <span>Su : <strong>{{ seance.su() }}</strong></span>
+    <span>À revoir : <strong>{{ seance.aRevoir() }}</strong></span>
+    <span>≈ {{ seance.minutesRestantes() }} min restantes</span>
+  </div>
 </div>
+
+<!-- Ordinateur (≥ 1024 px) : progression de la séance, cartes à revoir, contexte et raccourcis. -->
+<aside class="panneau" aria-label="Progression et contexte">
+  <section class="bloc-panneau" aria-labelledby="cartes-progression">
+    <h2 class="titre-panneau" id="cartes-progression">Séance</h2>
+    <dl class="chiffres">
+      <div><dt>Sues</dt><dd class="mono">{{ seance.su() }}</dd></div>
+      <div><dt>À revoir</dt><dd class="mono">{{ seance.aRevoir() }}</dd></div>
+      <div><dt>Restantes</dt><dd class="mono">{{ restantes() }}</dd></div>
+    </dl>
+    <ol class="etats" aria-label="Cartes">
+      @for (s of etats(); track $index) {
+        <li [class]="s" [attr.aria-current]="s === 'courante' ? 'step' : null">
+          <span aria-hidden="true">{{ $index + 1 }}</span><span class="visuellement-cache">Carte {{ $index + 1 }} : {{ etatsTexte[s] }}</span>
+        </li>
+      }
+    </ol>
+  </section>
+  @if (seance.cartesARevoir().length) {
+    <section class="bloc-panneau" aria-labelledby="cartes-a-revoir">
+      <h2 class="titre-panneau" id="cartes-a-revoir">À revoir</h2>
+      @for (c of seance.cartesARevoir(); track c.id) {
+        <p class="note-panneau">{{ c.question }}</p>
+      }
+    </section>
+  }
+  <app-contexte-lateral [etape]="etape()" [raccourcis]="raccourcis" />
+</aside>

@@ -1,14 +1,15 @@
 /*
  * Socle commun des écrans d'activité (QCM, résumé et écoute, annales sur téléphone), dans l'esprit de la maquette
  * EcranFlashcard : barre du haut, segments de progression, fiche bristol, gros boutons. Couleurs du mode courant ;
- * la fiche garde ses couleurs de papier dans tous les modes. Sur un grand écran, le contenu reste centré (760 px).
+ * la fiche garde ses couleurs de papier dans tous les modes. Sur un grand écran, la coque centre l'écran (760 px,
+ * puis 1240 px avec le panneau latéral dès 1024 px : voir panneau-lateral.css).
  */
 :host {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-height: 0;
-  padding: 16px max(20px, calc((100% - 760px) / 2)) 22px;
+  padding: 16px 20px 22px;
   background: var(--fond);
   color: var(--texte);
 }

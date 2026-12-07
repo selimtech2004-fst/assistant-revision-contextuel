@@ -10,6 +10,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { CatalogueActivites, EtapeAssistant, Video } from '../../modele';
 import { Telechargements } from '../../donnees/telechargements';
 import { ContenusRevision } from '../contenus-revision';
+import { ContexteLateral } from '../contexte-lateral/contexte-lateral';
 import { Icone } from '../icone/icone';
 import { MatieresEcran, activitesEcran } from '../presentation';
 import { SuiviRevision } from '../suivi/suivi-revision';
@@ -26,7 +27,7 @@ export interface LigneVideo {
 
 @Component({
   selector: 'app-ecran-activites',
-  imports: [Icone],
+  imports: [Icone, ContexteLateral],
   templateUrl: './ecran-activites.html',
   styleUrls: ['../feuille-commune.css', './ecran-activites.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

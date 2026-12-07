@@ -215,3 +215,59 @@ h1 {
 .message:empty {
   display: none;
 }
+
+/*
+ * Deux colonnes sur ordinateur (Activités, Progrès) : `.corps.deux-colonnes` contient `.col-contenu`,
+ * `.col-laterale` et `.boutons`. Sur téléphone, les colonnes s'effacent (display: contents) et l'ordre du
+ * document reste celui d'une colonne ; `.seulement-large` n'apparaît que sur ordinateur.
+ */
+.col-contenu,
+.col-laterale {
+  display: contents;
+}
+
+.seulement-large {
+  display: none;
+}
+
+@container coque (min-width: 1024px) {
+  .corps.deux-colonnes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    grid-template-areas:
+      'contenu laterale'
+      'boutons boutons';
+    align-content: start;
+    align-items: start;
+    gap: 20px 32px;
+    padding: 22px 28px 20px;
+  }
+
+  .corps.deux-colonnes > .col-contenu,
+  .corps.deux-colonnes > .col-laterale {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .corps.deux-colonnes > .col-contenu {
+    grid-area: contenu;
+  }
+
+  .corps.deux-colonnes > .col-laterale {
+    grid-area: laterale;
+  }
+
+  .corps.deux-colonnes > .boutons {
+    flex-direction: row;
+    grid-area: boutons;
+    justify-content: flex-end;
+  }
+
+  .seulement-large {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+}

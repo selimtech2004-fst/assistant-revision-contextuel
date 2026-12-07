@@ -120,13 +120,13 @@
           />
         }
         @case ('flashcards') {
-          <app-ecran-flashcard class="vue" [configuration]="c" [catalogue]="catalogue()" (fermer)="accueil()" />
+          <app-ecran-flashcard class="vue" [configuration]="c" [catalogue]="catalogue()" [etape]="e" (fermer)="accueil()" />
         }
         @case ('activite') {
           @if (activiteOuverte(); as a) {
             @switch (a.type) {
               @case ('qcm') {
-                <app-ecran-qcm class="vue" [titre]="a.titre" [courte]="a.courte" [catalogue]="catalogue()" (fermer)="accueil()" />
+                <app-ecran-qcm class="vue" [titre]="a.titre" [courte]="a.courte" [catalogue]="catalogue()" [etape]="e" (fermer)="accueil()" />
               }
               @case ('annales') {
                 <app-ecran-annales
@@ -146,6 +146,7 @@
                   [chapitre]="a.chapitre"
                   [ecoute]="a.type === 'audio'"
                   [interdiction]="interdictionAudio()"
+                  [etape]="e"
                   (fermer)="accueil()"
                 />
               }
