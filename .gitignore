@@ -45,3 +45,6 @@ Thumbs.db
 
 # Scripts Python (vidéos)
 __pycache__/
+
+# Livrables (rapport, présentation) : restent sur le PC jusqu’au dépôt
+docs/livrables/
